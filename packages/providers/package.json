@@ -1,0 +1,16 @@
+{
+  "name": "@smartschool/providers",
+  "version": "0.0.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": { "@smartschool/contracts": "workspace:*" },
+  "devDependencies": { "@smartschool/config": "workspace:*", "@types/node": "^24.0.0", "typescript": "~6.0.3", "vitest": "^5.1.2" }
+}

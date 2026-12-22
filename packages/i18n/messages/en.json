@@ -1,0 +1,230 @@
+{
+  "app": {
+    "name": "smartSchool",
+    "tagline": "Run your school from your phone",
+    "poweredBy": "Powered by smartSchool"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "continue": "Continue",
+    "back": "Back",
+    "search": "Search",
+    "searchPlaceholder": "Search students, staff, screens…",
+    "close": "Close",
+    "retry": "Try again",
+    "edit": "Edit",
+    "delete": "Delete",
+    "approve": "Approve",
+    "reject": "Reject",
+    "viewAll": "View all",
+    "loading": "Loading…",
+    "optional": "Optional",
+    "required": "Required",
+    "yes": "Yes",
+    "no": "No",
+    "today": "Today",
+    "language": "Language",
+    "theme": "Theme",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "System",
+    "signOut": "Sign out",
+    "signOutAll": "Sign out of all devices",
+    "profile": "Profile",
+    "switchContext": "Switch school or role",
+    "quickActions": "Quick actions",
+    "openMenu": "Open menu",
+    "skipToContent": "Skip to main content",
+    "correlationId": "Reference: {id}"
+  },
+  "languages": {
+    "en": "English",
+    "hi": "हिन्दी (Hindi)"
+  },
+  "nav": {
+    "home": "Home",
+    "inbox": "Inbox",
+    "attendance": "Attendance",
+    "fees": "Fees",
+    "students": "Students",
+    "staff": "Staff",
+    "academics": "Academics",
+    "notices": "Notices",
+    "calendar": "Calendar",
+    "reports": "Reports",
+    "website": "Website",
+    "settings": "Settings",
+    "more": "More",
+    "children": "Children",
+    "branches": "Branches",
+    "platform": "Platform",
+    "audit": "Audit log"
+  },
+  "roles": {
+    "platform_admin": "Platform admin",
+    "owner": "Chairman",
+    "principal": "Principal",
+    "branch_admin": "Office admin",
+    "accountant": "Accountant",
+    "teacher": "Teacher",
+    "staff": "Staff",
+    "parent": "Parent",
+    "student": "Student"
+  },
+  "auth": {
+    "title": "Sign in",
+    "subtitle": "Welcome back. Sign in to continue.",
+    "mobileOrEmail": "Mobile number or email",
+    "password": "Password",
+    "signIn": "Sign in",
+    "useOtp": "Sign in with OTP instead",
+    "usePassword": "Sign in with password instead",
+    "mobile": "Mobile number",
+    "sendOtp": "Send OTP",
+    "otp": "6-digit OTP",
+    "otpSent": "We sent a 6-digit code to {mobile}. It expires in 5 minutes.",
+    "verify": "Verify and sign in",
+    "resendOtp": "Resend OTP",
+    "forgotPassword": "Forgot password?",
+    "chooseContext": "Choose where to continue",
+    "chooseContextHelp": "You have access to more than one school or role.",
+    "noMemberships": "Your account is not linked to any school yet. Ask your school office to invite you.",
+    "privacyNotice": "By signing in you agree to your school's use of your data for school operations, as described in the privacy notice."
+  },
+  "states": {
+    "emptyTitle": "Nothing here yet",
+    "errorTitle": "Something went wrong",
+    "errorBody": "Please try again. If it keeps happening, contact support with the reference below.",
+    "noPermissionTitle": "You don't have access",
+    "noPermissionBody": "Ask your school administrator if you need this.",
+    "offline": "You are offline. Changes will sync when you reconnect.",
+    "moduleLocked": "This feature is not in your plan.",
+    "moduleDisabled": "This module is switched off for your school."
+  },
+  "dashboard": {
+    "greeting": "Good {period}, {name}",
+    "morning": "morning",
+    "afternoon": "afternoon",
+    "evening": "evening",
+    "needsAttention": "Needs your attention",
+    "allClear": "All clear. Nothing needs your action right now.",
+    "tiles": {
+      "collectionToday": "Collected today",
+      "outstandingDues": "Outstanding dues",
+      "attendanceToday": "Attendance today",
+      "staffAbsent": "Staff absent",
+      "admissionsMonth": "Admissions this month",
+      "pendingApprovals": "Pending approvals",
+      "sectionsToMark": "Sections to mark",
+      "defaulters": "Defaulters"
+    },
+    "setupChecklist": "Finish setting up your school",
+    "comingSoon": "Live numbers appear here once your school's data is set up."
+  },
+  "inbox": {
+    "title": "Action inbox",
+    "empty": "You're all caught up."
+  },
+  "errors": {
+    "VALIDATION_FAILED": "Please check the highlighted fields.",
+    "UNAUTHENTICATED": "Please sign in to continue.",
+    "INVALID_CREDENTIALS": "Mobile/email or password is incorrect.",
+    "TOKEN_EXPIRED": "Your session has expired. Please sign in again.",
+    "TOKEN_REUSED": "For your security, you have been signed out of all devices.",
+    "OTP_INVALID": "That code is incorrect.",
+    "OTP_EXPIRED": "That code has expired. Request a new one.",
+    "OTP_ATTEMPTS_EXCEEDED": "Too many attempts. Request a new code.",
+    "RATE_LIMITED": "Too many requests. Please wait and try again.",
+    "MODULE_NOT_IN_PLAN": "This feature is not in your plan.",
+    "FORBIDDEN": "You don't have permission to do this.",
+    "MODULE_DISABLED": "This module is switched off for your school.",
+    "MEMBERSHIP_REQUIRED": "Choose a school and role to continue.",
+    "NOT_FOUND": "We couldn't find that.",
+    "CONFLICT": "This was changed by someone else. Refresh and try again.",
+    "IDEMPOTENCY_KEY_REQUIRED": "Request could not be processed safely. Please retry.",
+    "IDEMPOTENCY_KEY_REUSED": "This request was already submitted.",
+    "ACADEMIC_YEAR_CLOSED": "This academic year is closed for editing.",
+    "BRANCH_ARCHIVED": "This branch is archived and read-only.",
+    "INSTITUTION_TYPE_NOT_SUPPORTED": "Only schools are supported right now.",
+    "DUPLICATE_ADMISSION_NO": "This admission number already exists.",
+    "HOLIDAY_NO_ATTENDANCE": "Attendance can't be marked on a holiday.",
+    "ATTENDANCE_EDIT_WINDOW_CLOSED": "Only the principal can edit past attendance.",
+    "FEE_ALREADY_PAID": "This fee is already paid.",
+    "AMOUNT_EXCEEDS_DUE": "Amount is more than the amount due.",
+    "DAY_CLOSED": "This day has been closed.",
+    "INTERNAL_ERROR": "Something went wrong on our side.",
+    "NETWORK": "Can't reach the server. Check your connection.",
+    "invalidMobile": "Enter a valid 10-digit Indian mobile number."
+  },
+  "settings": {
+    "title": "Settings",
+    "generalLanguageDefault": {
+      "label": "Default language",
+      "help": "Language used for new users and messages when a person has not chosen one."
+    },
+    "generalDocumentLanguages": {
+      "label": "Languages on printed documents",
+      "help": "Receipts, report cards and certificates print in these languages. Pick both for bilingual documents."
+    },
+    "attendanceMode": {
+      "label": "Attendance mode",
+      "help": "Once a day by the class teacher, twice a day, or every period by subject teachers."
+    },
+    "attendanceNotMarkedReminderAt": {
+      "label": "Remind if not marked by",
+      "help": "If a section's attendance is not marked by this time, the class teacher is reminded and the principal sees it."
+    },
+    "attendanceChronicThreshold": {
+      "label": "Low attendance threshold (%)",
+      "help": "Students below this attendance percentage appear in the chronic absentee list."
+    },
+    "attendanceCorrectionWindow": {
+      "label": "Correction window (minutes)",
+      "help": "If an absent student is changed to present within this time, parents get a correction message."
+    },
+    "feesReminderDaysBefore": {
+      "label": "First reminder (days before due)",
+      "help": "Parents get a reminder with a pay link this many days before the due date."
+    },
+    "feesReminderRepeat": {
+      "label": "Repeat reminder every (days)",
+      "help": "After the due date, reminders repeat at this interval until paid."
+    },
+    "feesConcessionOwnerApprovalAbove": {
+      "label": "Chairman approval above (₹)",
+      "help": "Concessions larger than this need the chairman's approval instead of the principal's."
+    },
+    "feesTcRequireDuesCleared": {
+      "label": "Clear dues before transfer certificate",
+      "help": "A transfer certificate can be issued only after dues are paid or waived."
+    },
+    "communicationQuietHours": {
+      "label": "Quiet hours",
+      "help": "No reminders are sent in this window. Emergency messages are always sent."
+    },
+    "communicationSmsFallback": {
+      "label": "SMS fallback after (minutes)",
+      "help": "If a WhatsApp message is not delivered in this time, an SMS is sent instead."
+    },
+    "communicationLowCredit": {
+      "label": "Low credit alert (%)",
+      "help": "The admin is alerted when messaging credits fall below this share of the allowance."
+    },
+    "studentsAdmissionNoPattern": {
+      "label": "Admission number pattern",
+      "help": "Build the number from BRANCH (branch code), YEAR (academic year) and SEQ (running number), each written inside curly brackets."
+    },
+    "studentsLoginEnabledClasses": {
+      "label": "Student login enabled for",
+      "help": "Students in these classes can sign in themselves. Parents can always see their activity."
+    },
+    "securityStaffGeofence": {
+      "label": "Staff check-in radius (metres)",
+      "help": "Staff check-ins farther than this from school are flagged for review."
+    }
+  },
+  "messages": {
+    "otp": "{code} is your smartSchool OTP. It expires in 5 minutes. Do not share it with anyone."
+  }
+}

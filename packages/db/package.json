@@ -1,0 +1,36 @@
+{
+  "name": "@smartschool/db",
+  "version": "0.0.0",
+  "private": true,
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "gen": "prisma generate",
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "migrate:dev": "prisma migrate dev",
+    "migrate": "prisma migrate deploy && tsx scripts/post-migrate.ts",
+    "reset": "prisma migrate reset --force --skip-seed && tsx scripts/post-migrate.ts",
+    "seed": "tsx scripts/seed.ts",
+    "test:prepare": "tsx scripts/test-prepare.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "@smartschool/contracts": "workspace:*",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "@smartschool/config": "workspace:*",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.5",
+    "dotenv": "^17.2.3",
+    "prisma": "7.10.1",
+    "tsx": "^4.20.6",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

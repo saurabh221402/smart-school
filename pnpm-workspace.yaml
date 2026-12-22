@@ -1,0 +1,23 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Dependencies allowed to run install scripts (supply-chain hardening; review before adding).
+allowBuilds:
+  "@prisma/engines": true
+  esbuild: true
+  prisma: true
+  "@swc/core": true
+  "@node-rs/argon2": true
+  # Telemetry install script from swagger-ui-dist: denied.
+  "@scarf/scarf": false
+
+minimumReleaseAgeExclude:
+  - "@nestjs/cli@12.1.0"
+  - "@nestjs/common@12.7.6"
+  - "@nestjs/core@12.7.6"
+  - "@nestjs/platform-express@12.7.6"
+  - "@nestjs/schematics@12.1.0"
+  - "@nestjs/swagger@12.2.0"
+  - "@nestjs/testing@12.7.6"
+  - lucide-react@1.95.0

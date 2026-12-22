@@ -1,0 +1,15 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "ui": "stream",
+  "globalEnv": ["NODE_ENV"],
+  "globalDependencies": [".env"],
+  "tasks": {
+    "gen": { "cache": false },
+    "build": { "dependsOn": ["^build", "gen"], "outputs": ["dist/**", ".next/**", "!.next/cache/**"] },
+    "typecheck": { "dependsOn": ["^build", "gen"] },
+    "lint": { "dependsOn": ["^build"] },
+    "test": { "dependsOn": ["^build", "gen"], "env": ["DATABASE_URL", "DATABASE_APP_URL", "TEST_*"] },
+    "e2e": { "dependsOn": ["build"], "cache": false },
+    "dev": { "dependsOn": ["^build", "gen"], "cache": false, "persistent": true }
+  }
+}

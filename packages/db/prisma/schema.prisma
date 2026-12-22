@@ -1,0 +1,522 @@
+// smartSchool data model (PRD section 12).
+// Conventions:
+// - ids are UUID v7; tables/columns snake_case via @@map/@map
+// - tenant-owned tables carry organization_id (+ branch_id where relevant); RLS is applied
+//   generically to every table with organization_id by sql/post-migrate.sql
+// - money is BigInt paise; never floats
+// - soft delete via archived_at where history matters
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Tenancy ─────────────────────────────
+
+enum Board {
+  CBSE
+  ICSE
+  STATE
+  IB
+  CAMBRIDGE
+  OTHER
+}
+
+enum InstitutionType {
+  school
+  college
+}
+
+enum PlanStatus {
+  trial
+  active
+  past_due
+  read_only
+  cancelled
+}
+
+model Organization {
+  id         String     @id @default(uuid(7)) @db.Uuid
+  name       String
+  legalName  String?    @map("legal_name")
+  gstin      String?
+  state      String?
+  planKey    String     @default("growth") @map("plan_key")
+  planStatus PlanStatus @default(trial) @map("plan_status")
+  trialEndsOn DateTime? @map("trial_ends_on") @db.Date
+  isDemo     Boolean    @default(false) @map("is_demo")
+  archivedAt DateTime?  @map("archived_at") @db.Timestamptz(3)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  branches    Branch[]
+  memberships Membership[]
+
+  @@map("organizations")
+}
+
+model Branch {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  organizationId  String          @map("organization_id") @db.Uuid
+  code            String
+  name            String
+  institutionType InstitutionType @default(school) @map("institution_type")
+  board           Board           @default(CBSE)
+  address         Json            @default("{}")
+  phone           String?
+  email           String?
+  logoFileId      String?         @map("logo_file_id") @db.Uuid
+  timezone        String          @default("Asia/Kolkata")
+  currency        String          @default("INR")
+  latitude        Decimal?        @db.Decimal(9, 6)
+  longitude       Decimal?        @db.Decimal(9, 6)
+  archivedAt      DateTime?       @map("archived_at") @db.Timestamptz(3)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization  Organization   @relation(fields: [organizationId], references: [id])
+  academicYears AcademicYear[]
+  holidays      Holiday[]
+  modules       BranchModule[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId])
+  @@map("branches")
+}
+
+enum AcademicYearStatus {
+  planned
+  open
+  closed
+}
+
+model AcademicYear {
+  id             String             @id @default(uuid(7)) @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  branchId       String             @map("branch_id") @db.Uuid
+  name           String
+  startsOn       DateTime           @map("starts_on") @db.Date
+  endsOn         DateTime           @map("ends_on") @db.Date
+  isCurrent      Boolean            @default(false) @map("is_current")
+  status         AcademicYearStatus @default(open)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  branch Branch @relation(fields: [branchId], references: [id])
+
+  @@unique([branchId, name])
+  @@index([organizationId])
+  @@map("academic_years")
+}
+
+enum HolidayType {
+  holiday
+  working_saturday
+  event
+}
+
+model Holiday {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  organizationId String      @map("organization_id") @db.Uuid
+  branchId       String      @map("branch_id") @db.Uuid
+  date           DateTime    @db.Date
+  name           String
+  type           HolidayType @default(holiday)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  branch Branch @relation(fields: [branchId], references: [id])
+
+  @@unique([branchId, date, type])
+  @@index([organizationId])
+  @@map("holidays")
+}
+
+enum ModuleSource {
+  plan
+  addon
+  override
+}
+
+/// Optional-module switches per branch (FR-TEN-05). Entitlement itself comes from plans.
+model BranchModule {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  branchId       String       @map("branch_id") @db.Uuid
+  moduleKey      String       @map("module_key")
+  enabled        Boolean      @default(true)
+  source         ModuleSource @default(plan)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  branch Branch @relation(fields: [branchId], references: [id])
+
+  @@unique([branchId, moduleKey])
+  @@index([organizationId])
+  @@map("branch_modules")
+}
+
+/// Plan catalogue (FR-BIL-01): data, not code. Global (no organization_id).
+model Plan {
+  key             String   @id
+  name            String
+  pricePerStudent BigInt   @map("price_per_student") // paise per student per year, before GST
+  minStudents     Int      @default(150) @map("min_students")
+  entitlements    Json     @default("[]") // ModuleKey[]
+  includedCredits Int      @default(0) @map("included_credits") // per student per year
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("plans")
+}
+
+// ───────────────────────────── Identity ─────────────────────────────
+
+enum Language {
+  en
+  hi
+}
+
+enum UserStatus {
+  invited
+  active
+  disabled
+}
+
+/// Global identity: one person, one account (FR-AUTH-01). Not tenant-owned.
+model User {
+  id                String     @id @default(uuid(7)) @db.Uuid
+  mobile            String?    @unique // E.164
+  email             String?    @unique // lower-cased
+  name              String
+  passwordHash      String?    @map("password_hash")
+  preferredLanguage Language   @default(en) @map("preferred_language")
+  status            UserStatus @default(active)
+  isPlatformAdmin   Boolean    @default(false) @map("is_platform_admin")
+  twoFactorEnabled  Boolean    @default(false) @map("two_factor_enabled")
+  lastLoginAt       DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  memberships   Membership[]
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  familyId   String    @map("family_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  userAgent  String?   @map("user_agent")
+  ip         String?
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt     DateTime? @map("used_at") @db.Timestamptz(3)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+enum OtpPurpose {
+  login
+  reset
+  second_factor
+}
+
+model OtpChallenge {
+  id         String     @id @default(uuid(7)) @db.Uuid
+  target     String // E.164 mobile or email
+  codeHash   String     @map("code_hash")
+  purpose    OtpPurpose
+  attempts   Int        @default(0)
+  expiresAt  DateTime   @map("expires_at") @db.Timestamptz(3)
+  consumedAt DateTime?  @map("consumed_at") @db.Timestamptz(3)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([target, purpose, createdAt])
+  @@map("otp_challenges")
+}
+
+enum InvitationStatus {
+  pending
+  accepted
+  expired
+  revoked
+}
+
+model Invitation {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  branchId       String?          @map("branch_id") @db.Uuid
+  mobile         String
+  name           String
+  roleId         String           @map("role_id") @db.Uuid
+  tokenHash      String           @unique @map("token_hash")
+  status         InvitationStatus @default(pending)
+  invitedBy      String           @map("invited_by") @db.Uuid
+  expiresAt      DateTime         @map("expires_at") @db.Timestamptz(3)
+  acceptedAt     DateTime?        @map("accepted_at") @db.Timestamptz(3)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("invitations")
+}
+
+// ───────────────────────────── Access ─────────────────────────────
+
+/// organization_id NULL = system role (readable by all tenants, editable by none).
+model Role {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String?  @map("organization_id") @db.Uuid
+  key            String
+  name           String
+  isSystem       Boolean  @default(false) @map("is_system")
+  baseRoleKey    String?  @map("base_role_key") // system role a custom role was copied from
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  permissions RolePermission[]
+  memberships Membership[]
+
+  @@unique([organizationId, key])
+  @@index([organizationId])
+  @@map("roles")
+}
+
+model Permission {
+  key         String @id
+  module      String
+  description String
+
+  @@map("permissions")
+}
+
+enum ScopeLevel {
+  O
+  B
+  A
+  S
+}
+
+model RolePermission {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  organizationId String?    @map("organization_id") @db.Uuid
+  roleId         String     @map("role_id") @db.Uuid
+  permissionKey  String     @map("permission_key")
+  scope          ScopeLevel
+
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionKey])
+  @@index([organizationId])
+  @@map("role_permissions")
+}
+
+enum MembershipStatus {
+  active
+  suspended
+  ended
+}
+
+model Membership {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  userId         String           @map("user_id") @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  branchId       String?          @map("branch_id") @db.Uuid // null = organization-wide
+  roleId         String           @map("role_id") @db.Uuid
+  status         MembershipStatus @default(active)
+  /// Owner limited to selected branches (PRD 6.2). Empty = all branches.
+  branchIds      String[]         @default([]) @map("branch_ids") @db.Uuid
+  lastUsedAt     DateTime?        @map("last_used_at") @db.Timestamptz(3)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user         User         @relation(fields: [userId], references: [id])
+  organization Organization @relation(fields: [organizationId], references: [id])
+  role         Role         @relation(fields: [roleId], references: [id])
+
+  @@unique([userId, organizationId, branchId, roleId])
+  @@index([organizationId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+// ───────────────────────────── Settings ─────────────────────────────
+
+enum SettingScopeLevel {
+  platform
+  organization
+  branch
+}
+
+/// Typed, versioned settings (FR-TEN-06). organization_id NULL = platform default.
+model Setting {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  organizationId String?           @map("organization_id") @db.Uuid
+  branchId       String?           @map("branch_id") @db.Uuid
+  scope          SettingScopeLevel
+  key            String
+  value          Json
+  version        Int               @default(1)
+  updatedBy      String?           @map("updated_by") @db.Uuid
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([scope, organizationId, branchId, key])
+  @@index([organizationId])
+  @@map("settings")
+}
+
+enum FieldMode {
+  required
+  optional
+  hidden
+}
+
+/// Configurable required fields per form (FR-TEN-07).
+model FieldConfig {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  branchId       String    @map("branch_id") @db.Uuid
+  form           String
+  field          String
+  mode           FieldMode
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([branchId, form, field])
+  @@index([organizationId])
+  @@map("field_configs")
+}
+
+// ───────────────────────────── Platform ─────────────────────────────
+
+/// Append-only (FR-AUD-01): the app role has INSERT/SELECT only.
+model AuditLog {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String?  @map("organization_id") @db.Uuid
+  branchId       String?  @map("branch_id") @db.Uuid
+  actorUserId    String?  @map("actor_user_id") @db.Uuid
+  membershipId   String?  @map("membership_id") @db.Uuid
+  impersonatorId String?  @map("impersonator_id") @db.Uuid
+  action         String
+  entityType     String   @map("entity_type")
+  entityId       String?  @map("entity_id")
+  before         Json?
+  after          Json?
+  ip             String?
+  userAgent      String?  @map("user_agent")
+  correlationId  String?  @map("correlation_id")
+  at             DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([organizationId, at])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+model File {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  bucketKey      String   @unique @map("bucket_key")
+  mime           String
+  size           Int
+  checksum       String
+  originalName   String?  @map("original_name")
+  uploadedBy     String?  @map("uploaded_by") @db.Uuid
+  scanStatus     String   @default("pending") @map("scan_status")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("files")
+}
+
+/// Gap-free per-branch sequences (admission, invoice, receipt, certificate). Row-locked.
+model Sequence {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  key            String
+  period         String   @default("")
+  nextValue      Int      @default(1) @map("next_value")
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([branchId, key, period])
+  @@index([organizationId])
+  @@map("sequences")
+}
+
+enum OutboxStatus {
+  pending
+  processing
+  done
+  failed
+}
+
+/// Transactional outbox (PRD 11.6). Written in the same transaction as the change.
+model Outbox {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  branchId       String?      @map("branch_id") @db.Uuid
+  eventType      String       @map("event_type")
+  payload        Json
+  status         OutboxStatus @default(pending)
+  attempts       Int          @default(0)
+  lastError      String?      @map("last_error")
+  availableAt    DateTime     @default(now()) @map("available_at") @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  processedAt    DateTime?    @map("processed_at") @db.Timestamptz(3)
+
+  @@index([status, availableAt])
+  @@index([organizationId])
+  @@map("outbox")
+}
+
+/// Idempotency for POSTs that move money or send messages (PRD 13).
+model IdempotencyKey {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  key            String
+  requestHash    String   @map("request_hash")
+  statusCode     Int?     @map("status_code")
+  response       Json?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, key])
+  @@map("idempotency_keys")
+}
+
+model Consent {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  purpose     String
+  textVersion String    @map("text_version")
+  givenAt     DateTime  @default(now()) @map("given_at") @db.Timestamptz(3)
+  withdrawnAt DateTime? @map("withdrawn_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("consents")
+}
+
+model FeatureFlag {
+  key            String   @id
+  description    String?
+  enabled        Boolean  @default(false)
+  /// organization ids for per-school pilots
+  organizationIds String[] @default([]) @map("organization_ids") @db.Uuid
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("feature_flags")
+}

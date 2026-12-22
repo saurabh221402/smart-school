@@ -1,0 +1,6 @@
+pnpm-lock.yaml
+**/generated/**
+**/dist/**
+**/.next/**
+docs/prd.md
+smartSchool-PRD.md

@@ -1,0 +1,19 @@
+{
+  "name": "@smartschool/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "files": ["dist", "messages"],
+  "exports": {
+    ".": { "types": "./dist/src/index.d.ts", "default": "./dist/src/index.js" },
+    "./messages/*": "./messages/*"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "check": "tsx scripts/check.ts",
+    "test": "tsx scripts/check.ts"
+  },
+  "devDependencies": { "@smartschool/config": "workspace:*", "@types/node": "^24.0.0", "tsx": "^4.20.6", "typescript": "~6.0.3" }
+}

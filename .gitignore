@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.next/
+.turbo/
+coverage/
+*.tsbuildinfo
+.env
+.env.*.local
+!.env.example
+packages/db/generated/
+playwright-report/
+test-results/
+.DS_Store
+*.log
+
+# Working copy of the PRD; docs/prd.md is the canonical, versioned copy.
+/smartSchool-PRD.md
+.data/

@@ -1,0 +1,12 @@
+{
+  "name": "@smartschool/config",
+  "version": "0.0.0",
+  "private": true,
+  "files": ["tsconfig.*.json", "eslint.base.mjs"],
+  "exports": {
+    "./tsconfig.node.json": "./tsconfig.node.json",
+    "./tsconfig.lib.json": "./tsconfig.lib.json",
+    "./tsconfig.nest.json": "./tsconfig.nest.json",
+    "./eslint": "./eslint.base.mjs"
+  }
+}

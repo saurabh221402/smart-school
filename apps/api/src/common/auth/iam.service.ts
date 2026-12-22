@@ -1,0 +1,96 @@
+import { Injectable } from '@nestjs/common';
+import { MODULES, type ModuleKey, type Scope } from '@smartschool/contracts';
+import { AppError } from '../errors/app-error';
+import type { Principal } from '../context/request-context';
+import { Db } from '../db/db.service';
+
+const CACHE_TTL_MS = 60_000;
+
+/**
+ * Resolves a membership into a Principal: role permissions with scopes, allowed branches,
+ * plan entitlements and switched-off modules. Cached per membership (PRD 11.2 cache row).
+ */
+@Injectable()
+export class IamService {
+  private readonly cache = new Map<string, { at: number; principal: Principal }>();
+
+  constructor(private readonly db: Db) {}
+
+  invalidate(membershipId?: string): void {
+    if (membershipId) {
+      for (const k of this.cache.keys()) if (k.startsWith(`${membershipId}:`)) this.cache.delete(k);
+    } else this.cache.clear();
+  }
+
+  async loadPrincipal(userId: string, membershipId: string, requestedBranchId?: string): Promise<Principal> {
+    const cacheKey = `${membershipId}:${userId}:${requestedBranchId ?? ''}`;
+    const hit = this.cache.get(cacheKey);
+    if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.principal;
+
+    // Step 1, user mode: the membership must belong to this user (RLS self_read).
+    const membership = await this.db.run({ kind: 'user', userId }, (tx) =>
+      tx.membership.findFirst({ where: { id: membershipId, userId, status: 'active' } }),
+    );
+    if (!membership) throw new AppError('MEMBERSHIP_REQUIRED');
+
+    // Step 2, tenant mode: role, permissions, branches, plan.
+    const principal = await this.db.run(
+      { kind: 'tenant', organizationId: membership.organizationId, userId },
+      async (tx) => {
+        const role = await tx.role.findUniqueOrThrow({ where: { id: membership.roleId }, include: { permissions: true } });
+        const org = await tx.organization.findUniqueOrThrow({ where: { id: membership.organizationId } });
+        if (org.archivedAt || org.planStatus === 'cancelled') throw new AppError('FORBIDDEN', { reason: 'organization_inactive' });
+
+        const orgBranches = await tx.branch.findMany({
+          where: { organizationId: org.id, archivedAt: null },
+          select: { id: true },
+        });
+        const orgBranchIds = orgBranches.map((b) => b.id);
+        const allowedBranchIds = membership.branchId
+          ? [membership.branchId]
+          : membership.branchIds.length > 0
+            ? membership.branchIds.filter((id) => orgBranchIds.includes(id))
+            : orgBranchIds;
+
+        let branchId = membership.branchId;
+        if (!branchId && requestedBranchId) {
+          if (!allowedBranchIds.includes(requestedBranchId)) throw new AppError('NOT_FOUND', { entity: 'branch' });
+          branchId = requestedBranchId;
+        }
+
+        const plan = await tx.plan.findUnique({ where: { key: org.planKey } });
+        const entitlements = new Set<string>(Array.isArray(plan?.entitlements) ? (plan.entitlements as string[]) : ['core']);
+        entitlements.add('core');
+
+        const disabledModules = new Set<string>();
+        if (branchId) {
+          const switches = await tx.branchModule.findMany({ where: { branchId } });
+          for (const s of switches) {
+            if (s.source === 'addon' && s.enabled) entitlements.add(s.moduleKey);
+            const optional = MODULES[s.moduleKey as ModuleKey]?.optional ?? false;
+            if (!s.enabled && optional) disabledModules.add(s.moduleKey);
+          }
+        }
+
+        const permissions = new Map<string, Scope>();
+        for (const p of role.permissions) permissions.set(p.permissionKey, p.scope as Scope);
+
+        return {
+          membershipId: membership.id,
+          userId,
+          organizationId: membership.organizationId,
+          branchId,
+          allowedBranchIds,
+          roleKey: role.key,
+          baseRoleKey: role.baseRoleKey ?? role.key,
+          permissions,
+          entitlements,
+          disabledModules,
+        } satisfies Principal;
+      },
+    );
+
+    this.cache.set(cacheKey, { at: Date.now(), principal });
+    return principal;
+  }
+}
