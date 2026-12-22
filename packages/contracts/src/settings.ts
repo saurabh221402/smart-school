@@ -57,6 +57,16 @@ export const SETTINGS = {
     options: ['daily', 'twice_daily', 'period_wise'],
     i18nKey: 'settings.attendanceMode',
   }),
+  'attendance.weeklyOffDays': def({
+    key: 'attendance.weeklyOffDays',
+    group: 'attendance',
+    schema: z.array(z.number().int().min(0).max(6)).max(3),
+    default: [0],
+    scopes: ['organization', 'branch'],
+    control: 'multiselect',
+    options: ['0', '1', '2', '3', '4', '5', '6'],
+    i18nKey: 'settings.attendanceWeeklyOff',
+  }),
   'attendance.notMarkedReminderAt': def({
     key: 'attendance.notMarkedReminderAt',
     group: 'attendance',

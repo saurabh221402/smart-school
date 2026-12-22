@@ -6,7 +6,7 @@
 
 export interface SendResult {
   providerRef: string;
-  status: 'queued' | 'sent' | 'failed';
+  status: 'queued' | 'sent' | 'delivered' | 'failed';
   costCredits: number;
   error?: string;
 }

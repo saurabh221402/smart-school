@@ -59,6 +59,7 @@ export default function SettingsPage() {
       />
       <QueryState isLoading={q.isLoading || ctx.isLoading} error={q.error ?? ctx.error} retry={() => void q.refetch()} skeleton={<Skeleton className="h-96" />}>
         <div className="grid gap-5">
+          {level === 'branch' ? <CreditsCard /> : null}
           {groups.map(({ g, items }) => (
             <Card key={g}>
               <CardHeader title={t(`settingsPage.groups.${g}`)} />
@@ -121,7 +122,9 @@ function SettingEditor({ row, level }: { row: SettingRow; level: 'branch' | 'org
       control = (
         <div className="flex flex-wrap gap-3">
           {(row.options ?? []).map((o) => {
-            const selected = Array.isArray(draft) && (draft as string[]).includes(o);
+            const numeric = Array.isArray(row.default) && typeof (row.default as unknown[])[0] === 'number' || row.key.endsWith('Days');
+            const val: string | number = numeric ? Number(o) : o;
+            const selected = Array.isArray(draft) && (draft as Array<string | number>).includes(val);
             return (
               <label key={o} className="flex items-center gap-2 text-sm">
                 <input
@@ -129,13 +132,13 @@ function SettingEditor({ row, level }: { row: SettingRow; level: 'branch' | 'org
                   className="size-4 accent-[var(--brand)]"
                   checked={selected}
                   onChange={() => {
-                    const cur = Array.isArray(draft) ? (draft as string[]) : [];
-                    const next = selected ? cur.filter((x) => x !== o) : [...cur, o];
+                    const cur = Array.isArray(draft) ? (draft as Array<string | number>) : [];
+                    const next = selected ? cur.filter((x) => x !== val) : [...cur, val];
                     setDraft(next);
-                    if (next.length > 0) commit(next);
+                    if (next.length > 0 || numeric) commit(next);
                   }}
                 />
-                {optionLabel(o)}
+                {numeric ? t(`settingsPage.weekdays.${o as '0'}`) : optionLabel(o)}
               </label>
             );
           })}
@@ -194,5 +197,35 @@ function SettingEditor({ row, level }: { row: SettingRow; level: 'branch' | 'org
         ) : null}
       </div>
     </div>
+  );
+}
+
+interface Credits { balance: number; allowance: number; usedLast30Days: number; recent: Array<{ id: string; delta: number; reason: string; createdAt: string }> }
+
+/** FR-COM-03 messaging credit balance for the branch. */
+function CreditsCard() {
+  const t = useTranslations();
+  const { membershipId, branchId } = useSession();
+  const q = useQuery({ queryKey: ['credits', membershipId, branchId], queryFn: () => api<Credits>('/credits') });
+  const c = q.data;
+  const pct = c && c.allowance > 0 ? Math.max(0, Math.min(100, Math.round((c.balance / c.allowance) * 100))) : 0;
+  return (
+    <Card>
+      <CardHeader title={t('credits.title')} description={t('credits.help')} />
+      <CardBody>
+        <QueryState isLoading={q.isLoading} error={q.error} skeleton={<Skeleton className="h-16" />}>
+          {c ? (
+            <div className="grid gap-3">
+              <div className="flex items-end justify-between">
+                <p className="text-3xl font-semibold tabular-nums">{c.balance.toLocaleString('en-IN')}</p>
+                <p className="text-sm text-muted">{t('credits.used30', { n: c.usedLast30Days.toLocaleString('en-IN') })}</p>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-surface-2"><div className={`h-full ${pct <= 10 ? 'bg-danger' : 'bg-brand'}`} style={{ width: `${pct}%` }} /></div>
+              <p className="text-xs text-muted">{t('credits.ofAllowance', { allowance: c.allowance.toLocaleString('en-IN') })}</p>
+            </div>
+          ) : null}
+        </QueryState>
+      </CardBody>
+    </Card>
   );
 }

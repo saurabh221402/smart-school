@@ -108,3 +108,39 @@ export function as(t: TestApp, token: string, membershipId?: string, branchId?: 
     delete: (url: string) => withHeaders(t.http().delete(url)),
   };
 }
+
+export const isoDay = (offsetDays = 0) => {
+  const d = new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()) + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + offsetDays);
+  return d.toISOString().slice(0, 10);
+};
+
+export interface School {
+  sectionA: string;
+  sectionB: string;
+  students: Array<{ id: string; guardianMobile: string }>;
+}
+
+/**
+ * A working branch for attendance/communication tests: current year spanning today, no weekly
+ * off days, class 5 A/B, the world's teacher as class teacher of 5-A, `count` students in 5-A.
+ */
+export async function buildSchool(t: TestApp, w: World, token: string, count = 5, parentMobile?: string): Promise<School> {
+  const api = as(t, token, w.members.principal.membershipId);
+  const y = Number(isoDay().slice(0, 4));
+  await api.post('/api/v1/academic-years').send({ name: `${y}-${String(y + 1).slice(2)}`, startsOn: isoDay(-90), endsOn: isoDay(270), isCurrent: true }).expect(201);
+  await api.put('/api/v1/settings/branch/attendance.weeklyOffDays').send({ value: [] }).expect(200);
+  await api.post('/api/v1/academics/classes/bulk').send({ classes: ['5'], sections: ['A', 'B'] }).expect(201);
+  const classes = (await api.get('/api/v1/academics/classes').expect(200)).body.classes;
+  const sectionA = classes[0].sections.find((s: { name: string }) => s.name === 'A').id;
+  const sectionB = classes[0].sections.find((s: { name: string }) => s.name === 'B').id;
+  await api.post('/api/v1/academics/assignments').send({ sectionId: sectionA, membershipId: w.members.teacher.membershipId, isClassTeacher: true }).expect(201);
+  const students: School['students'] = [];
+  for (let i = 0; i < count; i++) {
+    const guardianMobile = i === 0 && parentMobile ? parentMobile : fakeMobile();
+    const res = await api.post('/api/v1/students').send({ firstName: `Kid${i}`, sectionId: sectionA, guardians: [{ name: `Parent ${i}`, relation: 'father', mobile: guardianMobile, preferredLanguage: i % 2 ? 'hi' : 'en' }] }).expect(201);
+    students.push({ id: res.body.id, guardianMobile });
+  }
+  await api.post('/api/v1/students').send({ firstName: 'OtherSection', sectionId: sectionB, guardians: [{ name: 'Parent B', relation: 'mother', mobile: fakeMobile() }] }).expect(201);
+  return { sectionA, sectionB, students };
+}

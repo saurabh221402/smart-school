@@ -8,7 +8,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect } from 'react';
 import { useRoleLabel } from '@/lib/labels';
-import { visibleNav } from '@/lib/nav';
+import { primaryNav, visibleNav } from '@/lib/nav';
+import { useScopedQuery } from '@/lib/query';
 import { useSession } from '@/lib/session';
 import { useShellContext } from '@/lib/use-context';
 import { BrandMark } from './brand';
@@ -26,6 +27,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const session = useSession();
   const ctx = useShellContext();
+  const inboxCount = useScopedQuery<{ count: number }>(['inbox-count'], '/inbox/count', { refetchInterval: 60_000 }).data?.count ?? 0;
 
   useEffect(() => {
     if (session.status === 'anonymous') router.replace('/login');
@@ -41,7 +43,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const nav = visibleNav(ctx.data);
-  const primary = nav.filter((n) => n.primary).slice(0, 3);
+  const badge = (key: string) =>
+    key === 'inbox' && inboxCount > 0 ? <span className="ml-auto rounded-full bg-danger px-1.5 text-[10px] font-semibold leading-4 text-white">{inboxCount > 99 ? '99+' : inboxCount}</span> : null;
+  const primary = primaryNav(ctx.data, nav);
   const secondary = nav.filter((n) => !primary.includes(n));
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
@@ -69,6 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <n.icon className="size-4" />
               {t(`nav.${n.key}`)}
+              {badge(n.key)}
             </Link>
           ))}
         </nav>
@@ -114,8 +119,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <ul className="grid grid-cols-4">
           {primary.map((n) => (
             <li key={n.key}>
-              <Link href={n.href} aria-current={isActive(n.href) ? 'page' : undefined} className={cn('flex flex-col items-center gap-1 py-2 text-[11px] font-medium text-muted', isActive(n.href) && 'text-brand')}>
+              <Link href={n.href} aria-current={isActive(n.href) ? 'page' : undefined} className={cn('relative flex flex-col items-center gap-1 py-2 text-[11px] font-medium text-muted', isActive(n.href) && 'text-brand')}>
                 <n.icon className="size-5" />
+                {n.key === 'inbox' && inboxCount > 0 ? <span className="absolute right-[30%] top-1 size-2 rounded-full bg-danger" /> : null}
                 {t(`nav.${n.key}`)}
               </Link>
             </li>

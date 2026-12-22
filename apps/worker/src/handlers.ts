@@ -1,7 +1,9 @@
-import type { PrismaClient } from '@smartschool/db';
-import type { PgBoss } from 'pg-boss';
 import { createProviders } from '@smartschool/providers';
+import { deliverNotice, type PrismaClient } from '@smartschool/db';
+import type { PgBoss } from 'pg-boss';
+import { attendanceNotMarked } from './jobs/attendance-not-marked';
 import { logger } from './logger';
+import { MessageDispatcher } from './messages';
 import type { OutboxDispatcher } from './outbox';
 
 export interface WorkerDeps {
@@ -10,23 +12,47 @@ export interface WorkerDeps {
   prisma: PrismaClient;
 }
 
+/** Background loops started by the worker in addition to the outbox dispatcher. */
+export interface Loops {
+  messages: MessageDispatcher;
+}
+
 /**
- * Registers domain-event handlers and scheduled jobs. Each module adds its own here as it
- * ships (attendance alerts in M3, fines/reminders/reconciliation in M4, metrics in M5).
+ * Registers domain-event handlers and scheduled jobs. Each module adds its own as it ships.
  */
-export async function registerHandlers({ dispatcher }: WorkerDeps): Promise<void> {
+export async function registerHandlers({ dispatcher, boss, prisma }: WorkerDeps): Promise<Loops> {
   const providers = createProviders(process.env, (m) => logger.info({}, m));
   const appUrl = process.env.WEB_ORIGIN ?? 'http://localhost:3000';
 
   // FR-ONB-02 / FR-AUTH-07: parents are activated on first OTP login; this tells them how.
   dispatcher.on('parent.invite', async (event) => {
-    const p = event.payload as { mobile: string; name: string; language: 'en' | 'hi'; school: string };
+    const p = event.payload as { mobile: string; name: string; language: 'en' | 'hi'; school: string; guardianId?: string };
     await providers.whatsapp.sendTemplate({
-      to: p.mobile,
-      templateKey: 'parent_welcome',
-      language: p.language,
-      category: 'utility',
+      to: p.mobile, templateKey: 'parent_welcome', language: p.language, category: 'utility',
       params: { name: p.name, school: p.school, link: `${appUrl}/login` },
     });
   });
+
+  // FR-COM-01 scheduled notices: the outbox event becomes available at the scheduled time.
+  dispatcher.on('notice.scheduled', async (event, tx) => {
+    const { noticeId, audience } = event.payload as { noticeId: string; audience: 'guardians' | 'staff' | 'both' };
+    const notice = await tx.notice.findUnique({ where: { id: noticeId } });
+    if (!notice || notice.status !== 'scheduled') return;
+    await deliverNotice(tx, noticeId, audience);
+  });
+
+  const messages = new MessageDispatcher(prisma, providers, logger);
+
+  // FR-ATT-07 every 5 minutes; SMS fallback every minute.
+  for (const q of ['attendance-not-marked', 'messages-fallback']) await boss.createQueue(q);
+  await boss.schedule('attendance-not-marked', '*/5 * * * *', null, { tz: 'Asia/Kolkata' });
+  await boss.schedule('messages-fallback', '* * * * *');
+  await boss.work('attendance-not-marked', async () => {
+    const n = await attendanceNotMarked(prisma);
+    if (n) logger.info({ sections: n }, 'attendance not marked reminders');
+  });
+  await boss.work('messages-fallback', async () => {
+    await messages.fallback();
+  });
+  return { messages };
 }

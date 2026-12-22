@@ -23,7 +23,8 @@
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@smartschool/contracts": "workspace:*",
-    "pg": "^8.16.3"
+    "pg": "^8.16.3",
+    "@smartschool/i18n": "workspace:*"
   },
   "devDependencies": {
     "@smartschool/config": "workspace:*",

@@ -39,7 +39,10 @@ export class MockOutbox {
   }
 }
 
-const ok = (costCredits: number): SendResult => ({ providerRef: `mock_${randomUUID()}`, status: 'sent', costCredits });
+const ok = (costCredits: number, status: SendResult['status'] = 'sent'): SendResult => ({ providerRef: `mock_${randomUUID()}`, status, costCredits });
+
+/** Numbers ending in 0000 simulate a WhatsApp number that never receives (drives SMS fallback tests). */
+export const UNDELIVERABLE_SUFFIX = '0000';
 
 export class MockWhatsApp implements WhatsAppProvider {
   readonly key = 'mock';
@@ -47,7 +50,7 @@ export class MockWhatsApp implements WhatsAppProvider {
   async sendTemplate(msg: WhatsAppMessage): Promise<SendResult> {
     this.outbox.record({ channel: 'whatsapp', to: msg.to, key: msg.templateKey, body: msg.params });
     this.log(`[mock-whatsapp] ${msg.templateKey} (${msg.language}) → ${maskMobile(msg.to)}`);
-    return ok(msg.category === 'marketing' ? 8 : 1);
+    return ok(msg.category === 'marketing' ? 8 : 1, msg.to.endsWith(UNDELIVERABLE_SUFFIX) ? 'sent' : 'delivered');
   }
 }
 
@@ -57,7 +60,7 @@ export class MockSms implements SmsProvider {
   async send(msg: SmsMessage): Promise<SendResult> {
     this.outbox.record({ channel: 'sms', to: msg.to, key: msg.dltTemplateId ?? 'sms', body: msg.text });
     this.log(`[mock-sms] → ${maskMobile(msg.to)}`);
-    return ok(Math.max(1, Math.ceil(msg.text.length / 160)));
+    return ok(Math.max(1, Math.ceil(msg.text.length / 160)), 'delivered');
   }
 }
 
@@ -66,7 +69,7 @@ export class MockEmail implements EmailProvider {
   constructor(private readonly outbox: MockOutbox) {}
   async send(msg: EmailMessage): Promise<SendResult> {
     this.outbox.record({ channel: 'email', to: msg.to, key: msg.subject, body: msg.text ?? msg.html });
-    return ok(0);
+    return ok(0, 'delivered');
   }
 }
 

@@ -1,0 +1,168 @@
+'use client';
+
+import type { MarkAttendance } from '@smartschool/contracts';
+import { Badge, Button, EmptyState, Skeleton, toast } from '@smartschool/ui';
+import { useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, CalendarOff, Lock } from 'lucide-react';
+import Link from 'next/link';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { Suspense, useMemo, useState } from 'react';
+import { QueryState, useErrorMessage } from '@/components/query-state';
+import { api } from '@/lib/api';
+import { ddmmyyyy, todayIso } from '@/lib/people-types';
+import { useScopedQuery } from '@/lib/query';
+
+type Status = 'present' | 'absent' | 'late' | 'half_day' | 'on_leave';
+interface Roster {
+  date: string;
+  section: { id: string; label: string };
+  workingDay: boolean;
+  holiday: string | null;
+  editable: boolean;
+  session: { markedAt: string; markedBy: string | null } | null;
+  students: Array<{ id: string; rollNo: number | null; name: string; status: Status; approvedLeave: boolean }>;
+}
+
+const TONE: Record<Status, string> = {
+  present: 'border-border bg-surface',
+  absent: 'border-danger bg-danger-soft text-danger',
+  late: 'border-warning bg-warning-soft text-warning',
+  half_day: 'border-warning bg-warning-soft text-warning',
+  on_leave: 'border-brand/40 bg-brand-soft text-brand',
+};
+
+export default function MarkPage() {
+  return (
+    <Suspense>
+      <Mark />
+    </Suspense>
+  );
+}
+
+/**
+ * FR-ATT-01 one-tap marking: everyone starts present; tap a child to apply the chosen mark,
+ * tap again to make them present. Save sends only the exceptions (works on 2G).
+ */
+function Mark() {
+  const t = useTranslations();
+  const router = useRouter();
+  const qc = useQueryClient();
+  const errorMessage = useErrorMessage();
+  const { sectionId } = useParams<{ sectionId: string }>();
+  const date = useSearchParams().get('date') ?? todayIso();
+  const q = useScopedQuery<Roster>(['roster', sectionId, date], `/attendance/sections/${sectionId}?date=${date}`);
+  const [overrides, setOverrides] = useState<Record<string, Status>>({});
+  const [mode, setMode] = useState<Exclude<Status, 'present'>>('absent');
+  const [saving, setSaving] = useState(false);
+  const r = q.data;
+
+  const status = (id: string, base: Status): Status => overrides[id] ?? base;
+  const counts = useMemo(() => {
+    const c: Record<Status, number> = { present: 0, absent: 0, late: 0, half_day: 0, on_leave: 0 };
+    for (const s of r?.students ?? []) c[status(s.id, s.status)]++;
+    return c;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- status reads overrides
+  }, [r, overrides]);
+
+  const toggle = (id: string, base: Status) => {
+    if (!r?.editable) return;
+    const cur = status(id, base);
+    setOverrides((o) => ({ ...o, [id]: cur === 'present' ? mode : 'present' }));
+  };
+
+  const save = async () => {
+    if (!r) return;
+    const body: MarkAttendance = { absent: [], late: [], half_day: [], on_leave: [] };
+    for (const s of r.students) {
+      const st = status(s.id, s.status);
+      if (st !== 'present') body[st].push(s.id);
+    }
+    setSaving(true);
+    try {
+      const res = await api<{ notified: number }>(`/attendance/sections/${sectionId}?date=${date}`, { method: 'PUT', body });
+      toast.success(res.notified ? t('attendance.savedNotified', { n: res.notified }) : t('attendance.saved'));
+      void qc.invalidateQueries({ queryKey: ['attendance-sections'] });
+      void qc.invalidateQueries({ queryKey: ['roster'] });
+      void qc.invalidateQueries({ queryKey: ['inbox-count'] });
+      router.push('/attendance');
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="pb-24">
+      <Link href="/attendance" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"><ArrowLeft className="size-4" />{t('nav.attendance')}</Link>
+      <QueryState isLoading={q.isLoading} error={q.error} retry={() => void q.refetch()} skeleton={<Skeleton className="h-96" />}>
+        {r ? (
+          <>
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h1 className="text-2xl font-semibold tracking-tight">{t('attendance.markSection', { section: r.section.label })}</h1>
+                <p className="text-sm text-muted">
+                  {ddmmyyyy(r.date)}
+                  {r.session ? ` · ${t('attendance.lastSaved', { name: r.session.markedBy ?? '' })}` : ''}
+                </p>
+              </div>
+              {r.editable ? (
+                <div role="radiogroup" aria-label={t('attendance.tapToMark')} className="flex flex-wrap gap-1 rounded-lg border border-border bg-surface p-1">
+                  {(['absent', 'late', 'half_day', 'on_leave'] as const).map((m) => (
+                    <button key={m} role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={`rounded-md px-3 py-1.5 text-sm font-medium ${mode === m ? 'bg-brand text-brand-foreground' : 'text-muted'}`}>
+                      {t(`attendance.status.${m}`)}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
+            {!r.workingDay ? <EmptyState icon={<CalendarOff />} title={r.holiday ? t('attendance.holidayNamed', { name: r.holiday }) : t('attendance.notWorkingDay')} /> : null}
+            {r.workingDay && !r.editable ? <p className="mb-3 flex items-center gap-2 rounded-md bg-surface-2 px-3 py-2 text-sm text-muted"><Lock className="size-4" />{t('attendance.readOnly')}</p> : null}
+
+            {r.workingDay ? (
+              <>
+                <p className="mb-2 text-xs text-muted">{t('attendance.tapHelp', { mode: t(`attendance.status.${mode}`) })}</p>
+                <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {r.students.map((s) => {
+                    const st = status(s.id, s.status);
+                    return (
+                      <li key={s.id}>
+                        <button
+                          type="button"
+                          onClick={() => toggle(s.id, s.status)}
+                          aria-pressed={st !== 'present'}
+                          disabled={!r.editable}
+                          className={`flex min-h-14 w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors duration-100 ${TONE[st]}`}
+                        >
+                          <span className="w-7 shrink-0 text-right font-mono text-sm tabular-nums opacity-70">{s.rollNo ?? '–'}</span>
+                          <span className="min-w-0 flex-1 truncate font-medium text-foreground">{s.name}</span>
+                          {st !== 'present' ? <Badge tone={st === 'absent' ? 'bad' : st === 'on_leave' ? 'brand' : 'warn'}>{t(`attendance.status.${st}`)}</Badge> : null}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            ) : null}
+
+            {r.editable && r.workingDay ? (
+              <div className="fixed inset-x-0 bottom-16 z-30 border-t border-border bg-surface/95 p-3 backdrop-blur md:bottom-0 md:left-60">
+                <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+                  <p className="text-sm">
+                    <span className="font-semibold text-success">{t('attendance.presentN', { n: counts.present + counts.late })}</span>
+                    {' · '}
+                    <span className="font-semibold text-danger">{t('attendance.absentN', { n: counts.absent })}</span>
+                    {counts.on_leave ? ` · ${t('attendance.leaveN', { n: counts.on_leave })}` : ''}
+                  </p>
+                  <Button size="lg" onClick={() => void save()} loading={saving}>{r.session ? t('attendance.update') : t('common.save')}</Button>
+                </div>
+              </div>
+            ) : null}
+          </>
+        ) : null}
+      </QueryState>
+    </div>
+  );
+}

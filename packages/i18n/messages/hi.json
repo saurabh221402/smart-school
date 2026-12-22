@@ -127,7 +127,13 @@
   },
   "inbox": {
     "title": "एक्शन इनबॉक्स",
-    "empty": "सब काम पूरे हो गए हैं।"
+    "empty": "सब काम पूरे हो गए हैं।",
+    "types": {
+      "student_leave": "छुट्टी का अनुरोध: {student} ({section})",
+      "attendance_not_marked": "हाज़िरी नहीं लगी: {section}",
+      "low_credits": "मैसेजिंग क्रेडिट कम हैं ({balance} बचे)"
+    },
+    "dismiss": "हटाएँ"
   },
   "errors": {
     "VALIDATION_FAILED": "कृपया चिह्नित फ़ील्ड जाँचें।",
@@ -234,10 +240,26 @@
     "securityStaffGeofence": {
       "label": "स्टाफ़ चेक-इन दायरा (मीटर)",
       "help": "स्कूल से इससे अधिक दूरी पर किए गए चेक-इन समीक्षा के लिए चिह्नित होंगे।"
+    },
+    "attendanceWeeklyOff": {
+      "label": "साप्ताहिक अवकाश",
+      "help": "इन दिनों हाज़िरी नहीं लगती। ज़रूरत हो तो कैलेंडर में कार्य शनिवार जोड़ें।"
     }
   },
   "messages": {
-    "otp": "{code} आपका smartSchool OTP है। यह 5 मिनट में समाप्त हो जाएगा। इसे किसी से साझा न करें।"
+    "otp": "{code} आपका smartSchool OTP है। यह 5 मिनट में समाप्त हो जाएगा। इसे किसी से साझा न करें।",
+    "absence_alert": "{school} में आज ({date}) {student} को अनुपस्थित दर्ज किया गया है। अगर यह गलत है, तो कृपया कक्षा शिक्षक से संपर्क करें।",
+    "absence_correction": "सुधार: {school} में आज ({date}) {student} उपस्थित है। पिछले संदेश के लिए खेद है।",
+    "attendance_not_marked": "नमस्ते {name}, {section} की आज की हाज़िरी अभी तक नहीं लगी है। कृपया smartSchool में हाज़िरी लगाएँ।",
+    "leave_approved": "{student} की {from} से {to} तक की छुट्टी स्वीकृत हो गई है। {comment}",
+    "leave_rejected": "{student} की {from} से {to} तक की छुट्टी स्वीकृत नहीं हुई। {comment}",
+    "notice": "{school}: {title}\n{body}",
+    "emergency": "{school} से ज़रूरी सूचना: {title}\n{body}",
+    "staff_invite": "नमस्ते {name}, {school} ने आपको smartSchool पर आमंत्रित किया है। यहाँ पासवर्ड सेट करें (7 दिन तक मान्य): {link}",
+    "parent_welcome": "नमस्ते {name}, {school} अब smartSchool का उपयोग करता है। हाज़िरी, गृहकार्य और फ़ीस देखें और ऑनलाइन भुगतान करें। इसी मोबाइल नंबर से साइन इन करें: {link}",
+    "low_credits": "{school}: मैसेजिंग क्रेडिट कम हैं ({balance} बचे)। अभिभावकों को सूचनाएँ जारी रखने के लिए रिचार्ज करें।",
+    "payment_receipt": "{school} में {student} के लिए ₹{amount} प्राप्त हुए। रसीद {receipt}: {link}",
+    "fee_reminder": "{school}: {student} की ₹{amount} फ़ीस {due} को देय है। ऑनलाइन भुगतान करें: {link}"
   },
   "shell": {
     "allBranches": "सभी शाखाएँ"
@@ -280,6 +302,15 @@
       "platform": "smartSchool डिफ़ॉल्ट",
       "organization": "स्कूल समूह",
       "branch": "यह शाखा"
+    },
+    "weekdays": {
+      "0": "रविवार",
+      "1": "सोमवार",
+      "2": "मंगलवार",
+      "3": "बुधवार",
+      "4": "गुरुवार",
+      "5": "शुक्रवार",
+      "6": "शनिवार"
     }
   },
   "school": {
@@ -648,5 +679,125 @@
     "importExcel": "Excel से आयात",
     "sendActivation": "सक्रियण संदेश भेजें",
     "parentsHelp": "केवल उन अभिभावकों को संदेश जाएगा जिन्होंने अभी तक साइन इन नहीं किया। मैसेजिंग क्रेडिट उपयोग होते हैं।"
+  },
+  "attendance": {
+    "summary": "{total} में से {marked} सेक्शन की हाज़िरी लगी",
+    "reports": "रिपोर्ट",
+    "noSections": "हाज़िरी लगाने के लिए कोई सेक्शन नहीं। कार्यालय से आपको कक्षा शिक्षक बनाने को कहें।",
+    "markSection": "{section} की हाज़िरी",
+    "markedCounts": "{total} में से {present} उपस्थित · {absent} अनुपस्थित",
+    "studentsCount": "{n} छात्र",
+    "savedNotified": "सहेजा गया। {n} अभिभावकों को सूचना भेजी गई।",
+    "saved": "सहेजा गया",
+    "lastSaved": "{name} ने अंतिम बार सहेजा",
+    "tapToMark": "इस रूप में चिह्नित करें",
+    "status": {
+      "present": "उपस्थित",
+      "absent": "अनुपस्थित",
+      "late": "देर से",
+      "half_day": "आधा दिन",
+      "on_leave": "छुट्टी पर"
+    },
+    "holidayNamed": "छुट्टी: {name}",
+    "notWorkingDay": "कार्य दिवस नहीं",
+    "readOnly": "केवल देखने के लिए। पिछले दिनों की हाज़िरी केवल प्रधानाचार्य बदल सकते हैं।",
+    "tapHelp": "सभी उपस्थित हैं। {mode} चिह्नित करने के लिए बच्चे पर टैप करें; वापस लेने के लिए फिर टैप करें।",
+    "presentN": "{n} उपस्थित",
+    "absentN": "{n} अनुपस्थित",
+    "leaveN": "{n} छुट्टी पर",
+    "update": "अपडेट करें",
+    "tabs": {
+      "daily": "दैनिक सारांश",
+      "register": "मासिक रजिस्टर",
+      "chronic": "कम हाज़िरी"
+    },
+    "sectionsMarked": "हाज़िरी लगे सेक्शन",
+    "marked": "लगी",
+    "notMarked": "नहीं लगी",
+    "month": "महीना",
+    "print": "प्रिंट करें",
+    "pickSection": "रजिस्टर देखने के लिए सेक्शन चुनें",
+    "legend": "P उपस्थित · A अनुपस्थित · L देर से · H आधा दिन · LV छुट्टी",
+    "chronicTitle": "{pct}% से कम हाज़िरी वाले छात्र",
+    "noChronic": "कोई भी छात्र सीमा से नीचे नहीं है।",
+    "days": "दिन",
+    "markNow": "अभी लगाएँ",
+    "leaveSent": "छुट्टी का अनुरोध कक्षा शिक्षक को भेजा गया",
+    "applyLeave": "छुट्टी के लिए आवेदन",
+    "applyLeaveHelp": "कक्षा शिक्षक इसे स्वीकृत करेंगे। स्वीकृत दिन छुट्टी के रूप में दर्ज होंगे।",
+    "overDays": "{n} स्कूल दिनों में · {absent} अनुपस्थित",
+    "noData": "अभी कोई हाज़िरी दर्ज नहीं",
+    "leaveStatus": {
+      "pending": "लंबित",
+      "approved": "स्वीकृत",
+      "rejected": "अस्वीकृत",
+      "cancelled": "रद्द"
+    }
+  },
+  "notices": {
+    "emergency": "आपातकालीन सूचना",
+    "new": "नई सूचना",
+    "tabs": {
+      "feed": "मेरे लिए",
+      "sent": "भेजी गई"
+    },
+    "noFeed": "अभी कोई सूचना नहीं",
+    "urgent": "ज़रूरी",
+    "unread": "अपठित",
+    "noSent": "आपने अभी कोई सूचना नहीं भेजी",
+    "channels": {
+      "in_app": "ऐप में",
+      "whatsapp": "WhatsApp",
+      "sms": "SMS",
+      "email": "ईमेल"
+    },
+    "statuses": {
+      "draft": "ड्राफ़्ट",
+      "scheduled": "निर्धारित",
+      "sending": "भेजी जा रही",
+      "sent": "भेजी गई",
+      "cancelled": "रद्द"
+    },
+    "readStats": "{total} में से {read} ने पढ़ी",
+    "sentToast": "सूचना भेजी गई",
+    "schedule": "समय तय करें",
+    "send": "भेजें",
+    "to": "किसे",
+    "wholeSchool": "पूरा स्कूल",
+    "allOfClass": "कक्षा {name} के सभी",
+    "audience": "किसे मिले",
+    "audiences": {
+      "guardians": "अभिभावक",
+      "staff": "स्टाफ़",
+      "both": "अभिभावक और स्टाफ़"
+    },
+    "title": "शीर्षक",
+    "body": "संदेश",
+    "scheduleAt": "बाद में भेजें",
+    "creditsHint": "WhatsApp और SMS में मैसेजिंग क्रेडिट लगते हैं। ऐप की सूचनाएँ मुफ़्त हैं।",
+    "confirmWord": "SEND",
+    "emergencySent": "आपातकालीन सूचना सभी को भेजी जा रही है",
+    "emergencyHelp": "हर अभिभावक और स्टाफ़ सदस्य को WhatsApp, SMS और ऐप पर जाती है, रात में भी। केवल वास्तविक आपात स्थिति में उपयोग करें।",
+    "sendToAll": "सभी को भेजें",
+    "typeToConfirm": "पुष्टि के लिए {word} लिखें"
+  },
+  "calendar": {
+    "add": "कार्यक्रम जोड़ें",
+    "empty": "इस महीने कुछ नहीं",
+    "types": {
+      "event": "कार्यक्रम",
+      "exam": "परीक्षा",
+      "ptm": "अभिभावक-शिक्षक बैठक",
+      "meeting": "बैठक",
+      "other": "अन्य"
+    },
+    "details": "विवरण",
+    "notify": "अभिभावकों और स्टाफ़ को अभी बताएँ"
+  },
+  "credits": {
+    "title": "मैसेजिंग क्रेडिट",
+    "help": "WhatsApp और SMS संदेशों में क्रेडिट लगते हैं। OTP, रसीदें और आपातकालीन सूचनाएँ शून्य पर भी जाती हैं।",
+    "used30": "पिछले 30 दिनों में {n} उपयोग",
+    "ofAllowance": "इस वर्ष के {allowance} में से"
   }
 }

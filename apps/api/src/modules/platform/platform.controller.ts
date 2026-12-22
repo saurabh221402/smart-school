@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Patch, Put } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { MODULE_KEYS } from '@smartschool/contracts';
+import { MODULE_KEYS, zCreditGrant } from '@smartschool/contracts';
 import { z } from 'zod';
 import { AuditService } from '../../common/audit/audit.service';
 import { PlatformOnly } from '../../common/auth/access.decorators';
@@ -82,6 +82,18 @@ export class PlatformController {
     await this.audit.record({ action: 'platform.addon.set', entityType: 'branch_module', entityId: saved.id, after: saved, organizationId: branch.organizationId, branchId });
     this.iam.invalidate();
     return saved;
+  }
+
+  /** FR-COM-03: grant the plan's yearly allowance, a purchased pack or an adjustment. */
+  @Put('credits')
+  @PlatformOnly('platform.billing.manage')
+  async grantCredits(@ZBody(zCreditGrant) body: z.infer<typeof zCreditGrant>) {
+    const tx = this.db.tx;
+    const branch = await tx.branch.findUnique({ where: { id: body.branchId } });
+    if (!branch) throw notFound('branch');
+    const row = await tx.creditLedger.create({ data: { organizationId: branch.organizationId, branchId: branch.id, delta: body.credits, reason: body.reason } });
+    await this.audit.record({ action: 'platform.credits.grant', entityType: 'branch', entityId: branch.id, after: row, organizationId: branch.organizationId, branchId: branch.id });
+    return row;
   }
 
   @Put('settings/:key')

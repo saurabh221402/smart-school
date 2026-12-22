@@ -449,6 +449,9 @@ importers:
       '@smartschool/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@smartschool/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       pg:
         specifier: ^8.16.3
         version: 8.23.1

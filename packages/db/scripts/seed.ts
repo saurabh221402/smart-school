@@ -69,7 +69,8 @@ async function main() {
   if (existing) {
     const students = await prisma.student.count({ where: { organizationId: existing.id } });
     if (students > 0) {
-      console.log('Demo school already exists; nothing to do.');
+      await addOns(prisma, existing.id);
+      console.log('Demo school already exists; add-ons are up to date.');
       await prisma.$disconnect();
       return;
     }
@@ -261,12 +262,72 @@ async function main() {
     await prisma.sequence.create({ data: { organizationId: orgId, branchId: b.id, key: 'admission', period: '2026', nextValue: (admissionSeq.get(b.id) ?? 0) + 1 } });
   }
 
+  await addOns(prisma, orgId);
   await prisma.$disconnect();
   console.log(`\nDemo school ready in ${((Date.now() - started) / 1000).toFixed(1)} s: ${DEMO_ORG}`);
   console.log(`  ${branches.length} branches · ${staffRows.length} staff · ${students.length} students · ${families.length} families`);
   console.log(`Password for every demo user: ${DEMO_PASSWORD}`);
   for (const p of PEOPLE) console.log(`  ${p.key.padEnd(13)} ${p.branch ?? 'ALL '}  ${p.key}.${p.branch?.toLowerCase() ?? 'org'}@demo.smartschool.in`);
   console.log(`  platform admin       ${admin.email}\n`);
+}
+
+/**
+ * Idempotent per-milestone demo data, safe to run on an existing demo school:
+ * M3 credits allowance, 60 school days of attendance and calendar events.
+ */
+async function addOns(prisma: ReturnType<typeof createPrismaClient>, orgId: string) {
+  const branches = await prisma.branch.findMany({ where: { organizationId: orgId } });
+  const org = await prisma.organization.findUniqueOrThrow({ where: { id: orgId } });
+  const plan = await prisma.plan.findUnique({ where: { key: org.planKey } });
+  for (const b of branches) {
+    // FR-COM-03 yearly allowance: included credits per student.
+    if ((await prisma.creditLedger.count({ where: { branchId: b.id } })) === 0) {
+      const students = await prisma.student.count({ where: { branchId: b.id, status: 'active' } });
+      await prisma.creditLedger.create({ data: { organizationId: orgId, branchId: b.id, delta: (plan?.includedCredits ?? 40) * students, reason: 'allowance' } });
+    }
+    // FR-COM-05 a few calendar events.
+    if ((await prisma.calendarEvent.count({ where: { branchId: b.id } })) === 0) {
+      const creator = await prisma.membership.findFirstOrThrow({ where: { organizationId: orgId, branchId: b.id, role: { key: 'principal' } } });
+      await prisma.calendarEvent.createMany({
+        data: [
+          { title: 'Parent-teacher meeting', type: 'ptm' as const, startsOn: new Date('2027-01-09'), endsOn: new Date('2027-01-09') },
+          { title: 'Annual sports day', type: 'event' as const, startsOn: new Date('2027-01-23'), endsOn: new Date('2027-01-23') },
+          { title: 'Pre-board examinations (Classes 10 and 12)', type: 'exam' as const, startsOn: new Date('2027-01-11'), endsOn: new Date('2027-01-20') },
+          { title: 'Annual examinations', type: 'exam' as const, startsOn: new Date('2027-02-25'), endsOn: new Date('2027-03-12') },
+        ].map((e) => ({ ...e, organizationId: orgId, branchId: b.id, createdBy: creator.id })),
+      });
+    }
+    // PRD 17.6: 60 school days of attendance before today (IST), skipping Sundays and holidays.
+    if ((await prisma.attendanceSession.count({ where: { branchId: b.id } })) === 0) {
+      const year = await prisma.academicYear.findFirstOrThrow({ where: { branchId: b.id, isCurrent: true } });
+      const holidays = new Set((await prisma.holiday.findMany({ where: { branchId: b.id } })).map((h) => h.date.toISOString().slice(0, 10)));
+      const sections = await prisma.section.findMany({ where: { academicYearId: year.id }, include: { assignments: { where: { isClassTeacher: true } }, enrolments: { where: { status: 'active' }, select: { studentId: true } } } });
+      const fallbackMarker = (await prisma.membership.findFirstOrThrow({ where: { organizationId: orgId, branchId: b.id, role: { key: 'principal' } } })).id;
+      const chronic = new Set(sections.flatMap((s) => s.enrolments.slice(0, 1).map((e) => e.studentId)).filter((_, i) => i % 6 === 0));
+      const today = new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()) + 'T00:00:00Z');
+      const days: Date[] = [];
+      for (let d = new Date(today.getTime() - 864e5); days.length < 60 && d >= year.startsOn; d = new Date(d.getTime() - 864e5)) {
+        if (d.getUTCDay() !== 0 && !holidays.has(d.toISOString().slice(0, 10))) days.push(d);
+      }
+      const sessions: Prisma.AttendanceSessionCreateManyInput[] = [];
+      const marks: Prisma.AttendanceMarkCreateManyInput[] = [];
+      for (const day of days) {
+        for (const s of sections) {
+          const id = uuidv7();
+          sessions.push({ id, organizationId: orgId, branchId: b.id, academicYearId: year.id, sectionId: s.id, date: day, slot: 'day', markedBy: s.assignments[0]?.membershipId ?? fallbackMarker, markedAt: new Date(day.getTime() + 3.5 * 3600_000) });
+          for (const e of s.enrolments) {
+            const r = rand();
+            const absentP = chronic.has(e.studentId) ? 0.32 : 0.05;
+            const status = r < absentP ? 'absent' : r < absentP + 0.02 ? 'late' : r < absentP + 0.025 ? 'half_day' : 'present';
+            marks.push({ organizationId: orgId, sessionId: id, studentId: e.studentId, status });
+          }
+        }
+      }
+      for (const part of chunk(sessions, 2000)) await prisma.attendanceSession.createMany({ data: part });
+      for (const part of chunk(marks, 5000)) await prisma.attendanceMark.createMany({ data: part });
+      console.log(`  ${b.code}: ${sessions.length} attendance sessions, ${marks.length} marks`);
+    }
+  }
 }
 
 main().catch((e: unknown) => {

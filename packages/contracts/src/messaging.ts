@@ -1,0 +1,29 @@
+/**
+ * Message template registry (FR-COM-02, FR-COM-08). Text comes from i18n `messages.<key>` in the
+ * recipient's language. `category` drives WhatsApp pricing; `critical` messages still go out at
+ * zero credits (billed as overage) and ignore quiet hours.
+ */
+export const MESSAGE_TEMPLATES = {
+  otp: { category: 'authentication', critical: true, quietHours: false },
+  absence_alert: { category: 'utility', critical: false, quietHours: false },
+  absence_correction: { category: 'utility', critical: false, quietHours: false },
+  attendance_not_marked: { category: 'utility', critical: false, quietHours: true },
+  leave_approved: { category: 'utility', critical: false, quietHours: true },
+  leave_rejected: { category: 'utility', critical: false, quietHours: true },
+  notice: { category: 'utility', critical: false, quietHours: true },
+  emergency: { category: 'utility', critical: true, quietHours: false },
+  staff_invite: { category: 'utility', critical: false, quietHours: true },
+  parent_welcome: { category: 'utility', critical: false, quietHours: true },
+  low_credits: { category: 'utility', critical: true, quietHours: true },
+  payment_receipt: { category: 'utility', critical: true, quietHours: false },
+  fee_reminder: { category: 'utility', critical: false, quietHours: true },
+} as const satisfies Record<string, { category: 'utility' | 'marketing' | 'authentication'; critical: boolean; quietHours: boolean }>;
+
+export type TemplateKey = keyof typeof MESSAGE_TEMPLATES;
+
+/** Credit cost per message (FR-COM-03, ASSUMPTION in PRD): WhatsApp utility 1, marketing 8, SMS 1 per 160 chars. */
+export function creditCost(channel: 'whatsapp' | 'sms' | 'email' | 'in_app', category: string, textLength = 0): number {
+  if (channel === 'in_app' || channel === 'email') return 0;
+  if (channel === 'sms') return Math.max(1, Math.ceil(textLength / 160));
+  return category === 'marketing' ? 8 : 1;
+}

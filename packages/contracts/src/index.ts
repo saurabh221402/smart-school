@@ -6,3 +6,7 @@ export * from './common';
 export * from './auth';
 export * from './academics';
 export * from './people';
+export * from './messaging';
+export * from './attendance';
+export * from './communication';
+export * from './time';

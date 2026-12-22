@@ -1,16 +1,61 @@
 'use client';
 
-import { EmptyState, PageHeader } from '@smartschool/ui';
-import { Inbox } from 'lucide-react';
+import { Badge, Button, Card, EmptyState, PageHeader, Skeleton } from '@smartschool/ui';
+import { CalendarClock, Check, ClipboardCheck, Coins, Inbox, X } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { QueryState } from '@/components/query-state';
+import { ddmmyyyy } from '@/lib/people-types';
+import { useAction, useScopedQuery } from '@/lib/query';
 
-/** Action inbox (FR-DSH-02). Items arrive as modules ship (leave, concessions, approvals). */
+interface Item { id: string; type: string; entityType: string; entityId: string; payload: Record<string, string | number | null>; createdAt: string }
+
+/** FR-DSH-02 action inbox: one list of what needs this person, actionable inline. */
 export default function InboxPage() {
   const t = useTranslations();
+  const q = useScopedQuery<Item[]>(['inbox'], '/inbox');
+  const opts = { invalidate: ['inbox', 'inbox-count', 'attendance-sections'] };
+  const decide = useAction((v: { id: string; decision: 'approve' | 'reject' }) => ({ path: `/attendance/leave-requests/${v.id}/decision`, method: 'POST', body: { decision: v.decision } }), { ...opts, success: t('settingsPage.saved') });
+  const dismiss = useAction((id: string) => ({ path: `/inbox/${id}/dismiss`, method: 'POST' }), opts);
+
   return (
     <>
       <PageHeader title={t('inbox.title')} />
-      <EmptyState icon={<Inbox />} title={t('inbox.empty')} />
+      <QueryState isLoading={q.isLoading} error={q.error} retry={() => void q.refetch()} skeleton={<Skeleton className="h-64" />}>
+        {(q.data ?? []).length === 0 ? <EmptyState icon={<Inbox />} title={t('inbox.empty')} /> : null}
+        <ul className="grid gap-2">
+          {(q.data ?? []).map((item) => (
+            <li key={item.id}>
+              <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+                  {item.type === 'student_leave' ? <CalendarClock className="size-5" /> : item.type === 'attendance_not_marked' ? <ClipboardCheck className="size-5" /> : item.type === 'low_credits' ? <Coins className="size-5" /> : <Inbox className="size-5" />}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">{t.has(`inbox.types.${item.type}` as 'inbox.types.student_leave') ? t(`inbox.types.${item.type}` as 'inbox.types.student_leave', item.payload as Record<string, string>) : item.type}</p>
+                  {item.type === 'student_leave' ? (
+                    <p className="text-sm text-muted">{`${ddmmyyyy(String(item.payload.from))} → ${ddmmyyyy(String(item.payload.to))} · ${item.payload.reason ?? ''}`}</p>
+                  ) : null}
+                  <p className="text-xs text-muted">{ddmmyyyy(item.createdAt)}</p>
+                </div>
+                <div className="flex gap-2">
+                  {item.type === 'student_leave' ? (
+                    <>
+                      <Button size="sm" onClick={() => decide.mutate({ id: item.entityId, decision: 'approve' })} loading={decide.isPending && decide.variables?.id === item.entityId}><Check />{t('common.approve')}</Button>
+                      <Button size="sm" variant="secondary" onClick={() => decide.mutate({ id: item.entityId, decision: 'reject' })}><X />{t('common.reject')}</Button>
+                    </>
+                  ) : item.type === 'attendance_not_marked' ? (
+                    <Button size="sm" asChild><Link href={`/attendance/${item.entityId}`}>{t('attendance.markNow')}</Link></Button>
+                  ) : item.type === 'low_credits' ? (
+                    <Button size="sm" asChild variant="secondary"><Link href="/settings">{t('nav.settings')}</Link></Button>
+                  ) : null}
+                  <Button size="sm" variant="ghost" onClick={() => dismiss.mutate(item.id)}>{t('inbox.dismiss')}</Button>
+                </div>
+              </Card>
+            </li>
+          ))}
+        </ul>
+        {(q.data ?? []).length > 0 ? <p className="mt-3 text-center text-xs text-muted"><Badge>{(q.data ?? []).length}</Badge></p> : null}
+      </QueryState>
     </>
   );
 }

@@ -25,13 +25,13 @@ async function main(): Promise<void> {
   await boss.start();
 
   const dispatcher = new OutboxDispatcher(prisma, logger);
-  await registerHandlers({ dispatcher, boss, prisma });
+  const loops = await registerHandlers({ dispatcher, boss, prisma });
 
   let stopping = false;
   const loop = async () => {
     while (!stopping) {
       try {
-        const n = await dispatcher.tick();
+        const n = (await dispatcher.tick()) + (await loops.messages.tick());
         if (n === 0) await new Promise((r) => setTimeout(r, 1000));
       } catch (err) {
         logger.error({ err: err instanceof Error ? err.message : err }, 'outbox tick failed');

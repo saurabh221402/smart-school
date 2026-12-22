@@ -10,7 +10,9 @@ import { type FormEvent, type ReactNode, useRef, useState } from 'react';
 import { QueryState, useErrorMessage } from '@/components/query-state';
 import { api, apiUpload } from '@/lib/api';
 import { type ClassesResponse, ddmmyyyy, fullName, sectionLabel, type StudentProfile, todayIso } from '@/lib/people-types';
+import { can } from '@/lib/nav';
 import { useAction, useScopedQuery } from '@/lib/query';
+import { useShellContext } from '@/lib/use-context';
 
 interface Doc { id: string; type: string; createdAt: string; mime?: string; size?: number; name?: string }
 
@@ -52,6 +54,7 @@ export default function StudentProfilePage() {
             <div className="grid gap-5 lg:grid-cols-2">
               <DetailsCard s={s} />
               <GuardiansCard s={s} />
+              <AttendanceCard s={s} />
               <EnrolmentCard s={s} />
               <DocumentsCard s={s} />
             </div>
@@ -285,5 +288,73 @@ function ProfileActions({ student }: { student: StudentProfile }) {
         </form>
       </Dialog>
     </div>
+  );
+}
+
+interface StudentAttendance { pct: number | null; days: number; counts: Record<string, number>; months: Array<{ month: string; pct: number | null }>; recent: Array<{ date: string; status: string }> }
+interface LeaveRow { id: string; studentId: string; fromDate: string; toDate: string; reason: string; status: string }
+
+/** Student attendance (FR-DSH-06 attendance part) and leave requests for parents (FR-ATT-05). */
+function AttendanceCard({ s }: { s: StudentProfile }) {
+  const t = useTranslations();
+  const ctx = useShellContext();
+  const q = useScopedQuery<StudentAttendance>(['student-attendance', s.id], `/attendance/students/${s.id}`);
+  const canApply = can(ctx.data, 'leave.student.apply');
+  const leaves = useScopedQuery<LeaveRow[]>(['leave-requests', s.id], canApply ? '/attendance/leave-requests' : null);
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ fromDate: todayIso(), toDate: todayIso(), reason: '' });
+  const apply = useAction(() => ({ path: '/attendance/leave-requests', method: 'POST', body: { studentId: s.id, ...f, toDate: f.toDate < f.fromDate ? f.fromDate : f.toDate } }), {
+    invalidate: ['leave-requests'],
+    success: t('attendance.leaveSent'),
+    onSuccess: () => { setOpen(false); setF({ fromDate: todayIso(), toDate: todayIso(), reason: '' }); },
+  });
+  const cancel = useAction((id: string) => ({ path: `/attendance/leave-requests/${id}`, method: 'DELETE' }), { invalidate: ['leave-requests'] });
+  const a = q.data;
+  return (
+    <Card>
+      <CardHeader title={t('nav.attendance')} action={canApply && s.status === 'active' ? <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>{t('attendance.applyLeave')}</Button> : null} />
+      <CardBody className="grid gap-4">
+        <QueryState isLoading={q.isLoading} error={q.error} skeleton={<Skeleton className="h-24" />}>
+          {a && a.days > 0 ? (
+            <>
+              <div className="flex items-end gap-4">
+                <p className={`text-4xl font-semibold tabular-nums ${a.pct !== null && a.pct < 75 ? 'text-danger' : ''}`}>{a.pct === null ? '–' : `${a.pct}%`}</p>
+                <p className="pb-1 text-sm text-muted">{t('attendance.overDays', { n: a.days, absent: a.counts.absent ?? 0 })}</p>
+              </div>
+              <div className="flex h-16 items-end gap-1" aria-hidden>
+                {a.months.map((m) => <div key={m.month} title={`${m.month}: ${m.pct ?? '–'}%`} className={`flex-1 rounded-t ${m.pct !== null && m.pct < 75 ? 'bg-danger/70' : 'bg-brand/70'}`} style={{ height: `${Math.max(6, m.pct ?? 0)}%` }} />)}
+              </div>
+              {a.recent.length ? (
+                <ul className="flex flex-wrap gap-1.5">
+                  {a.recent.map((r) => <li key={r.date}><Badge tone={r.status === 'absent' ? 'bad' : r.status === 'on_leave' ? 'brand' : 'warn'}>{`${ddmmyyyy(r.date)} · ${t(`attendance.status.${r.status as 'absent'}`)}`}</Badge></li>)}
+                </ul>
+              ) : null}
+            </>
+          ) : <EmptyState title={t('attendance.noData')} />}
+        </QueryState>
+        {canApply ? (
+          <ul className="grid gap-1">
+            {(leaves.data ?? []).filter((l) => l.studentId === s.id).slice(0, 5).map((l) => (
+              <li key={l.id} className="flex items-center justify-between gap-2 text-sm">
+                <span>{`${ddmmyyyy(l.fromDate)} → ${ddmmyyyy(l.toDate)} · ${l.reason}`}</span>
+                <span className="flex items-center gap-2">
+                  <Badge tone={l.status === 'approved' ? 'good' : l.status === 'rejected' ? 'bad' : 'neutral'}>{t(`attendance.leaveStatus.${l.status as 'pending'}`)}</Badge>
+                  {l.status === 'pending' ? <Button size="sm" variant="ghost" onClick={() => cancel.mutate(l.id)}>{t('common.cancel')}</Button> : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </CardBody>
+      <Dialog open={open} onOpenChange={setOpen} title={t('attendance.applyLeave')} description={t('attendance.applyLeaveHelp')} closeLabel={t('common.close')} footer={<Button onClick={() => apply.mutate()} loading={apply.isPending} disabled={f.reason.trim().length < 3}>{t('notices.send')}</Button>}>
+        <div className="grid gap-3">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t('settingsPage.from')}><Input type="date" value={f.fromDate} min={todayIso()} onChange={(e) => setF({ ...f, fromDate: e.target.value })} /></Field>
+            <Field label={t('settingsPage.to')}><Input type="date" value={f.toDate} min={f.fromDate} onChange={(e) => setF({ ...f, toDate: e.target.value })} /></Field>
+          </div>
+          <Field label={t('students.reason')}><Textarea value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} maxLength={500} /></Field>
+        </div>
+      </Dialog>
+    </Card>
   );
 }

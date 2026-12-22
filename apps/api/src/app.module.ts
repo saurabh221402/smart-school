@@ -11,6 +11,8 @@ import { loggerOptions } from './common/logging';
 import { ENV, type Env } from './config/env';
 import { AcademicsModule } from './modules/academics/academics.module';
 import { AuditModule } from './modules/audit/audit.module';
+import { AttendanceModule } from './modules/attendance/attendance.module';
+import { CommunicationModule } from './modules/communication/communication.module';
 import { ImportsModule } from './modules/imports/imports.module';
 import { PeopleModule } from './modules/people/people.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -36,6 +38,8 @@ export function buildAppModule(env: Env) {
       AcademicsModule,
       PeopleModule,
       ImportsModule,
+      AttendanceModule,
+      CommunicationModule,
     ],
     controllers: [HealthController],
     providers: [
