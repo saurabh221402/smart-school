@@ -249,7 +249,9 @@ export class ExamsService {
         });
       }
     }
-    return { exam: { id: exam.id, name: exam.name }, sheets: out };
+    const ct = scope === 'A' ? new Set(await this.scope.classTeacherSectionIds(tx, p)) : null;
+    const holistic = sections.filter((s) => !ct || ct.has(s.id)).map((s) => ({ sectionId: s.id, label: `${s.class.name}-${s.name}` }));
+    return { exam: { id: exam.id, name: exam.name, termId: exam.termId }, sheets: out, holisticSections: holistic };
   }
 
   private async assertSheetAccess(tx: Tx, p: Principal, examSubjectId: string, sectionId: string) {

@@ -1,5 +1,5 @@
 import { hash } from '@node-rs/argon2';
-import { DEFAULT_SUBJECTS, STANDARD_CLASSES } from '@smartschool/contracts';
+import { CBSE_8_POINT, CO_SCHOLASTIC_3_POINT, DEFAULT_SUBJECTS, SCHEME_PRESETS, STANDARD_CLASSES } from '@smartschool/contracts';
 import type { Prisma } from '../generated/prisma/client';
 import { createPrismaClient } from '../src/client';
 import { seedReference } from '../src/seed/reference';
@@ -338,6 +338,17 @@ async function addOns(prisma: ReturnType<typeof createPrismaClient>, orgId: stri
     }
     await seedFees(prisma, orgId, b.id, b.code);
     await seedSite(prisma, orgId, b.id, b.code, b.name);
+    await seedExams(prisma, orgId, b.id, b.code);
+    // Demo teacher (+916000000005) also teaches Maths and Science in their class, for marks entry.
+    const teacher = await prisma.membership.findFirst({ where: { organizationId: orgId, branchId: b.id, user: { mobile: '+916000000005' }, role: { key: 'teacher' } } });
+    if (teacher && (await prisma.teacherAssignment.count({ where: { membershipId: teacher.id, subjectId: { not: null } } })) === 0) {
+      const ct = await prisma.teacherAssignment.findFirst({ where: { membershipId: teacher.id, isClassTeacher: true }, include: { section: true } });
+      if (ct) {
+        const sections = await prisma.section.findMany({ where: { classId: ct.section.classId } });
+        const subjects = await prisma.subject.findMany({ where: { branchId: b.id, code: { in: ['MATH', 'SCI', 'EVS'] }, classes: { some: { classId: ct.section.classId } } } });
+        await prisma.teacherAssignment.createMany({ data: sections.flatMap((sec) => subjects.map((sub) => ({ organizationId: orgId, branchId: b.id, membershipId: teacher.id, sectionId: sec.id, subjectId: sub.id }))), skipDuplicates: true });
+      }
+    }
     // FR-RPT-03 read model for trends: 60 days of daily metrics.
     if ((await prisma.dailyMetric.count({ where: { branchId: b.id } })) === 0) {
       const today = new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()) + 'T00:00:00Z');
@@ -469,3 +480,63 @@ main().catch((e: unknown) => {
   console.error(e);
   process.exit(1);
 });
+
+/** FR-EXM demo: CBSE schemes for classes 1–12 and Term 1 marks (submitted), grades and remarks. */
+async function seedExams(prisma: ReturnType<typeof createPrismaClient>, orgId: string, branchId: string, code: string) {
+  const year = await prisma.academicYear.findFirstOrThrow({ where: { branchId, isCurrent: true } });
+  if ((await prisma.assessmentScheme.count({ where: { academicYearId: year.id } })) > 0) return;
+  const main = await prisma.gradeScale.upsert({ where: { branchId_name: { branchId, name: 'CBSE 8-point' } }, create: { organizationId: orgId, branchId, name: 'CBSE 8-point', bands: CBSE_8_POINT as object }, update: {} });
+  const co = await prisma.gradeScale.upsert({ where: { branchId_name: { branchId, name: 'Co-scholastic 3-point' } }, create: { organizationId: orgId, branchId, name: 'Co-scholastic 3-point', bands: CO_SCHOLASTIC_3_POINT as object }, update: {} });
+  const principal = await prisma.membership.findFirstOrThrow({ where: { organizationId: orgId, branchId, role: { key: 'principal' } }, select: { userId: true } });
+  const classes = await prisma.class.findMany({ where: { academicYearId: year.id }, include: { subjects: { include: { subject: true } }, sections: { include: { enrolments: { where: { status: 'active' }, select: { studentId: true } } } } } });
+  const REMARKS = ['Attentive in class and completes work on time.', 'Shows steady progress; should read more at home.', 'Curious learner who asks good questions.', 'Needs to practise written work regularly.', 'Works well with classmates and participates actively.'];
+  let marksCount = 0;
+  for (const preset of SCHEME_PRESETS) {
+    const cls = classes.filter((c) => preset.classes.includes(c.name));
+    if (!cls.length) continue;
+    const scheme = await prisma.assessmentScheme.create({ data: { organizationId: orgId, branchId, academicYearId: year.id, name: preset.name, preset: preset.key, gradeScaleId: main.id, coScholasticScaleId: co.id, blocks: preset.blocks } });
+    await prisma.assessmentSchemeClass.createMany({ data: cls.map((c) => ({ organizationId: orgId, schemeId: scheme.id, classId: c.id })) });
+    for (const [ti, t] of preset.terms.entries()) {
+      const term = await prisma.term.create({ data: { organizationId: orgId, branchId, schemeId: scheme.id, name: t.name, order: ti + 1, weightage: t.weightage } });
+      for (const [ei, e] of t.exams.entries()) {
+        const exam = await prisma.exam.create({ data: { organizationId: orgId, branchId, schemeId: scheme.id, termId: term.id, name: e.name, order: ei + 1, weightage: e.weightage, maxMarks: e.maxMarks } });
+        const marks: Prisma.MarkCreateManyInput[] = [];
+        const sheets: Prisma.MarksSheetCreateManyInput[] = [];
+        for (const c of cls) {
+          for (const cs of c.subjects.filter((x) => x.subject.type !== 'co_scholastic')) {
+            const es = await prisma.examSubject.create({ data: { organizationId: orgId, branchId, examId: exam.id, classId: c.id, subjectId: cs.subjectId, maxMarks: e.maxMarks } });
+            if (ti !== 0) continue; // Term 1 is done; Term 2 is still ahead.
+            for (const sec of c.sections) {
+              sheets.push({ organizationId: orgId, branchId, examSubjectId: es.id, sectionId: sec.id, status: 'submitted', submittedBy: principal.userId, submittedAt: new Date() });
+              for (const en of sec.enrolments) {
+                const ability = 0.45 + (parseInt(en.studentId.slice(-4), 16) % 50) / 100; // stable per student: 45–94%
+                const r = rand();
+                if (r < 0.015) { marks.push({ organizationId: orgId, branchId, examSubjectId: es.id, studentId: en.studentId, sectionId: sec.id, code: 'AB', enteredBy: principal.userId }); continue; }
+                const pct = Math.min(1, Math.max(0.1, ability + (rand() - 0.5) * 0.25));
+                marks.push({ organizationId: orgId, branchId, examSubjectId: es.id, studentId: en.studentId, sectionId: sec.id, value: Math.round(pct * e.maxMarks * 2) / 2, enteredBy: principal.userId });
+              }
+            }
+          }
+        }
+        for (const part of chunk(marks, 5000)) await prisma.mark.createMany({ data: part });
+        if (sheets.length) await prisma.marksSheet.createMany({ data: sheets });
+        marksCount += marks.length;
+      }
+      if (ti === 0) {
+        const grades: Prisma.CoScholasticGradeCreateManyInput[] = [];
+        const remarks: Prisma.RemarkCreateManyInput[] = [];
+        for (const c of cls) {
+          for (const sec of c.sections) {
+            for (const en of sec.enrolments) {
+              for (const cs of c.subjects.filter((x) => x.subject.type === 'co_scholastic')) grades.push({ organizationId: orgId, branchId, termId: term.id, studentId: en.studentId, subjectId: cs.subjectId, grade: rand() < 0.6 ? 'A' : rand() < 0.85 ? 'B' : 'C', enteredBy: principal.userId });
+              remarks.push({ organizationId: orgId, branchId, termId: term.id, studentId: en.studentId, kind: 'teacher', text: pick(REMARKS), enteredBy: principal.userId });
+            }
+          }
+        }
+        for (const part of chunk(grades, 5000)) await prisma.coScholasticGrade.createMany({ data: part });
+        for (const part of chunk(remarks, 5000)) await prisma.remark.createMany({ data: part });
+      }
+    }
+  }
+  console.log(`  ${code}: exam schemes and ${marksCount} Term 1 marks`);
+}
