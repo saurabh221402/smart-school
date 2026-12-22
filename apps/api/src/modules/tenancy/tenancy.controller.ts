@@ -15,6 +15,13 @@ import { Id } from '../../common/validation/uuid.pipe';
 export class TenancyController {
   constructor(private readonly svc: TenancyService) {}
 
+  /** Active membership context for the web shell: role, branches, permissions, modules. */
+  @Get('context')
+  @RequirePermission('dashboard.view')
+  context(@CurrentPrincipal() p: Principal) {
+    return this.svc.context(p);
+  }
+
   @Get('branches')
   @RequirePermission('dashboard.view')
   branches(@CurrentPrincipal() p: Principal) {

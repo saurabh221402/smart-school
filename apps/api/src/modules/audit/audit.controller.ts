@@ -37,6 +37,14 @@ export class AuditController {
     });
     const hasMore = rows.length > q.limit;
     const data = hasMore ? rows.slice(0, q.limit) : rows;
-    return { data, nextCursor: hasMore ? (data.at(-1)?.id ?? null) : null };
+    const actorIds = [...new Set(data.map((r) => r.actorUserId).filter((id): id is string => !!id))];
+    const actors = actorIds.length
+      ? await this.db.tx.user.findMany({ where: { id: { in: actorIds } }, select: { id: true, name: true } })
+      : [];
+    const names = new Map(actors.map((a) => [a.id, a.name]));
+    return {
+      data: data.map((r) => ({ ...r, actorName: r.actorUserId ? (names.get(r.actorUserId) ?? null) : null })),
+      nextCursor: hasMore ? (data.at(-1)?.id ?? null) : null,
+    };
   }
 }

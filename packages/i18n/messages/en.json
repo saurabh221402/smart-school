@@ -90,7 +90,8 @@
     "chooseContext": "Choose where to continue",
     "chooseContextHelp": "You have access to more than one school or role.",
     "noMemberships": "Your account is not linked to any school yet. Ask your school office to invite you.",
-    "privacyNotice": "By signing in you agree to your school's use of your data for school operations, as described in the privacy notice."
+    "privacyNotice": "By signing in you agree to your school's use of your data for school operations, as described in the privacy notice.",
+    "heroBody": "Attendance, fees, notices and results for every role — on any phone, in English or Hindi."
   },
   "states": {
     "emptyTitle": "Nothing here yet",
@@ -226,5 +227,134 @@
   },
   "messages": {
     "otp": "{code} is your smartSchool OTP. It expires in 5 minutes. Do not share it with anyone."
+  },
+  "shell": {
+    "allBranches": "All branches"
+  },
+  "home": {
+    "branchesHelp": "Pick a branch to see and manage its details.",
+    "stepsDone": "{done} of {total} done",
+    "setup": {
+      "academicYear": "Set the current academic year",
+      "holidays": "Add this year's holidays",
+      "rules": "Review school rules and reminders"
+    }
+  },
+  "settingsPage": {
+    "orgLevelHelp": "These are defaults for all your branches. A branch can override them.",
+    "branchLevelHelp": "Rules for this branch. Values not changed here come from your school group or smartSchool defaults.",
+    "schoolSetup": "School setup",
+    "saved": "Saved",
+    "reset": "Use default",
+    "from": "From",
+    "to": "To",
+    "groups": {
+      "general": "General",
+      "attendance": "Attendance",
+      "fees": "Fees",
+      "communication": "Messages",
+      "students": "Students",
+      "academics": "Academics",
+      "security": "Staff and security"
+    },
+    "options": {
+      "en": "English",
+      "hi": "Hindi",
+      "daily": "Once a day",
+      "twice_daily": "Twice a day",
+      "period_wise": "Every period"
+    },
+    "source": {
+      "default": "Default",
+      "platform": "smartSchool default",
+      "organization": "School group",
+      "branch": "This branch"
+    }
+  },
+  "school": {
+    "title": "School setup",
+    "description": "Branches, academic years, holidays and optional modules.",
+    "pickBranch": "Choose a branch to manage its years and holidays",
+    "branchCreated": "Branch created",
+    "addBranch": "Add branch",
+    "branchName": "Branch name",
+    "branchCode": "Branch code",
+    "branchCodeHint": "Short code used in admission and receipt numbers, for example MAIN.",
+    "board": "Board",
+    "years": "Academic years",
+    "yearsHelp": "Exactly one year is current. Closing a year locks its attendance, fees and marks.",
+    "addYear": "Add academic year",
+    "noYears": "No academic year yet",
+    "yearName": "Year",
+    "yearNameHint": "Format 2026-27",
+    "current": "Current",
+    "closed": "Closed",
+    "dates": "Dates",
+    "makeCurrent": "Make current",
+    "closeConfirm": "Close this academic year? Attendance, fees and marks will be locked for editing.",
+    "closeYear": "Close year",
+    "holidays": "Holidays and events",
+    "holidaysHelp": "Attendance cannot be marked on holidays, and holidays do not count in attendance percentage.",
+    "date": "Date",
+    "holidayName": "Name",
+    "type": "Type",
+    "types": {
+      "holiday": "Holiday",
+      "working_saturday": "Working Saturday",
+      "event": "Event"
+    },
+    "add": "Add",
+    "noHolidays": "No holidays added for this year",
+    "modules": "Optional modules",
+    "modulesHelp": "Switch modules on or off for this branch. Switching off hides a module but keeps its data.",
+    "notInPlan": "Not in plan"
+  },
+  "modules": {
+    "core": "Core",
+    "academics": "Academics",
+    "students": "Students",
+    "staff": "Staff",
+    "attendance": "Attendance",
+    "fees": "Fees",
+    "communication": "Notices and messages",
+    "dashboards": "Dashboards",
+    "certificates": "Certificates",
+    "website": "School website",
+    "admissions": "Admissions",
+    "exams": "Exams and report cards",
+    "timetable": "Timetable",
+    "homework": "Homework",
+    "staff_leave": "Staff attendance and leave",
+    "branch_comparison": "Branch comparison",
+    "transport": "Transport with live GPS",
+    "payroll": "Payroll",
+    "library": "Library",
+    "admissions_crm": "Admissions CRM",
+    "period_attendance": "Period-wise attendance",
+    "tally": "Tally export",
+    "ai": "AI assistant"
+  },
+  "auditPage": {
+    "description": "Every sensitive change: who did it, when and from where.",
+    "when": "When",
+    "who": "Who",
+    "action": "Action",
+    "entity": "Record",
+    "system": "System",
+    "loadMore": "Load more"
+  },
+  "platformPage": {
+    "title": "Organizations",
+    "description": "All schools on smartSchool.",
+    "search": "Search by school name",
+    "organization": "Organization",
+    "demo": "Demo",
+    "plan": "Plan",
+    "status": "Status",
+    "members": "Members"
+  },
+  "languagesShort": {
+    "en": "EN",
+    "hi": "हि"
   }
 }

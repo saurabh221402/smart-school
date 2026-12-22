@@ -16,3 +16,4 @@ test-results/
 # Working copy of the PRD; docs/prd.md is the canonical, versioned copy.
 /smartSchool-PRD.md
 .data/
+.playwright-mcp/

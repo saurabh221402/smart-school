@@ -131,7 +131,7 @@ export class LocalFileStore implements FileStore {
     if (!p.startsWith(path.resolve(this.dir) + path.sep)) throw new Error('invalid file key');
     return p;
   }
-  async put(key: string, body: Buffer): Promise<void> {
+  async put(key: string, body: Buffer, _contentType?: string): Promise<void> {
     const p = this.resolve(key);
     await mkdir(path.dirname(p), { recursive: true });
     await writeFile(p, body);

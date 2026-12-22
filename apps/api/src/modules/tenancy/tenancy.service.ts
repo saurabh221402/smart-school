@@ -15,6 +15,26 @@ const asDate = (s: string) => new Date(`${s}T00:00:00.000Z`);
 export class TenancyService {
   constructor(private readonly db: Db, private readonly audit: AuditService, private readonly iam: IamService) {}
 
+  async context(p: Principal) {
+    const tx = this.db.tx;
+    const [org, branches, year] = await Promise.all([
+      tx.organization.findUniqueOrThrow({ where: { id: p.organizationId }, select: { id: true, name: true, planKey: true, planStatus: true, trialEndsOn: true } }),
+      tx.branch.findMany({ where: { id: { in: p.allowedBranchIds } }, select: { id: true, name: true, code: true, board: true }, orderBy: { name: 'asc' } }),
+      p.branchId ? tx.academicYear.findFirst({ where: { branchId: p.branchId, isCurrent: true }, select: { id: true, name: true } }) : null,
+    ]);
+    return {
+      membershipId: p.membershipId,
+      role: p.baseRoleKey,
+      organization: org,
+      branchId: p.branchId,
+      branches,
+      currentAcademicYear: year,
+      permissions: Object.fromEntries(p.permissions),
+      entitlements: [...p.entitlements],
+      disabledModules: [...p.disabledModules],
+    };
+  }
+
   // ─────────── Branches (FR-TEN-01) ───────────
 
   listBranches(p: Principal) {

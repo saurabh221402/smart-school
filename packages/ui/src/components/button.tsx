@@ -35,7 +35,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, Va
 }
 
 export function Button({ className, variant, size, block, asChild, loading, disabled, children, ...props }: ButtonProps) {
-  const Comp = asChild ? Slot.Root : 'button';
+  if (asChild) {
+    // Slot needs exactly one child element (e.g. a Link); no spinner in link-buttons.
+    return <Slot.Root className={cn(buttonVariants({ variant, size, block }), className)} {...props}>{children}</Slot.Root>;
+  }
+  const Comp = 'button';
   return (
     <Comp className={cn(buttonVariants({ variant, size, block }), className)} disabled={disabled || loading} aria-busy={loading || undefined} {...props}>
       {loading ? <Spinner className="size-4" /> : null}
