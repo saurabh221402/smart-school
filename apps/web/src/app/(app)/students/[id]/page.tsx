@@ -4,11 +4,12 @@ import { Badge, Button, Card, CardBody, CardHeader, DataList, Dialog, EmptyState
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, FileUp, Phone, Plus, ShieldCheck, Trash2, UserMinus } from 'lucide-react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, type ReactNode, useRef, useState } from 'react';
 import { QueryState, useErrorMessage } from '@/components/query-state';
 import { api, apiUpload } from '@/lib/api';
+import { inr, type StudentFees, toPaise } from '@/lib/fees';
 import { type ClassesResponse, ddmmyyyy, fullName, sectionLabel, type StudentProfile, todayIso } from '@/lib/people-types';
 import { can } from '@/lib/nav';
 import { useAction, useScopedQuery } from '@/lib/query';
@@ -20,6 +21,7 @@ export default function StudentProfilePage() {
   const t = useTranslations();
   const { id } = useParams<{ id: string }>();
   const q = useScopedQuery<StudentProfile>(['student', id], `/students/${id}`);
+  const ctx = useShellContext();
   const s = q.data;
   const current = s?.enrolments.find((e) => e.isCurrent);
 
@@ -54,9 +56,11 @@ export default function StudentProfilePage() {
             <div className="grid gap-5 lg:grid-cols-2">
               <DetailsCard s={s} />
               <GuardiansCard s={s} />
+              {can(ctx.data, 'fees.view') ? <FeesCard s={s} /> : null}
               <AttendanceCard s={s} />
               <EnrolmentCard s={s} />
               <DocumentsCard s={s} />
+              {can(ctx.data, 'certificates.issue') ? <CertificatesCard s={s} /> : null}
             </div>
           </div>
         ) : null}
@@ -355,6 +359,115 @@ function AttendanceCard({ s }: { s: StudentProfile }) {
           <Field label={t('students.reason')}><Textarea value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} maxLength={500} /></Field>
         </div>
       </Dialog>
+    </Card>
+  );
+}
+
+/** Fee status on the profile (FR-DSH-06 fee part); collect, pay or request a concession from here. */
+function FeesCard({ s }: { s: StudentProfile }) {
+  const t = useTranslations();
+  const ctx = useShellContext();
+  const q = useScopedQuery<StudentFees>(['student-fees', s.id], `/fees/students/${s.id}`);
+  const heads = useScopedQuery<Array<{ id: string; name: string; kind: string }>>(['fee-heads'], can(ctx.data, 'fees.concession.request') ? '/fees/heads' : null);
+  const [open, setOpen] = useState(false);
+  const [c, setC] = useState({ type: 'sibling', mode: 'percent', value: '10', headId: '', reason: '' });
+  const request = useAction(() => ({ path: '/fees/concessions', method: 'POST', body: { studentId: s.id, type: c.type, mode: c.mode, value: c.mode === 'percent' ? Math.round(Number(c.value) * 100) : toPaise(c.value), headIds: c.headId ? [c.headId] : [], reason: c.reason } }), {
+    success: t('fees.concessionRequested'),
+    onSuccess: () => setOpen(false),
+  });
+  const f = q.data;
+  return (
+    <Card>
+      <CardHeader
+        title={t('nav.fees')}
+        action={
+          <span className="flex gap-1">
+            {can(ctx.data, 'fees.collect') ? <Button size="sm" asChild><Link href={`/fees?student=${s.id}`}>{t('fees.collect')}</Link></Button> : null}
+            {can(ctx.data, 'fees.pay_online') && (f?.totals.due ?? 0) > 0 ? <Button size="sm" asChild><Link href={`/pay?student=${s.id}`}>{t('fees.payOnline')}</Link></Button> : null}
+            {can(ctx.data, 'fees.concession.request') ? <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>{t('fees.requestConcession')}</Button> : null}
+          </span>
+        }
+      />
+      <CardBody>
+        <QueryState isLoading={q.isLoading} error={q.error} skeleton={<Skeleton className="h-24" />}>
+          {f ? (
+            <div className="grid gap-3">
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-md bg-surface-2 p-2"><p className="text-xs text-muted">{t('fees.dueTotal')}</p><p className={`font-semibold tabular-nums ${f.totals.overdue ? 'text-danger' : ''}`}>{inr(f.totals.due)}</p></div>
+                <div className="rounded-md bg-surface-2 p-2"><p className="text-xs text-muted">{t('fees.paidTotal')}</p><p className="font-semibold tabular-nums">{inr(f.totals.paid)}</p></div>
+                <div className="rounded-md bg-surface-2 p-2"><p className="text-xs text-muted">{t('fees.concessionTotal')}</p><p className="font-semibold tabular-nums">{inr(f.totals.concession)}</p></div>
+              </div>
+              <ul className="grid gap-1 text-sm">
+                {f.invoices.map((i) => (
+                  <li key={i.id} className="flex items-center justify-between gap-2">
+                    <span>{`${i.title} · ${ddmmyyyy(i.dueOn)}`}</span>
+                    <span className="flex items-center gap-2"><Badge tone={i.status === 'paid' ? 'good' : i.status === 'overdue' ? 'bad' : i.status === 'partially_paid' ? 'warn' : 'neutral'}>{t(`fees.statuses.${i.status}`)}</Badge><span className="tabular-nums">{inr(i.total)}</span></span>
+                  </li>
+                ))}
+              </ul>
+              {f.payments.length ? (
+                <ul className="grid gap-1 border-t border-border pt-2 text-sm">
+                  {f.payments.slice(0, 5).map((pay) => (
+                    <li key={pay.id} className="flex justify-between gap-2">
+                      {pay.receipt ? <Link className="font-mono text-xs text-brand hover:underline" href={can(ctx.data, 'fees.collect') ? `/fees/receipts/${pay.receipt.id}` : `/r/${pay.receipt.verifyToken}`}>{pay.receipt.number}</Link> : <span />}
+                      <span className="tabular-nums">{`${t(`fees.modes.${pay.mode as 'cash'}`)} · ${inr(pay.amount)}`}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+        </QueryState>
+      </CardBody>
+      <Dialog open={open} onOpenChange={setOpen} title={t('fees.requestConcession')} description={t('fees.concessionHelp')} closeLabel={t('common.close')} footer={<Button onClick={() => request.mutate()} loading={request.isPending} disabled={c.reason.trim().length < 3}>{t('notices.send')}</Button>}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={t('school.type')}>
+            <Select value={c.type} onChange={(e) => setC({ ...c, type: e.target.value })}>
+              {(['sibling', 'staff_ward', 'merit', 'need_based', 'custom'] as const).map((k) => <option key={k} value={k}>{t(`fees.concessionTypes.${k}`)}</option>)}
+            </Select>
+          </Field>
+          <Field label={t('fees.concessionMode')}>
+            <Select value={c.mode} onChange={(e) => setC({ ...c, mode: e.target.value })}>
+              <option value="percent">{t('fees.percent')}</option>
+              <option value="fixed">{t('fees.fixedPerInstallment')}</option>
+            </Select>
+          </Field>
+          <Field label={c.mode === 'percent' ? t('fees.percentValue') : t('fees.amount')}><Input inputMode="decimal" value={c.value} onChange={(e) => setC({ ...c, value: e.target.value })} /></Field>
+          <Field label={t('fees.onHead')}>
+            <Select value={c.headId} onChange={(e) => setC({ ...c, headId: e.target.value })}>
+              <option value="">{t('fees.allHeads')}</option>
+              {(heads.data ?? []).filter((h) => h.kind !== 'fine').map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            </Select>
+          </Field>
+          <Field label={t('students.reason')} className="sm:col-span-2"><Textarea value={c.reason} onChange={(e) => setC({ ...c, reason: e.target.value })} /></Field>
+        </div>
+      </Dialog>
+    </Card>
+  );
+}
+
+/** FR-CRT-01 issue certificates from the profile. */
+function CertificatesCard({ s }: { s: StudentProfile }) {
+  const t = useTranslations();
+  const router = useRouter();
+  const list = useScopedQuery<Array<{ id: string; type: string; serialNo: string; issuedAt: string }>>(['certificates', s.id], `/certificates?studentId=${s.id}`);
+  const issue = useAction((type: string) => ({ path: '/certificates', method: 'POST', body: { studentId: s.id, type, fields: type === 'transfer' || type === 'character' ? { conduct: 'Good' } : {} } }), {
+    invalidate: ['certificates'],
+    onSuccess: (r) => router.push(`/certificates/${(r as { id: string }).id}`),
+  });
+  return (
+    <Card>
+      <CardHeader title={t('certificates.title')} />
+      <CardBody className="grid gap-3">
+        <div className="flex flex-wrap gap-2">
+          {(['bonafide', 'character', 'fee', 'transfer'] as const).map((type) => (
+            <Button key={type} size="sm" variant="secondary" disabled={type === 'transfer' && s.status !== 'left'} loading={issue.isPending && issue.variables === type} onClick={() => issue.mutate(type)}>{t(`certificates.titles.${type}`)}</Button>
+          ))}
+        </div>
+        <ul className="grid gap-1 text-sm">
+          {(list.data ?? []).map((c) => <li key={c.id} className="flex justify-between"><Link className="text-brand hover:underline" href={`/certificates/${c.id}`}>{t(`certificates.titles.${c.type as 'bonafide'}`)}</Link><span className="font-mono text-xs text-muted">{c.serialNo}</span></li>)}
+        </ul>
+      </CardBody>
     </Card>
   );
 }

@@ -1,8 +1,8 @@
-import { BookOpen, CalendarDays, ClipboardCheck, FileSpreadsheet, GraduationCap, Home, Inbox, ListChecks, Megaphone, ScrollText, Settings, Users, type LucideIcon } from 'lucide-react';
+import { BookOpen, CalendarDays, CreditCard, Wallet, ClipboardCheck, FileSpreadsheet, GraduationCap, Home, Inbox, ListChecks, Megaphone, ScrollText, Settings, Users, type LucideIcon } from 'lucide-react';
 import type { ShellContext } from './types';
 
 export interface NavItem {
-  key: 'home' | 'inbox' | 'attendance' | 'students' | 'notices' | 'calendar' | 'staff' | 'academics' | 'imports' | 'setup' | 'settings' | 'audit';
+  key: 'home' | 'inbox' | 'attendance' | 'fees' | 'payFees' | 'students' | 'notices' | 'calendar' | 'staff' | 'academics' | 'imports' | 'setup' | 'settings' | 'audit';
   href: string;
   icon: LucideIcon;
   /** Shown when the membership has any of these permissions. */
@@ -20,7 +20,9 @@ export const NAV: NavItem[] = [
   { key: 'home', href: '/home', icon: Home, anyPermission: ['dashboard.view'] },
   { key: 'inbox', href: '/inbox', icon: Inbox, anyPermission: ['dashboard.view'] },
   { key: 'attendance', href: '/attendance', icon: ClipboardCheck, anyPermission: ['attendance.mark', 'reports.view'], module: 'attendance', primaryFor: ['teacher'] },
-  { key: 'students', href: '/students', icon: GraduationCap, anyPermission: ['students.view'], primaryFor: ['owner', 'principal', 'branch_admin', 'accountant', 'parent', 'student'] },
+  { key: 'fees', href: '/fees', icon: Wallet, anyPermission: ['fees.collect', 'fees.configure'], module: 'fees', primaryFor: ['accountant'] },
+  { key: 'payFees', href: '/pay', icon: CreditCard, anyPermission: ['fees.pay_online'], module: 'fees' },
+  { key: 'students', href: '/students', icon: GraduationCap, anyPermission: ['students.view'], primaryFor: ['owner', 'principal', 'branch_admin', 'parent', 'student'] },
   { key: 'notices', href: '/notices', icon: Megaphone, anyPermission: ['notices.view'], module: 'communication', primaryFor: ['staff'] },
   { key: 'calendar', href: '/calendar', icon: CalendarDays, anyPermission: ['dashboard.view'] },
   { key: 'staff', href: '/staff', icon: Users, anyPermission: ['staff.view'] },

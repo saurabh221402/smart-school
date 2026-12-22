@@ -61,7 +61,8 @@
     "platform": "प्लेटफ़ॉर्म",
     "audit": "ऑडिट लॉग",
     "imports": "Excel से आयात",
-    "setup": "सेटअप विज़ार्ड"
+    "setup": "सेटअप विज़ार्ड",
+    "payFees": "फ़ीस भरें"
   },
   "roles": {
     "platform_admin": "प्लेटफ़ॉर्म एडमिन",
@@ -131,7 +132,10 @@
     "types": {
       "student_leave": "छुट्टी का अनुरोध: {student} ({section})",
       "attendance_not_marked": "हाज़िरी नहीं लगी: {section}",
-      "low_credits": "मैसेजिंग क्रेडिट कम हैं ({balance} बचे)"
+      "low_credits": "मैसेजिंग क्रेडिट कम हैं ({balance} बचे)",
+      "concession": "{student} के लिए रियायत",
+      "reconciliation_mismatch": "भुगतान की जाँच ज़रूरी",
+      "test": "परीक्षण"
     },
     "dismiss": "हटाएँ"
   },
@@ -244,6 +248,14 @@
     "attendanceWeeklyOff": {
       "label": "साप्ताहिक अवकाश",
       "help": "इन दिनों हाज़िरी नहीं लगती। ज़रूरत हो तो कैलेंडर में कार्य शनिवार जोड़ें।"
+    },
+    "feesChequeBounceCharge": {
+      "label": "चेक बाउंस शुल्क (पैसे)",
+      "help": "चेक बाउंस होने पर बकाया में जोड़ा जाता है।"
+    },
+    "feesDueDay": {
+      "label": "देय तिथि",
+      "help": "नई फ़ीस संरचना में किश्तें महीने के इस दिन देय होती हैं।"
     }
   },
   "messages": {
@@ -799,5 +811,210 @@
     "help": "WhatsApp और SMS संदेशों में क्रेडिट लगते हैं। OTP, रसीदें और आपातकालीन सूचनाएँ शून्य पर भी जाती हैं।",
     "used30": "पिछले 30 दिनों में {n} उपयोग",
     "ofAllowance": "इस वर्ष के {allowance} में से"
+  },
+  "certificates": {
+    "title": "प्रमाणपत्र",
+    "affiliated": "{board} से संबद्ध",
+    "serial": "क्रम संख्या",
+    "principal": "प्रधानाचार्य",
+    "titles": {
+      "transfer": "स्थानांतरण प्रमाणपत्र",
+      "bonafide": "वास्तविक छात्र प्रमाणपत्र",
+      "character": "चरित्र प्रमाणपत्र",
+      "fee": "फ़ीस प्रमाणपत्र"
+    },
+    "fields": {
+      "studentName": "छात्र का नाम",
+      "father": "पिता का नाम",
+      "mother": "माता का नाम",
+      "dob": "जन्म तिथि",
+      "admissionNo": "प्रवेश संख्या",
+      "admittedOn": "प्रवेश तिथि",
+      "className": "अंतिम कक्षा",
+      "leftOn": "छोड़ने की तिथि",
+      "leftReason": "छोड़ने का कारण",
+      "conduct": "आचरण",
+      "apaarId": "APAAR ID",
+      "pen": "PEN"
+    },
+    "body": {
+      "bonafide": "प्रमाणित किया जाता है कि {name}, संतान {father}, प्रवेश संख्या {admissionNo}, जन्म तिथि {dob}, इस विद्यालय की कक्षा {className} के नियमित छात्र हैं।",
+      "character": "प्रमाणित किया जाता है कि {name}, संतान {father}, प्रवेश संख्या {admissionNo}, इस विद्यालय की कक्षा {className} के छात्र रहे हैं। हमारी जानकारी में छात्र का चरित्र अच्छा है।",
+      "fee": "प्रमाणित किया जाता है कि कक्षा {className} के {name} ने वित्त वर्ष {fy} में विद्यालय शुल्क के रूप में {total} जमा किए, जिसमें {tuition} शिक्षण शुल्क है।"
+    }
+  },
+  "fees": {
+    "counter": "फ़ीस काउंटर",
+    "today": "आज",
+    "setup": "फ़ीस सेटअप",
+    "pickStudent": "फ़ीस लेने के लिए छात्र खोजें",
+    "collectedReceipt": "प्राप्त हुआ। रसीद {number}",
+    "receiptSent": "रसीद अभिभावक को WhatsApp पर भेज दी गई है।",
+    "nextStudent": "अगला छात्र",
+    "profile": "प्रोफ़ाइल",
+    "noDues": "कोई बकाया नहीं। सब जमा है।",
+    "dueOn": "देय {date}",
+    "fineN": "विलंब शुल्क {amount}",
+    "paidN": "जमा {amount}",
+    "statuses": {
+      "due": "देय",
+      "partially_paid": "आंशिक जमा",
+      "paid": "जमा",
+      "overdue": "बकाया",
+      "waived": "माफ़",
+      "cancelled": "रद्द"
+    },
+    "mode": "भुगतान का तरीका",
+    "modes": {
+      "cash": "नकद",
+      "upi": "UPI",
+      "card": "कार्ड",
+      "cheque": "चेक",
+      "bank_transfer": "बैंक ट्रांसफ़र",
+      "dd": "डीडी",
+      "online": "ऑनलाइन"
+    },
+    "amount": "राशि",
+    "selectedDue": "चुना गया बकाया: {amount}",
+    "reference": "संदर्भ",
+    "chequeNo": "चेक नंबर",
+    "bank": "बैंक",
+    "collectN": "{amount} प्राप्त करें",
+    "dayClosed": "दिन बंद किया गया",
+    "receiptCancelled": "रसीद रद्द की गई",
+    "dayTabs": {
+      "receipts": "रसीदें",
+      "cheques": "चेक"
+    },
+    "noPayments": "इस दिन कोई भुगतान नहीं",
+    "receipt": "रसीद",
+    "paymentStatus": {
+      "bounced": "बाउंस",
+      "cancelled": "रद्द",
+      "failed": "विफल",
+      "refunded": "वापस किया",
+      "pending": "लंबित",
+      "success": "जमा"
+    },
+    "cancelReason": "यह रसीद क्यों रद्द कर रहे हैं?",
+    "noCheques": "कोई चेक लंबित नहीं",
+    "chequeStatus": {
+      "received": "प्राप्त",
+      "deposited": "जमा किया",
+      "cleared": "क्लियर",
+      "bounced": "बाउंस"
+    },
+    "deposit": "बैंक में जमा",
+    "clear": "क्लियर",
+    "bounce": "बाउंस",
+    "bounceConfirm": "इस चेक को बाउंस चिह्नित करें? बकाया फिर से खुल जाएगा और बाउंस शुल्क जुड़ेगा।",
+    "dayClose": "दिन बंद करें",
+    "total": "कुल",
+    "closedSummary": "बंद। गिना गया नकद {counted}",
+    "difference": "अंतर {amount}",
+    "closeConfirm": "दिन बंद करें? इसके बाद इस दिन की रसीदें केवल प्रधानाचार्य रद्द कर सकेंगे।",
+    "cashExpected": "अपेक्षित नकद {amount}",
+    "cashCounted": "गिना गया नकद",
+    "note": "टिप्पणी",
+    "closeDay": "दिन बंद करें",
+    "setupHelp": "फ़ीस मद, हर कक्षा की संरचना और विलंब शुल्क।",
+    "newStructure": "नई फ़ीस संरचना",
+    "assigned": "{students} छात्रों को लागू · {invoices} बिल बने",
+    "noHeads": "मानक फ़ीस मदों से शुरू करें",
+    "addDefaultHeads": "मानक फ़ीस मद जोड़ें",
+    "structures": "फ़ीस संरचनाएँ",
+    "noStructures": "अभी कोई फ़ीस संरचना नहीं",
+    "structureName": "नाम",
+    "installments": "देय तिथियाँ",
+    "annual": "प्रति वर्ष",
+    "assign": "लागू करें",
+    "presets": {
+      "quarterly": "तिमाही",
+      "monthly": "मासिक",
+      "termwise": "सत्र-वार",
+      "annual": "वार्षिक"
+    },
+    "structureSaved": "फ़ीस संरचना सहेजी गई। बिल बनाने के लिए इसे लागू करें।",
+    "wizardHelp": "फ़ीस भरने का तरीका, कक्षाएँ और वार्षिक राशि चुनें। पूर्वावलोकन में दिखता है कि हर छात्र कब और कितना देगा।",
+    "installmentsN": "{n} किश्तें",
+    "dueDay": "देय दिन",
+    "forClasses": "कक्षाओं के लिए",
+    "yearlyAmounts": "प्रति छात्र वार्षिक राशि (₹)",
+    "oneTime": "एक बार",
+    "preview": "पूर्वावलोकन",
+    "previewHelp": "हर छात्र साल में {total} देगा",
+    "fineRule": "विलंब शुल्क",
+    "fineHelp": "छूट के दिनों के बाद बकाया किश्तों पर हर रात लगता है।",
+    "active": "सक्रिय",
+    "noFine": "कोई शुल्क नहीं",
+    "fineTypes": {
+      "per_day": "हर दिन की देरी पर",
+      "per_installment": "हर किश्त पर एक बार"
+    },
+    "graceDays": "छूट के दिन",
+    "cap": "अधिकतम शुल्क",
+    "simulator": "अभिभावक कितना देंगे",
+    "fineAfter": "{days} दिन देरी: {amount}",
+    "scanToVerify": "सत्यापन के लिए स्कैन करें",
+    "feeReceipt": "फ़ीस रसीद",
+    "cancelled": "रद्द",
+    "particulars": "विवरण",
+    "cancelledBecause": "रद्द: {reason}",
+    "computerGenerated": "कंप्यूटर से बनी रसीद। हस्ताक्षर की ज़रूरत नहीं।",
+    "genuine": "असली रसीद",
+    "payFees": "फ़ीस भरें",
+    "payNow": "{amount} भरें",
+    "secureNote": "भुगतान सुरक्षित पेमेंट गेटवे से होता है। रसीद WhatsApp पर आती है।",
+    "confirming": "आपके भुगतान की पुष्टि हो रही है…",
+    "paidSuccess": "{amount} जमा हुए",
+    "viewReceipt": "रसीद {number}",
+    "paymentFailed": "भुगतान नहीं हुआ। कोई पैसा नहीं कटा।",
+    "testGateway": "परीक्षण पेमेंट गेटवे",
+    "payWithUpi": "UPI से भरें",
+    "simulateFailure": "विफलता का परीक्षण",
+    "reportsTitle": "फ़ीस रिपोर्ट",
+    "reportTabs": {
+      "defaulters": "बकायेदार",
+      "collection": "वसूली",
+      "outstanding": "कक्षा-वार बकाया"
+    },
+    "buckets": {
+      "0_30": "0–30 दिन",
+      "31_60": "31–60 दिन",
+      "61_90": "61–90 दिन",
+      "90_plus": "90 दिन से अधिक"
+    },
+    "remindAll": "सभी बकायेदारों को याद दिलाएँ",
+    "remindersQueued": "रिमाइंडर भेजे जा रहे हैं",
+    "exportExcel": "Excel निर्यात",
+    "noDefaulters": "कोई बकायेदार नहीं",
+    "oldestDue": "सबसे पुराना बकाया",
+    "daysN": "{n} दिन",
+    "overdue": "बकाया",
+    "collectedN": "{n} भुगतान",
+    "byDay": "दिन-वार",
+    "byMode": "तरीके से",
+    "byHead": "फ़ीस मद से",
+    "dueTotal": "देय",
+    "paidTotal": "जमा",
+    "concessionTotal": "रियायत",
+    "collect": "फ़ीस लें",
+    "payOnline": "ऑनलाइन भरें",
+    "requestConcession": "रियायत का अनुरोध",
+    "concessionRequested": "स्वीकृति के लिए भेजा गया",
+    "concessionHelp": "प्रधानाचार्य स्वीकृत करते हैं (बड़ी राशि पर चेयरमैन)। यह बकाया किश्तों पर लागू होती है।",
+    "concessionTypes": {
+      "sibling": "भाई-बहन",
+      "staff_ward": "स्टाफ़ का बच्चा",
+      "merit": "मेधावी",
+      "need_based": "ज़रूरत आधारित",
+      "custom": "अन्य"
+    },
+    "concessionMode": "कितनी",
+    "percent": "प्रतिशत",
+    "fixedPerInstallment": "हर किश्त पर तय राशि",
+    "percentValue": "प्रतिशत",
+    "onHead": "किस पर",
+    "allHeads": "सभी फ़ीस मद"
   }
 }

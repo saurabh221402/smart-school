@@ -245,7 +245,7 @@ async function main() {
       links.push({ organizationId: orgId, studentId: id, guardianId: ids.father, relation: 'father', isPrimary: true });
       links.push({ organizationId: orgId, studentId: id, guardianId: ids.mother, relation: 'mother', isPrimary: false });
       enrolments.push({ organizationId: orgId, branchId: k.branchId, studentId: id, academicYearId: yearByBranch.get(k.branchId)!, sectionId: k.sectionId, rollNo: roll });
-      for (const who of ['father', 'mother'] as const) parentMemberships.add(`${users.get(f[who].mobile)}|${k.branchId}`);
+      for (const who of ['father', 'mother'] as const) parentMemberships.add(`${users.get(f[who].mobile)}`);
     }
   }
   for (const part of chunk(guardianUsers)) await prisma.user.createMany({ data: part.map((u) => ({ id: u.id, mobile: u.mobile, name: u.name, status: 'invited' as const })) });
@@ -253,10 +253,7 @@ async function main() {
   for (const part of chunk(students, 500)) await prisma.student.createMany({ data: part });
   for (const part of chunk(links)) await prisma.studentGuardian.createMany({ data: part });
   for (const part of chunk(enrolments)) await prisma.enrolment.createMany({ data: part });
-  const membershipRows = [...parentMemberships].map((k) => {
-    const [userId, bId] = k.split('|');
-    return { userId: userId!, organizationId: orgId, branchId: bId!, roleId: roleId('parent') };
-  });
+  const membershipRows = [...parentMemberships].map((userId) => ({ userId, organizationId: orgId, branchId: null, roleId: roleId('parent') }));
   for (const part of chunk(membershipRows)) await prisma.membership.createMany({ data: part, skipDuplicates: true });
   for (const b of branches) {
     await prisma.sequence.create({ data: { organizationId: orgId, branchId: b.id, key: 'admission', period: '2026', nextValue: (admissionSeq.get(b.id) ?? 0) + 1 } });
@@ -278,6 +275,17 @@ async function main() {
 async function addOns(prisma: ReturnType<typeof createPrismaClient>, orgId: string) {
   const branches = await prisma.branch.findMany({ where: { organizationId: orgId } });
   const org = await prisma.organization.findUniqueOrThrow({ where: { id: orgId } });
+  // ADR 0010: parents hold one organization-wide membership. Consolidate older per-branch ones.
+  const parentRoleId = (await prisma.role.findFirstOrThrow({ where: { key: 'parent', organizationId: null } })).id;
+  const perBranch = await prisma.membership.findMany({ where: { organizationId: orgId, roleId: parentRoleId, branchId: { not: null } }, orderBy: { createdAt: 'asc' } });
+  const seen = new Set((await prisma.membership.findMany({ where: { organizationId: orgId, roleId: parentRoleId, branchId: null }, select: { userId: true } })).map((m) => m.userId));
+  for (const m of perBranch) {
+    if (seen.has(m.userId)) await prisma.membership.update({ where: { id: m.id }, data: { status: 'ended' } });
+    else {
+      await prisma.membership.update({ where: { id: m.id }, data: { branchId: null } });
+      seen.add(m.userId);
+    }
+  }
   const plan = await prisma.plan.findUnique({ where: { key: org.planKey } });
   for (const b of branches) {
     // FR-COM-03 yearly allowance: included credits per student.
@@ -327,7 +335,99 @@ async function addOns(prisma: ReturnType<typeof createPrismaClient>, orgId: stri
       for (const part of chunk(marks, 5000)) await prisma.attendanceMark.createMany({ data: part });
       console.log(`  ${b.code}: ${sessions.length} attendance sessions, ${marks.length} marks`);
     }
+    await seedFees(prisma, orgId, b.id, b.code);
   }
+}
+
+/**
+ * PRD 17.6 fees: heads, quarterly structures per class band, invoices for every student, and
+ * payments so that most families are paid up and some are defaulters.
+ */
+async function seedFees(prisma: ReturnType<typeof createPrismaClient>, orgId: string, branchId: string, code: string) {
+  if ((await prisma.feeHead.count({ where: { branchId } })) > 0) return;
+  const year = await prisma.academicYear.findFirstOrThrow({ where: { branchId, isCurrent: true } });
+  const heads = [
+    { code: 'TUITION', name: 'Tuition fee', nameHi: 'शिक्षण शुल्क', kind: 'tuition' as const },
+    { code: 'ADMISSION', name: 'Admission fee', nameHi: 'प्रवेश शुल्क', kind: 'admission' as const },
+    { code: 'ANNUAL', name: 'Annual charges', nameHi: 'वार्षिक शुल्क', kind: 'annual' as const },
+    { code: 'EXAM', name: 'Examination fee', nameHi: 'परीक्षा शुल्क', kind: 'exam' as const },
+    { code: 'LAB', name: 'Lab and computer fee', nameHi: 'प्रयोगशाला एवं कंप्यूटर शुल्क', kind: 'lab' as const },
+    { code: 'ACTIVITY', name: 'Activity fee', nameHi: 'गतिविधि शुल्क', kind: 'activity' as const },
+    { code: 'TRANSPORT', name: 'Transport fee', nameHi: 'परिवहन शुल्क', kind: 'transport' as const },
+    { code: 'FINE', name: 'Late fine and charges', nameHi: 'विलंब शुल्क', kind: 'fine' as const },
+  ].map((h) => ({ ...h, id: uuidv7(), organizationId: orgId, branchId }));
+  await prisma.feeHead.createMany({ data: heads });
+  const head = (c: string) => heads.find((h) => h.code === c)!.id;
+  await prisma.fineRule.create({ data: { organizationId: orgId, branchId, type: 'per_day', amount: 1000n, graceDays: 7, cap: 50_000n } });
+
+  // Yearly tuition (₹) by class order: pre-primary 24k, primary 36k, middle 48k, senior 60k.
+  const tuitionFor = (order: number) => (order <= 2 ? 24_000 : order <= 7 ? 36_000 : order <= 12 ? 48_000 : 60_000) * 100;
+  const months = [4, 7, 10, 1];
+  const marker = (await prisma.membership.findFirstOrThrow({ where: { organizationId: orgId, branchId, role: { key: 'accountant' } } }).catch(() => prisma.membership.findFirstOrThrow({ where: { organizationId: orgId, branchId, role: { key: 'principal' } } }))).id;
+  const classes = await prisma.class.findMany({ where: { academicYearId: year.id }, include: { sections: { include: { enrolments: { where: { status: 'active' }, select: { studentId: true } } } } } });
+  const today = new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()) + 'T00:00:00Z');
+  const invoices: Prisma.InvoiceCreateManyInput[] = [];
+  const lines: Prisma.InvoiceLineCreateManyInput[] = [];
+  const payments: Prisma.PaymentCreateManyInput[] = [];
+  const allocations: Prisma.PaymentAllocationCreateManyInput[] = [];
+  const receipts: Prisma.ReceiptCreateManyInput[] = [];
+  let invSeq = 1;
+  let rcptSeq = 1;
+  for (const cls of classes) {
+    const tuition = tuitionFor(cls.order);
+    const structureId = uuidv7();
+    const insts = months.map((m, i) => ({ id: uuidv7(), name: `Q${i + 1}`, dueOn: new Date(Date.UTC(m >= 4 ? 2026 : 2027, m - 1, 10)), order: i + 1, lines: [
+      { headId: head('TUITION'), amount: tuition / 4 },
+      ...(i === 0 ? [{ headId: head('ANNUAL'), amount: 6_000_00 }, { headId: head('LAB'), amount: cls.order > 7 ? 3_000_00 : 1_500_00 }] : []),
+      ...(i === 1 || i === 3 ? [{ headId: head('EXAM'), amount: 1_000_00 }] : []),
+    ] }));
+    await prisma.feeStructure.create({
+      data: {
+        id: structureId, organizationId: orgId, branchId, academicYearId: year.id, classId: cls.id, name: 'Quarterly fees', plan: 'quarterly',
+        installments: { create: insts.map((i) => ({ id: i.id, organizationId: orgId, name: i.name, dueOn: i.dueOn, order: i.order, lines: { create: i.lines.map((l) => ({ organizationId: orgId, headId: l.headId, amount: BigInt(l.amount) })) } })) },
+      },
+    });
+    const studentIds = cls.sections.flatMap((s) => s.enrolments.map((e) => e.studentId));
+    await prisma.studentFeePlan.createMany({ data: studentIds.map((studentId) => ({ organizationId: orgId, studentId, structureId, assignedBy: marker })) });
+    for (const studentId of studentIds) {
+      const payer = rand();
+      for (const inst of insts) {
+        const id = uuidv7();
+        const subtotal = inst.lines.reduce((t, l) => t + l.amount, 0);
+        const pastDue = inst.dueOn < today;
+        // 75% of families pay on time, 15% pay late or partly, 10% are defaulters.
+        const paid = !pastDue ? (payer < 0.2 && inst.order === 3 ? subtotal : 0) : payer < 0.75 ? subtotal : payer < 0.9 ? (inst.order === 1 ? subtotal : Math.floor(subtotal / 2)) : 0;
+        const balance = subtotal - paid;
+        invoices.push({
+          id, organizationId: orgId, branchId, academicYearId: year.id, studentId, structureId, installmentId: inst.id,
+          number: `INV/${code}/${year.name}/${String(invSeq++).padStart(6, '0')}`, title: inst.name, dueOn: inst.dueOn,
+          subtotal: BigInt(subtotal), total: BigInt(subtotal), paid: BigInt(paid), balance: BigInt(balance),
+          status: balance === 0 ? 'paid' : pastDue ? 'overdue' : paid > 0 ? 'partially_paid' : 'due',
+        });
+        for (const l of inst.lines) lines.push({ organizationId: orgId, invoiceId: id, headId: l.headId, name: heads.find((h) => h.id === l.headId)!.name, amount: BigInt(l.amount) });
+        if (paid > 0) {
+          const paymentId = uuidv7();
+          const receivedOn = new Date(Math.min(today.getTime() - 864e5, inst.dueOn.getTime() + Math.floor(rand() * 20 - 10) * 864e5));
+          const mode = pick(['cash', 'cash', 'upi', 'online', 'online', 'cheque', 'bank_transfer'] as const);
+          payments.push({ id: paymentId, organizationId: orgId, branchId, studentId, amount: BigInt(paid), mode, status: 'success', idempotencyKey: `seed:${paymentId}`, receivedOn, ...(mode === 'cheque' ? { chequeNo: String(100000 + Math.floor(rand() * 899999)), chequeBank: pick(['SBI', 'HDFC Bank', 'PNB', 'ICICI Bank']), chequeStatus: 'cleared' } : {}), ...(mode === 'online' ? { gateway: 'mock', gatewayPaymentId: `pay_seed_${paymentId.slice(-12)}`, settledAt: receivedOn } : {}) });
+          allocations.push({ organizationId: orgId, paymentId, invoiceId: id, amount: BigInt(paid) });
+          receipts.push({ organizationId: orgId, branchId, paymentId, number: `RCPT/${code}/2026-27/${String(rcptSeq++).padStart(5, '0')}`, verifyToken: `seed${paymentId.replace(/-/g, '').slice(-20)}`, issuedAt: receivedOn });
+        }
+      }
+    }
+  }
+  for (const part of chunk(invoices, 2000)) await prisma.invoice.createMany({ data: part });
+  for (const part of chunk(lines, 5000)) await prisma.invoiceLine.createMany({ data: part });
+  for (const part of chunk(payments, 2000)) await prisma.payment.createMany({ data: part });
+  for (const part of chunk(allocations, 5000)) await prisma.paymentAllocation.createMany({ data: part });
+  for (const part of chunk(receipts, 5000)) await prisma.receipt.createMany({ data: part });
+  await prisma.sequence.createMany({
+    data: [
+      { organizationId: orgId, branchId, key: 'invoice', period: year.name, nextValue: invSeq },
+      { organizationId: orgId, branchId, key: 'receipt', period: '2026-27', nextValue: rcptSeq },
+    ],
+  });
+  console.log(`  ${code}: ${invoices.length} invoices, ${payments.length} payments`);
 }
 
 main().catch((e: unknown) => {

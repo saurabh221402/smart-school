@@ -43,6 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const nav = visibleNav(ctx.data);
+  const label = (key: string) => t(`nav.${key === 'students' && ctx.data?.role === 'parent' ? 'children' : key}` as 'nav.home');
   const badge = (key: string) =>
     key === 'inbox' && inboxCount > 0 ? <span className="ml-auto rounded-full bg-danger px-1.5 text-[10px] font-semibold leading-4 text-white">{inboxCount > 99 ? '99+' : inboxCount}</span> : null;
   const primary = primaryNav(ctx.data, nav);
@@ -50,13 +51,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
+    <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr] print:block">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">
         {t('common.skipToContent')}
       </a>
 
       {/* Sidebar: tablet and desktop */}
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-border bg-surface md:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-border bg-surface md:flex print:hidden">
         <div className="px-4 py-4">
           <BrandMark />
         </div>
@@ -72,7 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
             >
               <n.icon className="size-4" />
-              {t(`nav.${n.key}`)}
+              {label(n.key)}
               {badge(n.key)}
             </Link>
           ))}
@@ -83,7 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-background/85 px-3 backdrop-blur sm:px-5">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-background/85 px-3 backdrop-blur sm:px-5 print:hidden">
           <span className="md:hidden">
             <BrandMark compact />
           </span>
@@ -115,14 +116,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       {/* Bottom tabs: phones */}
-      <nav aria-label={t('common.openMenu')} className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label={t('common.openMenu')} className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
         <ul className="grid grid-cols-4">
           {primary.map((n) => (
             <li key={n.key}>
               <Link href={n.href} aria-current={isActive(n.href) ? 'page' : undefined} className={cn('relative flex flex-col items-center gap-1 py-2 text-[11px] font-medium text-muted', isActive(n.href) && 'text-brand')}>
                 <n.icon className="size-5" />
                 {n.key === 'inbox' && inboxCount > 0 ? <span className="absolute right-[30%] top-1 size-2 rounded-full bg-danger" /> : null}
-                {t(`nav.${n.key}`)}
+                {label(n.key)}
               </Link>
             </li>
           ))}
@@ -136,7 +137,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {secondary.map((n) => (
                   <MenuItem key={n.key} onSelect={() => router.push(n.href)}>
                     <n.icon />
-                    {t(`nav.${n.key}`)}
+                    {label(n.key)}
                   </MenuItem>
                 ))}
               </MenuContent>
@@ -158,7 +159,9 @@ function ContextSwitcher() {
   if (!activeMembership) return null;
   const orgWide = !activeMembership.branchId;
   const branches = ctx.data?.branches ?? [];
-  const branchName = orgWide
+  const branchName = orgWide && activeMembership.role !== 'owner'
+    ? null
+    : orgWide
     ? branchId
       ? (branches.find((b) => b.id === branchId)?.name ?? null) // still loading: show nothing rather than a wrong label
       : t('shell.allBranches')
@@ -176,7 +179,7 @@ function ContextSwitcher() {
         <ChevronsUpDown className="size-4 shrink-0 text-muted" />
       </MenuTrigger>
       <MenuContent align="start" className="w-72">
-        {orgWide && branches.length > 0 ? (
+        {orgWide && activeMembership.role === 'owner' && branches.length > 0 ? (
           <>
             <MenuLabel>{t('nav.branches')}</MenuLabel>
             <MenuItem onSelect={() => selectBranch(null)}>

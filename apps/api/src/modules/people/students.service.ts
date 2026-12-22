@@ -173,11 +173,12 @@ export class StudentsService {
     for (const part of chunks(links)) await tx.studentGuardian.createMany({ data: part, skipDuplicates: true });
     for (const part of chunks(enrolments)) await tx.enrolment.createMany({ data: part });
 
-    // Parent memberships for this branch (activated on first OTP login).
+    // One organization-wide parent membership per person (activated on first OTP login; ADR 0010).
     const parentRole = await this.identity.roleId(tx, orgId, 'parent');
     const userIds = [...new Set(mobiles.map((m) => userBy.get(m)).filter((x): x is string => !!x))];
-    for (const part of chunks(userIds)) {
-      await tx.membership.createMany({ data: part.map((userId) => ({ userId, organizationId: orgId, branchId, roleId: parentRole.id })), skipDuplicates: true });
+    const existingParents = new Set((await tx.membership.findMany({ where: { organizationId: orgId, roleId: parentRole.id, userId: { in: userIds } }, select: { userId: true } })).map((m) => m.userId));
+    for (const part of chunks(userIds.filter((u) => !existingParents.has(u)))) {
+      await tx.membership.createMany({ data: part.map((userId) => ({ userId, organizationId: orgId, branchId: null, roleId: parentRole.id })) });
     }
     for (const part of chunks(students)) {
       await tx.outbox.createMany({ data: part.map((s) => ({ organizationId: orgId, branchId, eventType: 'student.admitted', payload: { studentId: s.id!, importId } })) });
@@ -228,8 +229,10 @@ export class StudentsService {
       create: { organizationId: p.organizationId, studentId, guardianId: guardian.id, relation: g.relation, isPrimary: g.isPrimary, canPickup: g.canPickup, receivesMessages: g.receivesMessages },
       update: { relation: g.relation, isPrimary: g.isPrimary, canPickup: g.canPickup, receivesMessages: g.receivesMessages },
     });
+    // One organization-wide parent membership: access follows the child links, across branches (ADR 0010).
     const parentRole = await this.identity.roleId(tx, p.organizationId, 'parent');
-    await this.identity.ensureMembership(tx, { userId: user.id, organizationId: p.organizationId, branchId, roleId: parentRole.id });
+    await this.identity.ensureMembership(tx, { userId: user.id, organizationId: p.organizationId, branchId: null, roleId: parentRole.id });
+    void branchId;
     return guardian;
   }
 

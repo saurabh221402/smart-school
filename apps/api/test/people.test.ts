@@ -104,8 +104,10 @@ describe('FR-STU-02 guardians and FR-AUTH-01 one account', () => {
     expect(guardians).toHaveLength(1);
     const links = await t.owner.studentGuardian.count({ where: { guardianId: guardians[0]!.id } });
     expect(links).toBe(3);
-    const memberships = await t.owner.membership.findMany({ where: { userId: users[0]!.id } });
-    expect(new Set(memberships.map((m) => m.branchId))).toEqual(new Set([w.branch1, w.branch2]));
+    // ADR 0010: one organization-wide parent membership covers children in every branch.
+    const memberships = await t.owner.membership.findMany({ where: { userId: users[0]!.id, organizationId: w.orgId } });
+    expect(memberships).toHaveLength(1);
+    expect(memberships[0]!.branchId).toBeNull();
     void [a, b, c];
   });
 

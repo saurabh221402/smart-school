@@ -1,0 +1,29 @@
+import { formatINR } from '@smartschool/i18n';
+
+export const inr = (paise: number, locale: 'en' | 'hi' = 'en') => formatINR(paise, locale);
+/** Rupees typed by a person → paise (never floats in storage). */
+export const toPaise = (rupees: string) => Math.round(Number(rupees.replace(/[,\s₹]/g, '')) * 100);
+
+export interface InvoiceView {
+  id: string;
+  number: string;
+  title: string;
+  dueOn: string;
+  status: 'due' | 'partially_paid' | 'paid' | 'overdue' | 'waived' | 'cancelled';
+  subtotal: number;
+  concession: number;
+  fine: number;
+  fineWaived: boolean;
+  total: number;
+  paid: number;
+  balance: number;
+  lines: Array<{ name: string; amount: number; concession: number }>;
+}
+export interface StudentFees {
+  student: { id: string; name: string; admissionNo: string; section: string | null; guardian: { name: string; mobile: string | null } | null; status: string };
+  totals: { due: number; overdue: number; paid: number; concession: number };
+  invoices: InvoiceView[];
+  payments: Array<{ id: string; amount: number; mode: string; status: string; receivedOn: string | null; chequeStatus: string | null; receipt: { id: string; number: string; verifyToken: string; cancelled: boolean } | null }>;
+}
+export const isOpen = (i: InvoiceView) => i.status === 'due' || i.status === 'overdue' || i.status === 'partially_paid';
+export const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);

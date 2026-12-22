@@ -5,6 +5,7 @@ import { CalendarClock, Check, ClipboardCheck, Coins, Inbox, X } from 'lucide-re
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { QueryState } from '@/components/query-state';
+import { inr } from '@/lib/fees';
 import { ddmmyyyy } from '@/lib/people-types';
 import { useAction, useScopedQuery } from '@/lib/query';
 
@@ -16,6 +17,7 @@ export default function InboxPage() {
   const q = useScopedQuery<Item[]>(['inbox'], '/inbox');
   const opts = { invalidate: ['inbox', 'inbox-count', 'attendance-sections'] };
   const decide = useAction((v: { id: string; decision: 'approve' | 'reject' }) => ({ path: `/attendance/leave-requests/${v.id}/decision`, method: 'POST', body: { decision: v.decision } }), { ...opts, success: t('settingsPage.saved') });
+  const decideConcession = useAction((v: { id: string; decision: 'approve' | 'reject' }) => ({ path: `/fees/concessions/${v.id}/decision`, method: 'POST', body: { decision: v.decision } }), { ...opts, success: t('settingsPage.saved') });
   const dismiss = useAction((id: string) => ({ path: `/inbox/${id}/dismiss`, method: 'POST' }), opts);
 
   return (
@@ -32,6 +34,7 @@ export default function InboxPage() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{t.has(`inbox.types.${item.type}` as 'inbox.types.student_leave') ? t(`inbox.types.${item.type}` as 'inbox.types.student_leave', item.payload as Record<string, string>) : item.type}</p>
+                  {item.type === 'concession' ? <p className="text-sm text-muted">{`${inr(Number(item.payload.amount ?? 0))} · ${item.payload.reason ?? ''}`}</p> : null}
                   {item.type === 'student_leave' ? (
                     <p className="text-sm text-muted">{`${ddmmyyyy(String(item.payload.from))} → ${ddmmyyyy(String(item.payload.to))} · ${item.payload.reason ?? ''}`}</p>
                   ) : null}
@@ -43,6 +46,13 @@ export default function InboxPage() {
                       <Button size="sm" onClick={() => decide.mutate({ id: item.entityId, decision: 'approve' })} loading={decide.isPending && decide.variables?.id === item.entityId}><Check />{t('common.approve')}</Button>
                       <Button size="sm" variant="secondary" onClick={() => decide.mutate({ id: item.entityId, decision: 'reject' })}><X />{t('common.reject')}</Button>
                     </>
+                  ) : item.type === 'concession' ? (
+                    <>
+                      <Button size="sm" onClick={() => decideConcession.mutate({ id: item.entityId, decision: 'approve' })}><Check />{t('common.approve')}</Button>
+                      <Button size="sm" variant="secondary" onClick={() => decideConcession.mutate({ id: item.entityId, decision: 'reject' })}><X />{t('common.reject')}</Button>
+                    </>
+                  ) : item.type === 'reconciliation_mismatch' ? (
+                    <Button size="sm" asChild variant="secondary"><Link href="/fees/day">{t('fees.today')}</Link></Button>
                   ) : item.type === 'attendance_not_marked' ? (
                     <Button size="sm" asChild><Link href={`/attendance/${item.entityId}`}>{t('attendance.markNow')}</Link></Button>
                   ) : item.type === 'low_credits' ? (

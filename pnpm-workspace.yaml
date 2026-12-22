@@ -11,6 +11,8 @@ allowBuilds:
   "@node-rs/argon2": true
   # Telemetry install script from swagger-ui-dist: denied.
   "@scarf/scarf": false
+  # Optional native file watcher (dev tooling): not needed, JS fallback works.
+  "@parcel/watcher": false
 
 minimumReleaseAgeExclude:
   - "@nestjs/cli@12.1.0"
