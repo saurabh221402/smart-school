@@ -154,6 +154,11 @@ export class AuthService {
     await tx.membership.update({ where: { id: membershipId }, data: { lastUsedAt: new Date() } });
   }
 
+  /** Session after a successful invitation acceptance (FR-AUTH-07). */
+  sessionFor(userId: string, client: ClientInfo, method: string): Promise<IssuedSession> {
+    return this.startSession(userId, client, method);
+  }
+
   // ───────────────────────── internals ─────────────────────────
 
   private async startSession(userId: string, client: ClientInfo, method: string): Promise<IssuedSession> {

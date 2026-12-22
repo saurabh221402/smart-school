@@ -16,7 +16,8 @@ refine the PRD are in docs/decisions/ — read them too; they win over the PRD w
 - pnpm dev                    api :4000, web :3000, worker
 - pnpm lint | typecheck | test | build
 - pnpm i18n:check             en/hi key parity
-- New migration: cd packages/db && pnpm prisma migrate dev --name <name> && pnpm tsx scripts/post-migrate.ts
+- New migration: cd packages/db && pnpm prisma migrate dev --name <name> && pnpm gen && pnpm tsx scripts/post-migrate.ts
+  (Prisma 7 `migrate dev` does not regenerate the client — always run `pnpm gen`.)
 
 ## Hard rules
 - Every API route declares @Public / @UserScoped / @PlatformOnly / @RequirePermission. A test fails CI otherwise.
@@ -40,6 +41,8 @@ refine the PRD are in docs/decisions/ — read them too; they win over the PRD w
 - Domain events: write to `outbox` in the same transaction; handlers in apps/worker/src/handlers.ts.
 - Tests: requirement ID in test names, e.g. it('FR-FEE-06 collects partial payment'). API tests use
   apps/api/test/harness.ts (buildWorld, login, as).
+- Scope filters: ScopeService.studentWhere / assertStudent / branchIds turn O/B/A/S into Prisma filters.
+- Bulk writes (imports): set-based createMany in one transaction; see StudentsService.bulkAdmit.
 - Decisions: docs/decisions/NNNN-title.md. Specs: docs/specs/NNN-slug.md from _template.md.
 - Commits: Conventional Commits with requirement IDs.
 

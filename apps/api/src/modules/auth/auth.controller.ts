@@ -18,6 +18,12 @@ const COOKIE_PATH = '/api/v1/auth';
 // Per-IP limit on credential endpoints; relaxed only in automated tests.
 const AUTH_THROTTLE = { default: { limit: process.env.NODE_ENV === 'test' ? 1000 : 10, ttl: 60_000 } };
 
+/** Sets the httpOnly refresh cookie and returns the body (shared with invitation acceptance). */
+export function writeSession(res: Response, session: IssuedSession, secure: boolean): AuthResponse {
+  res.cookie(REFRESH_COOKIE, session.refreshToken, { httpOnly: true, secure, sameSite: 'lax', path: COOKIE_PATH, expires: session.refreshExpiresAt });
+  return session.response;
+}
+
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
@@ -118,14 +124,7 @@ export class AuthController {
   }
 
   private respond(res: Response, session: IssuedSession): AuthResponse {
-    res.cookie(REFRESH_COOKIE, session.refreshToken, {
-      httpOnly: true,
-      secure: this.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: COOKIE_PATH,
-      expires: session.refreshExpiresAt,
-    });
-    return session.response;
+    return writeSession(res, session, this.env.NODE_ENV === 'production');
   }
 
   private client(req: Request) {

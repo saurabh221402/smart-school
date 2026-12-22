@@ -41,18 +41,18 @@ enum PlanStatus {
 }
 
 model Organization {
-  id         String     @id @default(uuid(7)) @db.Uuid
-  name       String
-  legalName  String?    @map("legal_name")
-  gstin      String?
-  state      String?
-  planKey    String     @default("growth") @map("plan_key")
-  planStatus PlanStatus @default(trial) @map("plan_status")
-  trialEndsOn DateTime? @map("trial_ends_on") @db.Date
-  isDemo     Boolean    @default(false) @map("is_demo")
-  archivedAt DateTime?  @map("archived_at") @db.Timestamptz(3)
-  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt  DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id          String     @id @default(uuid(7)) @db.Uuid
+  name        String
+  legalName   String?    @map("legal_name")
+  gstin       String?
+  state       String?
+  planKey     String     @default("growth") @map("plan_key")
+  planStatus  PlanStatus @default(trial) @map("plan_status")
+  trialEndsOn DateTime?  @map("trial_ends_on") @db.Date
+  isDemo      Boolean    @default(false) @map("is_demo")
+  archivedAt  DateTime?  @map("archived_at") @db.Timestamptz(3)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   branches    Branch[]
   memberships Membership[]
@@ -211,16 +211,16 @@ model User {
 }
 
 model RefreshToken {
-  id         String    @id @default(uuid(7)) @db.Uuid
-  userId     String    @map("user_id") @db.Uuid
-  familyId   String    @map("family_id") @db.Uuid
-  tokenHash  String    @unique @map("token_hash")
-  userAgent  String?   @map("user_agent")
-  ip         String?
-  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
-  usedAt     DateTime? @map("used_at") @db.Timestamptz(3)
-  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  familyId  String    @map("family_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  userAgent String?   @map("user_agent")
+  ip        String?
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id])
 
@@ -263,6 +263,8 @@ model Invitation {
   mobile         String
   name           String
   roleId         String           @map("role_id") @db.Uuid
+  userId         String?          @map("user_id") @db.Uuid
+  membershipId   String?          @map("membership_id") @db.Uuid
   tokenHash      String           @unique @map("token_hash")
   status         InvitationStatus @default(pending)
   invitedBy      String           @map("invited_by") @db.Uuid
@@ -511,12 +513,362 @@ model Consent {
 }
 
 model FeatureFlag {
-  key            String   @id
-  description    String?
-  enabled        Boolean  @default(false)
+  key             String   @id
+  description     String?
+  enabled         Boolean  @default(false)
   /// organization ids for per-school pilots
   organizationIds String[] @default([]) @map("organization_ids") @db.Uuid
-  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("feature_flags")
+}
+
+// ───────────────────────────── Academics (M2) ─────────────────────────────
+
+enum Stream {
+  none
+  science
+  commerce
+  humanities
+}
+
+/// FR-ACA-01. A class belongs to one branch and one academic year.
+model Class {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  academicYearId String   @map("academic_year_id") @db.Uuid
+  name           String // Nursery, LKG, UKG, 1..12
+  nameHi         String?  @map("name_hi")
+  order          Int
+  stream         Stream   @default(none)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sections Section[]
+  subjects ClassSubject[]
+
+  @@unique([academicYearId, name, stream])
+  @@index([organizationId])
+  @@index([branchId, academicYearId])
+  @@map("classes")
+}
+
+model Section {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  academicYearId String   @map("academic_year_id") @db.Uuid
+  classId        String   @map("class_id") @db.Uuid
+  name           String // A, B, ...
+  capacity       Int      @default(40)
+  room           String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  class       Class               @relation(fields: [classId], references: [id], onDelete: Cascade)
+  assignments TeacherAssignment[]
+  enrolments  Enrolment[]
+
+  @@unique([classId, name])
+  @@index([organizationId])
+  @@index([branchId, academicYearId])
+  @@map("sections")
+}
+
+enum SubjectType {
+  scholastic
+  co_scholastic
+  optional
+}
+
+/// FR-ACA-02 subject master (per branch, not per year).
+model Subject {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  organizationId String      @map("organization_id") @db.Uuid
+  branchId       String      @map("branch_id") @db.Uuid
+  code           String
+  name           String
+  nameHi         String?     @map("name_hi")
+  type           SubjectType @default(scholastic)
+  archivedAt     DateTime?   @map("archived_at") @db.Timestamptz(3)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  classes ClassSubject[]
+
+  @@unique([branchId, code])
+  @@index([organizationId])
+  @@map("subjects")
+}
+
+model ClassSubject {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  classId        String   @map("class_id") @db.Uuid
+  subjectId      String   @map("subject_id") @db.Uuid
+  isOptional     Boolean  @default(false) @map("is_optional")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  class   Class   @relation(fields: [classId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id])
+
+  @@unique([classId, subjectId])
+  @@index([organizationId])
+  @@map("class_subjects")
+}
+
+/// FR-ACA-02: a teacher's scope `A` is computed from these rows.
+model TeacherAssignment {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  membershipId   String   @map("membership_id") @db.Uuid
+  sectionId      String   @map("section_id") @db.Uuid
+  /// null = class-teacher row without a subject
+  subjectId      String?  @map("subject_id") @db.Uuid
+  isClassTeacher Boolean  @default(false) @map("is_class_teacher")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@unique([membershipId, sectionId, subjectId])
+  @@index([organizationId])
+  @@index([sectionId])
+  @@index([membershipId])
+  @@map("teacher_assignments")
+}
+
+// ───────────────────────────── Students (M2) ─────────────────────────────
+
+enum Gender {
+  male
+  female
+  other
+}
+
+enum StudentStatus {
+  active
+  left
+  passed_out
+}
+
+/// FR-STU-01. Full Aadhaar is never stored (last 4 only).
+model Student {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  organizationId  String        @map("organization_id") @db.Uuid
+  branchId        String        @map("branch_id") @db.Uuid
+  admissionNo     String        @map("admission_no")
+  firstName       String        @map("first_name")
+  middleName      String?       @map("middle_name")
+  lastName        String?       @map("last_name")
+  dob             DateTime?     @db.Date
+  gender          Gender?
+  photoFileId     String?       @map("photo_file_id") @db.Uuid
+  bloodGroup      String?       @map("blood_group")
+  category        String?
+  religion        String?
+  aadhaarLast4    String?       @map("aadhaar_last4")
+  apaarId         String?       @map("apaar_id")
+  pen             String?
+  previousSchool  String?       @map("previous_school")
+  address         Json          @default("{}")
+  /// AES-256-GCM ciphertext (PRD 10.3 #4)
+  medicalNotesEnc String?       @map("medical_notes_enc")
+  admittedOn      DateTime      @default(now()) @map("admitted_on") @db.Date
+  status          StudentStatus @default(active)
+  leftOn          DateTime?     @map("left_on") @db.Date
+  leftReason      String?       @map("left_reason")
+  /// Student's own login (FR-AUTH-08, R2)
+  userId          String?       @map("user_id") @db.Uuid
+  /// lower-cased name + admission no + guardian mobiles, for FR-STU-04 search
+  searchText      String        @default("") @map("search_text")
+  importId        String?       @map("import_id") @db.Uuid
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  guardians  StudentGuardian[]
+  enrolments Enrolment[]
+  documents  StudentDocument[]
+
+  @@unique([branchId, admissionNo])
+  @@index([organizationId])
+  @@index([branchId, status])
+  @@map("students")
+}
+
+/// One row per person per organization; linked to a global user account (FR-STU-02).
+model Guardian {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  organizationId    String   @map("organization_id") @db.Uuid
+  userId            String?  @map("user_id") @db.Uuid
+  name              String
+  mobile            String?
+  email             String?
+  occupation        String?
+  preferredLanguage Language @default(en) @map("preferred_language")
+  importId          String?  @map("import_id") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  students StudentGuardian[]
+
+  @@unique([organizationId, mobile])
+  @@index([userId])
+  @@map("guardians")
+}
+
+enum Relation {
+  father
+  mother
+  guardian
+  grandparent
+  sibling
+  other
+}
+
+model StudentGuardian {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  organizationId   String   @map("organization_id") @db.Uuid
+  studentId        String   @map("student_id") @db.Uuid
+  guardianId       String   @map("guardian_id") @db.Uuid
+  relation         Relation
+  isPrimary        Boolean  @default(false) @map("is_primary")
+  canPickup        Boolean  @default(true) @map("can_pickup")
+  receivesMessages Boolean  @default(true) @map("receives_messages")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  student  Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  guardian Guardian @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, guardianId])
+  @@index([organizationId])
+  @@index([guardianId])
+  @@map("student_guardians")
+}
+
+enum EnrolmentStatus {
+  active
+  left
+  transferred
+  detained
+  passed_out
+}
+
+/// FR-STU-03: one per student per academic year; past years stay viewable.
+model Enrolment {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  branchId       String          @map("branch_id") @db.Uuid
+  studentId      String          @map("student_id") @db.Uuid
+  academicYearId String          @map("academic_year_id") @db.Uuid
+  sectionId      String          @map("section_id") @db.Uuid
+  rollNo         Int?            @map("roll_no")
+  status         EnrolmentStatus @default(active)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  section Section @relation(fields: [sectionId], references: [id])
+
+  @@unique([studentId, academicYearId])
+  @@index([organizationId])
+  @@index([sectionId, status])
+  @@map("enrolments")
+}
+
+model StudentDocument {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  studentId      String   @map("student_id") @db.Uuid
+  type           String // birth_certificate, transfer_certificate, photo, aadhaar, report_card, other
+  fileId         String   @map("file_id") @db.Uuid
+  uploadedBy     String?  @map("uploaded_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([studentId])
+  @@map("student_documents")
+}
+
+// ───────────────────────────── Staff (M2) ─────────────────────────────
+
+enum StaffType {
+  teaching
+  non_teaching
+}
+
+enum StaffStatus {
+  active
+  left
+}
+
+/// FR-STF-01. Bank details are field-encrypted and masked except for payroll.manage.
+model Staff {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  organizationId String      @map("organization_id") @db.Uuid
+  branchId       String      @map("branch_id") @db.Uuid
+  userId         String      @map("user_id") @db.Uuid
+  membershipId   String?     @map("membership_id") @db.Uuid
+  employeeCode   String      @map("employee_code")
+  name           String
+  mobile         String
+  email          String?
+  designation    String?
+  department     String?
+  type           StaffType   @default(teaching)
+  joinedOn       DateTime?   @map("joined_on") @db.Date
+  qualification  String?
+  bankDetailsEnc String?     @map("bank_details_enc")
+  bankLast4      String?     @map("bank_last4")
+  status         StaffStatus @default(active)
+  importId       String?     @map("import_id") @db.Uuid
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([branchId, employeeCode])
+  @@unique([branchId, userId])
+  @@index([organizationId])
+  @@map("staff")
+}
+
+// ───────────────────────────── Imports (M2) ─────────────────────────────
+
+enum ImportKind {
+  students
+  staff
+}
+
+enum ImportStatus {
+  validated
+  imported
+  undone
+  failed
+}
+
+/// FR-ONB-03: validate → confirm → undo within 24 hours.
+model Import {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  branchId       String       @map("branch_id") @db.Uuid
+  kind           ImportKind
+  status         ImportStatus @default(validated)
+  fileName       String       @map("file_name")
+  totalRows      Int          @map("total_rows")
+  validRows      Int          @map("valid_rows")
+  importedRows   Int          @default(0) @map("imported_rows")
+  /// parsed, validated rows awaiting confirmation
+  rows           Json
+  /// [{ row, column, message }]
+  errors         Json         @default("[]")
+  createdBy      String       @map("created_by") @db.Uuid
+  importedAt     DateTime?    @map("imported_at") @db.Timestamptz(3)
+  undoneAt       DateTime?    @map("undone_at") @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([branchId, createdAt])
+  @@map("imports")
 }

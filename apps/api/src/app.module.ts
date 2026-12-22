@@ -9,7 +9,10 @@ import { TenantTransactionInterceptor } from './common/db/tenant-transaction.int
 import { AllExceptionsFilter } from './common/errors/exception.filter';
 import { loggerOptions } from './common/logging';
 import { ENV, type Env } from './config/env';
+import { AcademicsModule } from './modules/academics/academics.module';
 import { AuditModule } from './modules/audit/audit.module';
+import { ImportsModule } from './modules/imports/imports.module';
+import { PeopleModule } from './modules/people/people.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { HealthController } from './modules/health/health.controller';
 import { PlatformModule } from './modules/platform/platform.module';
@@ -30,6 +33,9 @@ export function buildAppModule(env: Env) {
       TenancyModule,
       AuditModule,
       PlatformModule,
+      AcademicsModule,
+      PeopleModule,
+      ImportsModule,
     ],
     controllers: [HealthController],
     providers: [

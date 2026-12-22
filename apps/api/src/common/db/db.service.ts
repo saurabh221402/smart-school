@@ -22,8 +22,8 @@ export class Db implements OnModuleDestroy {
     return tx;
   }
 
-  run<T>(ctx: DbContext, fn: (tx: Tx) => Promise<T>): Promise<T> {
-    return withContext(this.client, ctx, fn);
+  run<T>(ctx: DbContext, fn: (tx: Tx) => Promise<T>, opts?: { timeoutMs?: number }): Promise<T> {
+    return withContext(this.client, ctx, fn, opts);
   }
 
   async onModuleDestroy(): Promise<void> {

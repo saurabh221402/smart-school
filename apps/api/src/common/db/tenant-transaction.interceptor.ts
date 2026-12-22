@@ -1,10 +1,14 @@
-import { type CallHandler, type ExecutionContext, Injectable, type NestInterceptor } from '@nestjs/common';
+import { type CallHandler, type ExecutionContext, Injectable, type NestInterceptor, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { DbContext } from '@smartschool/db';
 import { from, lastValueFrom, type Observable } from 'rxjs';
 import { ACCESS_KEY, type RouteAccess } from '../auth/access.decorators';
 import { currentStore } from '../context/request-context';
 import { Db } from './db.service';
+
+export const TX_TIMEOUT_KEY = 'smartschool:tx-timeout';
+/** Longer request transaction for bulk operations such as imports (default 15 s). */
+export const TxTimeout = (ms: number) => SetMetadata(TX_TIMEOUT_KEY, ms);
 
 /**
  * Opens one transaction per authenticated request with RLS settings from the principal
@@ -33,6 +37,7 @@ export class TenantTransactionInterceptor implements NestInterceptor {
       };
     } else ctx = { kind: 'user', userId: store.user.userId };
 
+    const timeoutMs = this.reflector.get<number | undefined>(TX_TIMEOUT_KEY, context.getHandler());
     return from(
       this.db.run(ctx, async (tx) => {
         store.tx = tx;
@@ -41,7 +46,7 @@ export class TenantTransactionInterceptor implements NestInterceptor {
         } finally {
           store.tx = undefined;
         }
-      }),
+      }, timeoutMs ? { timeoutMs } : undefined),
     );
   }
 }
