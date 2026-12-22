@@ -82,13 +82,13 @@ export class MockPaymentGateway implements PaymentGateway {
   private readonly payments = new Map<string, { amountPaise: number; at: Date }>();
   constructor(private readonly secret: string, private readonly checkoutBaseUrl: string) {}
 
+  checkoutUrl(orderId: string, amountPaise: number): string {
+    return `${this.checkoutBaseUrl}/pay/mock-checkout?order=${orderId}&amount=${amountPaise}`;
+  }
+
   async createOrder(input: CreateOrderInput): Promise<GatewayOrder> {
     const orderId = `order_mock_${randomUUID()}`;
-    return {
-      orderId,
-      amountPaise: input.amountPaise,
-      checkoutUrl: `${this.checkoutBaseUrl}/pay/mock-checkout?order=${orderId}&amount=${input.amountPaise}`,
-    };
+    return { orderId, amountPaise: input.amountPaise, checkoutUrl: this.checkoutUrl(orderId, input.amountPaise) };
   }
 
   sign(body: string): string {

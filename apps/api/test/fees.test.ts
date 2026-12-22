@@ -152,7 +152,9 @@ describe('FR-FEE-07 online payment', () => {
     expect((await api('parent').get(`/api/v1/fees/payments/${paymentId}/status`).expect(200)).body.status).toBe('pending');
   });
 
-  it('marks paid only on the verified webhook, once', async () => {
+  it('marks paid only on the verified webhook, once, even after a failed attempt on the same order', async () => {
+    await t.http().post('/api/v1/webhooks/mock-gateway/simulate').send({ orderId, outcome: 'failure' }).expect(200);
+    expect((await api('parent').get(`/api/v1/fees/payments/${paymentId}/status`).expect(200)).body.status).toBe('failed');
     await t.http().post('/api/v1/webhooks/mock-gateway/simulate').send({ orderId, outcome: 'success' }).expect(200);
     await t.http().post('/api/v1/webhooks/mock-gateway/simulate').send({ orderId, outcome: 'success' }).expect(200);
     const st = await api('parent').get(`/api/v1/fees/payments/${paymentId}/status`).expect(200);
@@ -160,6 +162,13 @@ describe('FR-FEE-07 online payment', () => {
     const f = await fees(s.students[0]!.id);
     expect(f.totals.due).toBe(0);
     expect(await t.owner.paymentAllocation.count({ where: { paymentId } })).toBe(2);
+  });
+});
+
+describe('FR-ATT-03 WhatsApp delivery webhook', () => {
+  it('is not exposed when the provider has no webhooks (mock)', async () => {
+    await t.http().post('/api/v1/webhooks/whatsapp').set('content-type', 'application/json').send('{}').expect(404);
+    await t.http().get('/api/v1/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=x&hub.challenge=1').expect(403);
   });
 });
 

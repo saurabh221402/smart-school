@@ -1,0 +1,84 @@
+# Stage 1 hosting (PRD 11.3): one VM runs everything behind Caddy with automatic HTTPS.
+# Usage: docs/runbooks/deploy.md. All secrets come from deploy/.env.production (never committed).
+name: smartschool
+x-app: &app
+  env_file: .env.production
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+  volumes:
+    - files:/data/files
+  logging: { driver: json-file, options: { max-size: 20m, max-file: "5" } }
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    env_file: .env.production
+    environment:
+      POSTGRES_DB: smartschool
+      POSTGRES_USER: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres-init.sh:/docker-entrypoint-initdb.d/00-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d smartschool"]
+      interval: 10s
+      retries: 10
+    shm_size: 256mb
+
+  migrate:
+    <<: *app
+    build: { context: .., target: migrate }
+    image: smartschool-migrate
+    restart: "no"
+
+  api:
+    <<: *app
+    build: { context: .., target: api, args: { API_INTERNAL_URL: "http://api:4000" } }
+    image: smartschool-api
+    depends_on:
+      postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  worker:
+    <<: *app
+    build: { context: .., target: worker }
+    image: smartschool-worker
+    depends_on:
+      postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  web:
+    <<: *app
+    build: { context: .., target: web, args: { API_INTERNAL_URL: "http://api:4000" } }
+    image: smartschool-web
+    depends_on: [api]
+    volumes: []
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    env_file: .env.production
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [web, api]
+
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    env_file: .env.production
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - backups:/backups
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  files:
+  caddy_data:
+  backups:

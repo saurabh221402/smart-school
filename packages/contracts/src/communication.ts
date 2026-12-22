@@ -38,6 +38,27 @@ export const zCalendarEvent = z
 
 export const zCreditGrant = z.object({ branchId: zId, credits: z.number().int().min(-1_000_000).max(10_000_000), reason: z.enum(['allowance', 'purchase', 'adjustment']) });
 
+/** Platform: onboard a pilot school by hand (FR-PLT-01; self-serve signup is FR-ONB-01, M7). */
+export const zCreateSchool = z.object({
+  name: z.string().trim().min(3).max(150),
+  planKey: z.string().max(40).default('growth'),
+  trialDays: z.number().int().min(0).max(365).default(30),
+  estimatedStudents: z.number().int().min(1).max(50_000).default(300),
+  branch: z.object({
+    name: z.string().trim().min(2).max(150),
+    code: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{2,10}$/),
+    board: z.enum(['CBSE', 'ICSE', 'STATE', 'IB', 'CAMBRIDGE', 'OTHER']).default('CBSE'),
+    city: z.string().trim().max(80).optional(),
+    state: z.string().trim().max(80).optional(),
+  }),
+  owner: z.object({
+    name: z.string().trim().min(2).max(100),
+    mobile: z.string().trim().min(10).max(16),
+    email: z.email().optional(),
+    language: z.enum(['en', 'hi']).default('en'),
+  }),
+});
+
 export const zEnquiry = z.object({
   childName: z.string().trim().min(2).max(100),
   classSought: z.string().trim().min(1).max(30),

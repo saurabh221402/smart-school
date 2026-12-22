@@ -435,7 +435,21 @@
     "demo": "डेमो",
     "plan": "प्लान",
     "status": "स्थिति",
-    "members": "सदस्य"
+    "members": "सदस्य",
+    "newSchool": "नया स्कूल",
+    "newSchoolHint": "स्कूल 30 दिन के ट्रायल पर बनेगा और मालिक को WhatsApp पर आमंत्रण जाएगा।",
+    "schoolName": "स्कूल का नाम",
+    "branchName": "पहली शाखा का नाम",
+    "branchCode": "शाखा कोड",
+    "board": "बोर्ड",
+    "students": "लगभग छात्र",
+    "city": "शहर",
+    "state": "राज्य",
+    "ownerName": "मालिक का नाम",
+    "ownerMobile": "मालिक का मोबाइल",
+    "language": "भाषा",
+    "created": "स्कूल बन गया।",
+    "createdInvited": "स्कूल बन गया। मालिक को आमंत्रण भेज दिया गया है।"
   },
   "languagesShort": {
     "en": "EN",
@@ -1045,7 +1059,12 @@
     "fixedPerInstallment": "हर किश्त पर तय राशि",
     "percentValue": "प्रतिशत",
     "onHead": "किस पर",
-    "allHeads": "सभी फ़ीस मद"
+    "allHeads": "सभी फ़ीस मद",
+    "schoolFees": "स्कूल फ़ीस",
+    "openingCheckout": "सुरक्षित भुगतान पेज खुल रहा है…",
+    "checkoutClosed": "भुगतान पूरा नहीं हुआ। आप फिर से कोशिश कर सकते हैं।",
+    "reopenCheckout": "अभी भुगतान करें",
+    "checkoutError": "भुगतान पेज नहीं खुल सका। कृपया फिर से कोशिश करें।"
   },
   "quickActions": {
     "markAttendance": "हाज़िरी लगाएँ",

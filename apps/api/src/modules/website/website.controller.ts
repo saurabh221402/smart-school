@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import { Controller, Get, Inject, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { zEnquiry, zWebsiteUpdate } from '@smartschool/contracts';
@@ -8,6 +8,8 @@ import { CurrentPrincipal } from '../../common/auth/principal.decorator';
 import type { Principal } from '../../common/context/request-context';
 import { Id } from '../../common/validation/uuid.pipe';
 import { ApiZodBody, ZBody } from '../../common/validation/zod';
+import { ENV, type Env } from '../../config/env';
+import { AppError } from '../../common/errors/app-error';
 import { WebsiteService } from './website.service';
 
 const ENQUIRY_THROTTLE = { default: { limit: process.env.NODE_ENV === 'test' ? 1000 : 5, ttl: 60_000 } };
@@ -15,7 +17,17 @@ const ENQUIRY_THROTTLE = { default: { limit: process.env.NODE_ENV === 'test' ? 1
 @ApiTags('website')
 @Controller()
 export class WebsiteController {
-  constructor(private readonly svc: WebsiteService) {}
+  constructor(
+    private readonly svc: WebsiteService,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
+
+  @Get('public/tls-check')
+  @Public()
+  async tlsCheck(@Query('domain') domain?: string) {
+    if (!domain || !(await this.svc.tlsAllowed(domain, this.env.ROOT_DOMAIN))) throw new AppError('NOT_FOUND');
+    return { ok: true };
+  }
 
   @Get('public/sites/:slug')
   @Public()

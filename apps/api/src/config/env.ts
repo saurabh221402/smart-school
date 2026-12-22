@@ -25,6 +25,29 @@ const zEnv = z.object({
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),
   VAPID_SUBJECT: z.string().optional(),
+  PUBLIC_API_URL: z.string().url().optional(),
+  /** Base domain for school sites ({slug}.ROOT_DOMAIN) and the app (app.ROOT_DOMAIN). */
+  ROOT_DOMAIN: z.string().optional(),
+  RAZORPAY_KEY_ID: z.string().optional(),
+  RAZORPAY_KEY_SECRET: z.string().optional(),
+  WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
+  WHATSAPP_ACCESS_TOKEN: z.string().optional(),
+  WHATSAPP_APP_SECRET: z.string().optional(),
+  WHATSAPP_VERIFY_TOKEN: z.string().optional(),
+  WHATSAPP_TEMPLATE_PREFIX: z.string().optional(),
+  SMS_AUTH_KEY: z.string().optional(),
+  SMS_SENDER_ID: z.string().optional(),
+  SMS_DLT_TEMPLATES: z.string().optional(),
+  SMTP_URL: z.string().optional(),
+  EMAIL_FROM: z.string().optional(),
+  S3_BUCKET: z.string().optional(),
+  S3_REGION: z.string().optional(),
+  S3_ENDPOINT: z.string().optional(),
+  S3_ACCESS_KEY_ID: z.string().optional(),
+  S3_SECRET_ACCESS_KEY: z.string().optional(),
+  S3_FORCE_PATH_STYLE: z.string().optional(),
+  /** Explicit opt-in to run production with mock providers (demo/staging only). */
+  ALLOW_MOCK_PROVIDERS: z.enum(['true', 'false']).default('false'),
 });
 
 export type Env = z.infer<typeof zEnv>;
@@ -36,10 +59,26 @@ export function loadEnv(overrides: Partial<Record<keyof Env, string>> = {}): Env
     throw new Error(`Invalid environment configuration: ${fields}`);
   }
   const env = parsed.data;
-  if (env.NODE_ENV === 'production' && env.JWT_ACCESS_SECRET.startsWith('dev-only')) {
-    throw new Error('Refusing to start in production with a development secret');
-  }
+  if (env.NODE_ENV === 'production') assertProductionSafe(env);
   return env;
+}
+
+/** Refuses to boot production with development secrets or (unless opted in) mock providers. */
+export function assertProductionSafe(env: Env): void {
+  const problems: string[] = [];
+  const devValue = (v: string | undefined) => !v || /^(dev-|mock-)/.test(v) || v === 'ZGV2LW9ubHktZmllbGQta2V5LTMyLWJ5dGVzLWxvbmch';
+  if (devValue(env.JWT_ACCESS_SECRET)) problems.push('JWT_ACCESS_SECRET');
+  if (devValue(env.OTP_PEPPER)) problems.push('OTP_PEPPER');
+  if (devValue(env.FIELD_ENCRYPTION_KEY)) problems.push('FIELD_ENCRYPTION_KEY');
+  if (devValue(env.FILE_URL_SECRET)) problems.push('FILE_URL_SECRET');
+  if (env.PAYMENT_PROVIDER !== 'mock' && devValue(env.PAYMENT_WEBHOOK_SECRET)) problems.push('PAYMENT_WEBHOOK_SECRET');
+  if (!env.WEB_ORIGIN.startsWith('https://')) problems.push('WEB_ORIGIN (https required)');
+  if (env.ALLOW_MOCK_PROVIDERS !== 'true') {
+    for (const k of ['PAYMENT_PROVIDER', 'WHATSAPP_PROVIDER', 'SMS_PROVIDER', 'EMAIL_PROVIDER'] as const) {
+      if (env[k] === 'mock') problems.push(`${k}=mock (set ALLOW_MOCK_PROVIDERS=true for a demo deployment)`);
+    }
+  }
+  if (problems.length) throw new Error(`Refusing to start in production: ${problems.join(', ')}`);
 }
 
 export const ENV = Symbol('ENV');

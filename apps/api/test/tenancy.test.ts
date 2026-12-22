@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { as, buildWorld, login, startApp, type TestApp, type World } from './harness';
+import { IdentityService } from '../src/modules/people/identity.service';
+import { as, buildWorld, fakeMobile, login, startApp, type TestApp, type World } from './harness';
 
 let t: TestApp;
 let w: World;
@@ -163,5 +164,27 @@ describe('FR-PLT-01 platform console', () => {
     const res = await as(t, token).get('/api/v1/platform/organizations?q=School').expect(200);
     expect(res.body.length).toBeGreaterThan(0);
     await t.owner.user.update({ where: { id: w.members.owner.userId }, data: { isPlatformAdmin: false } });
+  });
+
+  it('onboards a pilot school: trial org, branch with credits, owner invited and able to sign in', async () => {
+    await t.owner.user.update({ where: { id: w.members.owner.userId }, data: { isPlatformAdmin: true } });
+    const token = await login(t, w.members.owner);
+    const mobile = fakeMobile();
+    const body = { name: 'Sunrise Public School', estimatedStudents: 400, branch: { name: 'Sunrise – Sector 12', code: 's12', board: 'CBSE', city: 'Noida', state: 'Uttar Pradesh' }, owner: { name: 'Meera Joshi', mobile, language: 'hi' } };
+    await api('owner').post('/api/v1/platform/organizations').send(body).expect(403);
+    const res = await as(t, token).post('/api/v1/platform/organizations').send(body).expect(201);
+    await t.owner.user.update({ where: { id: w.members.owner.userId }, data: { isPlatformAdmin: false } });
+    expect(res.body).toMatchObject({ invited: true });
+    const org = await t.owner.organization.findUniqueOrThrow({ where: { id: res.body.id } });
+    expect(org.planStatus).toBe('trial');
+    expect(org.trialEndsOn).not.toBeNull();
+    const branch = await t.owner.branch.findUniqueOrThrow({ where: { id: res.body.branchId } });
+    expect(branch.code).toBe('S12');
+    const credits = await t.owner.creditLedger.aggregate({ where: { branchId: branch.id }, _sum: { delta: true } });
+    expect(credits._sum.delta).toBe(res.body.credits);
+    const invite = t.app.get(IdentityService).devInvites.get(mobile)!;
+    const accepted = await t.http().post(`/api/v1/invitations/${invite}/accept`).send({ password: 'Strong-Pass-2026' }).expect(200);
+    expect(accepted.body.memberships[0]).toMatchObject({ role: 'owner', organizationName: 'Sunrise Public School' });
+    expect(await t.owner.auditLog.count({ where: { action: 'platform.organization.create', entityId: org.id } })).toBe(1);
   });
 });

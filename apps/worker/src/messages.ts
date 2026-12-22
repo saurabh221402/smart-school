@@ -1,6 +1,6 @@
 import { creditCost, MESSAGE_TEMPLATES, type TemplateKey } from '@smartschool/contracts';
 import { creditBalance, openAction, type PrismaClient, withContext } from '@smartschool/db';
-import { t } from '@smartschool/i18n';
+import { messages, t } from '@smartschool/i18n';
 import type { Providers } from '@smartschool/providers';
 
 interface Claimed {
@@ -17,6 +17,18 @@ interface Claimed {
   idempotencyKey: string;
   recipientUserId: string | null;
   noticeId: string | null;
+}
+
+/** Named WhatsApp template parameters = the placeholders of the English message, in order. */
+const placeholderCache = new Map<string, string[]>();
+export function templateParams(templateKey: string, payload: Record<string, string>): Record<string, string> {
+  let names = placeholderCache.get(templateKey);
+  if (!names) {
+    const text = (messages.en.messages as Record<string, string>)[templateKey] ?? '';
+    names = [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!))];
+    placeholderCache.set(templateKey, names);
+  }
+  return Object.fromEntries(names.map((n) => [n, payload[n] ?? '']));
 }
 
 type Log = { info: (o: object, m: string) => void; error: (o: object, m: string) => void };
@@ -80,9 +92,9 @@ export class MessageDispatcher {
     try {
       const res =
         m.channel === 'whatsapp'
-          ? await this.providers.whatsapp.sendTemplate({ to: m.to, templateKey: m.templateKey, language: m.language, params: { ...m.payload, text }, category: template.category })
+          ? await this.providers.whatsapp.sendTemplate({ to: m.to, templateKey: m.templateKey, language: m.language, params: templateParams(m.templateKey, m.payload), category: template.category })
           : m.channel === 'sms'
-            ? await this.providers.sms.send({ to: m.to, text })
+            ? await this.providers.sms.send({ to: m.to, text, templateKey: m.templateKey })
             : await this.providers.email.send({ to: m.to, subject: m.payload.title ?? t(m.language, 'app.name'), text, html: `<p>${text.replace(/[<>&]/g, '')}</p>` });
       if (res.status === 'failed') throw new Error(res.error ?? 'provider failed');
       await withContext(this.prisma, ctx, async (tx) => {

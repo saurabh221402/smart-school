@@ -26,6 +26,11 @@ Sign in as `owner.org@demo.smartschool.in` / `Demo@School2026` (other roles: see
 | packages/ui | Design system |
 
 ## Status
-M0 (foundation), M1 (tenancy, identity, access), M2 (setup and people), M3 (attendance and communication) and M4 (fees and certificates) are complete. Specs in docs/specs, decisions in docs/decisions.
+M0 (foundation), M1 (tenancy, identity, access), M2 (setup and people), M3 (attendance and communication), M4 (fees and certificates) and M5 (dashboards, school website, PWA push, real provider adapters, stage-1 hosting) are complete — **R1 is ready for a pilot school**. Specs in docs/specs, decisions in docs/decisions.
+
+## Going live
+- Deploy: [docs/runbooks/deploy.md](docs/runbooks/deploy.md) (one VM, Docker Compose, automatic HTTPS).
+- WhatsApp/SMS templates: [docs/runbooks/whatsapp-templates.md](docs/runbooks/whatsapp-templates.md).
+- Security review: [docs/security-review.md](docs/security-review.md) · retention: [docs/data-retention.md](docs/data-retention.md) · breach: [docs/runbooks/breach.md](docs/runbooks/breach.md).
 
 The demo seed creates 2 branches, Nursery to 12 in two sections, 30 staff, 1,200 students with parents, 60 days of attendance, messaging credits, quarterly fee structures with invoices and payments (with defaulters).

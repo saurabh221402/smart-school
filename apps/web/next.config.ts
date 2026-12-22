@@ -5,7 +5,7 @@ const apiUrl = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';
 
 const isProd = process.env.NODE_ENV === 'production';
 // Payment gateway checkout scripts/frames are allowed through PAYMENT_CSP_ORIGINS (space separated).
-const payOrigins = process.env.PAYMENT_CSP_ORIGINS ?? '';
+const payOrigins = process.env.PAYMENT_CSP_ORIGINS ?? 'https://checkout.razorpay.com https://api.razorpay.com https://lumberjack.razorpay.com';
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"} ${payOrigins}`,

@@ -90,6 +90,14 @@ describe('FR-WEB-01/02 school website and enquiries', () => {
     expect(pub.body).toMatchObject({ tagline: 'Learning with joy', facilities: ['Library', 'Science labs'], branch: 'Main campus' });
   });
 
+  it('on-demand TLS is allowed only for published custom domains', async () => {
+    await t.http().get('/api/v1/public/tls-check?domain=evil.example.com').expect(404);
+    await t.http().get('/api/v1/public/tls-check').expect(404);
+    const domain = `school-${Date.now()}.example.in`;
+    await t.owner.websiteSite.updateMany({ where: { slug }, data: { customDomain: domain } });
+    await t.http().get(`/api/v1/public/tls-check?domain=${domain}`).expect(200);
+  });
+
   it('an enquiry gets an instant WhatsApp acknowledgement and lands in the office inbox', async () => {
     const mobile = fakeMobile();
     await t.http().post(`/api/v1/public/sites/${slug}/enquiries`).send({ childName: 'Rohan', classSought: '3', guardianName: 'Sunil Yadav', mobile, wantsVisit: true }).expect(201);

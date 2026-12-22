@@ -62,7 +62,7 @@ export class AuthService {
     if (!user || user.status === 'disabled') return;
     const code = await this.db.run({ kind: 'user', userId: user.id }, (tx) => this.otp.issue(tx, mobile, purpose));
     const lang = user.preferredLanguage;
-    await this.providers.sms.send({ to: mobile, text: t(lang, 'messages.otp', { code }) });
+    await this.providers.sms.send({ to: mobile, templateKey: 'otp', text: t(lang, 'messages.otp', { code }) });
     if (this.providers.mockOutbox) this.devOtps.set(mobile, code);
   }
 

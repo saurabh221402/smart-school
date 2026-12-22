@@ -435,7 +435,21 @@
     "demo": "Demo",
     "plan": "Plan",
     "status": "Status",
-    "members": "Members"
+    "members": "Members",
+    "newSchool": "New school",
+    "newSchoolHint": "Creates the school on a 30-day trial and invites the owner on WhatsApp.",
+    "schoolName": "School name",
+    "branchName": "First branch name",
+    "branchCode": "Branch code",
+    "board": "Board",
+    "students": "Approx. students",
+    "city": "City",
+    "state": "State",
+    "ownerName": "Owner name",
+    "ownerMobile": "Owner mobile",
+    "language": "Language",
+    "created": "School created.",
+    "createdInvited": "School created. The owner has been invited."
   },
   "languagesShort": {
     "en": "EN",
@@ -1045,7 +1059,12 @@
     "fixedPerInstallment": "Fixed per installment",
     "percentValue": "Percent",
     "onHead": "On",
-    "allHeads": "All fee heads"
+    "allHeads": "All fee heads",
+    "schoolFees": "School fees",
+    "openingCheckout": "Opening secure checkout…",
+    "checkoutClosed": "Payment not completed. You can try again.",
+    "reopenCheckout": "Pay now",
+    "checkoutError": "Could not open the payment page. Please try again."
   },
   "quickActions": {
     "markAttendance": "Mark attendance",

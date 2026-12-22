@@ -1,0 +1,40 @@
+# Security review — R1 (M5), 2026-12-23
+
+Scope: PRD 10.3 items 1–10 and 10.4, checked against the code at the M5 commit. Each line is
+**done**, **partial** (with the gap) or **open** (with the owner/milestone).
+
+| # | Control | Status | Where / evidence |
+| --- | --- | --- | --- |
+| 1 | Tenant isolation, two layers | done | `ScopeService` + RLS on every `organization_id` table (`packages/db/sql/post-migrate.sql`); app role is NOBYPASSRLS; `app.current_org_id()` raises without context. Tests: `packages/db/src/rls.test.ts`, `apps/api/test/tenancy.test.ts` (other-tenant ids → 404). |
+| 2 | Permission on every endpoint | done | `AccessGuard` fails closed; `apps/api/test/routes.test.ts` fails CI for any route without `@Public/@UserScoped/@PlatformOnly/@RequirePermission`. |
+| 3 | ASVS L2 basics | done | Zod validation on every body/query; React output encoding; CSRF: access token is a bearer header held in memory, refresh cookie is `httpOnly; Secure; SameSite=Lax` and path-scoped; CORS allow-list = `WEB_ORIGIN`; `helmet` on the API; CSP, HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` on the web (`apps/web/next.config.ts`); global rate limit 300/min/IP plus tighter limits on auth, invitations and public enquiries (5/min). |
+| 3a | Dependency / secret scanning | partial | CI runs `pnpm audit --prod` and gitleaks (`.github/workflows/ci.yml`). Enable GitHub Dependabot alerts on the repository. |
+| 4 | Encryption | partial | TLS via Caddy (auto HTTPS, TLS 1.2+); AES-256-GCM field encryption for bank details / medical notes (`FieldCrypto`). **Gap:** stage-1 VM disk encryption depends on the host (enable encrypted volumes at the cloud provider); S3 adapter sets SSE-AES256. |
+| 5 | Secrets | done | Only in `deploy/.env.production` (chmod 600, git-ignored). The API refuses to boot in production with development secrets, an `http://` origin, or mock providers without `ALLOW_MOCK_PROVIDERS=true` (`assertProductionSafe`, tested in `apps/api/test/env.test.ts`). Move to a secrets manager at stage 2. |
+| 6 | Log redaction | done | pino redaction of tokens, OTPs, passwords, cookies, mobile, email (`apps/api/src/common/logging.ts`, `apps/worker/src/logger.ts`); audit payloads redact the same keys; logs carry ids, not names. |
+| 7 | Files | partial | Private storage, signed URLs (10 min), magic-byte type sniffing, 10 MB limit, keys scoped by organization. **Gap:** virus scanning is not wired (ADR 0008 places it in the storage adapter). Before opening uploads to parents (M7), add ClamAV as a sidecar and scan in `FileStore.put`. Uploads are staff-only in R1. |
+| 8 | Payments | done | Server-computed amounts; Razorpay `x-razorpay-signature` HMAC over the raw body (constant-time compare); raw events stored, unique per event; amount mismatch → failed; a failed attempt never blocks a later capture on the same order. Mock checkout is disabled in production unless explicitly allowed. |
+| 9 | Staff least privilege | partial | Platform users have no tenant data access except through audited platform routes. **Gap:** no break-glass procedure document yet (M7, FR-AUD-02). |
+| 10 | Penetration test | open | Required before R2 commercial launch (M7). |
+| P1 | DPDP: privacy notice | done | Shown on the login screen (en/hi). |
+| P2 | Data retention | done | `docs/data-retention.md`. |
+| P3 | DPA with schools | open | Template to be drafted by a lawyer before R2 (`docs/legal/`). |
+| P4 | Breach response | done | `docs/runbooks/breach.md`. |
+
+## Webhooks and public endpoints reviewed
+
+| Endpoint | Protection |
+| --- | --- |
+| `POST /webhooks/payments/:provider` | gateway signature, idempotent store |
+| `GET/POST /webhooks/whatsapp` | verify-token handshake; `X-Hub-Signature-256` HMAC with the app secret; 404 when the provider has no webhooks |
+| `POST /public/sites/:slug/enquiries` | 5/min/IP, honeypot field, mobile validation, published sites only |
+| `GET /public/tls-check` | allows certificates only for app hosts, published school subdomains and verified custom domains |
+| `GET /receipts/verify/:token` | random 128-bit token; shows first name and amount only |
+| `GET /files/:key` | HMAC-signed, expiring URL |
+
+## Follow-ups (tracked)
+
+1. ClamAV scanning in the storage adapter before parent uploads (M7).
+2. Sentry/OpenTelemetry wiring (PRD 10.6) — adapter + DSN by configuration (M7, stage 2).
+3. Move secrets to a managed secrets store and enable disk encryption at stage 2.
+4. Third-party penetration test (M7).

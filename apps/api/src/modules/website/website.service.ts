@@ -90,6 +90,24 @@ export class WebsiteService {
     });
   }
 
+  /**
+   * On-demand TLS gate for the reverse proxy (Caddy `ask`): certificates only for the app hosts,
+   * published school subdomains and verified custom domains, so nobody can make us mint arbitrary certs.
+   */
+  async tlsAllowed(domain: string, root: string | undefined): Promise<boolean> {
+    const d = domain.toLowerCase().replace(/\.$/, '');
+    if (!/^[a-z0-9.-]{3,253}$/.test(d)) return false;
+    const r = root?.toLowerCase();
+    if (r && (d === r || d === `app.${r}` || d === `www.${r}`)) return true;
+    return this.db.run({ kind: 'platform' }, async (tx) => {
+      if (r && d.endsWith(`.${r}`)) {
+        const slug = d.slice(0, -(r.length + 1));
+        return !!(await tx.websiteSite.findFirst({ where: { slug, published: true }, select: { id: true } }));
+      }
+      return !!(await tx.websiteSite.findFirst({ where: { customDomain: d, published: true }, select: { id: true } }));
+    });
+  }
+
   /** FR-WEB-02 / FR-ADM-01: website enquiry → instant WhatsApp acknowledgement + admin inbox. */
   async publicEnquiry(slug: string, input: z.infer<typeof zEnquiry>) {
     if (input.website) return { ok: true }; // honeypot: silently drop bots

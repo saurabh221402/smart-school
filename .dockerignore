@@ -1,0 +1,16 @@
+**/node_modules
+**/dist
+**/.next
+**/.next-build
+**/.turbo
+packages/db/generated
+.data
+.env
+.env.*
+!.env.example
+.git
+.playwright-mcp
+coverage
+playwright-report
+test-results
+smartSchool-PRD.md

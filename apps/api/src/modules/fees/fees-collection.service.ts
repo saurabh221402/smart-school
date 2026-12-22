@@ -165,7 +165,7 @@ export class FeesCollectionService {
     const tx = this.db.tx;
     await this.scope.assertStudent(tx, p, studentId, 'fees.pay_online');
     const existing = await tx.payment.findFirst({ where: { idempotencyKey } });
-    if (existing?.gatewayOrderId) return { paymentId: existing.id, amount: n(existing.amount), checkoutUrl: this.checkoutUrl(existing.gatewayOrderId, n(existing.amount)) };
+    if (existing?.gatewayOrderId) return { paymentId: existing.id, amount: n(existing.amount), checkoutUrl: this.providers.payments.checkoutUrl(existing.gatewayOrderId, n(existing.amount)) };
     const invoices = await tx.invoice.findMany({ where: { id: { in: invoiceIds }, studentId, status: { in: [...OPEN] } }, orderBy: [{ dueOn: 'asc' }, { number: 'asc' }] });
     if (invoices.length === 0) throw new AppError('FEE_ALREADY_PAID');
     const amount = invoices.reduce((s, i) => s + n(i.balance), 0);
@@ -177,10 +177,6 @@ export class FeesCollectionService {
     await tx.payment.update({ where: { id: payment.id }, data: { gatewayOrderId: order.orderId } });
     await this.audit.record({ action: 'fee.online_start', entityType: 'payment', entityId: payment.id, after: { amount, invoices: invoices.length } });
     return { paymentId: payment.id, amount, checkoutUrl: order.checkoutUrl };
-  }
-
-  private checkoutUrl(orderId: string, amount: number) {
-    return `${this.env.WEB_ORIGIN}/pay/mock-checkout?order=${orderId}&amount=${amount}`;
   }
 
   async paymentStatus(p: Principal, paymentId: string) {
@@ -210,8 +206,11 @@ export class FeesCollectionService {
           this.logger.warn({ orderId: event.orderId }, 'webhook for unknown order');
           return { ignored: true };
         }
-        if (pay.status !== 'pending') return { alreadyFinal: true };
+        // A failed attempt can be followed by a successful retry on the same order (gateway checkout
+        // retries), so only success is final; never let a capture be dropped.
+        if ((pay.status !== 'pending' && pay.status !== 'failed') || pay.note === 'amount_mismatch') return { alreadyFinal: true };
         if (event.type === 'payment.failed') {
+          if (pay.status !== 'pending') return { alreadyFinal: true };
           await tx.payment.update({ where: { id: pay.id }, data: { status: 'failed', note: event.reason, gatewayPaymentId: event.paymentId } });
         } else if (event.amountPaise !== n(pay.amount)) {
           await tx.payment.update({ where: { id: pay.id }, data: { status: 'failed', note: 'amount_mismatch', gatewayPaymentId: event.paymentId } });
@@ -237,7 +236,7 @@ export class FeesCollectionService {
 
   /** Development only: what the mock gateway's checkout page does after "Pay". */
   async simulateMockPayment(orderId: string, outcome: 'success' | 'failure') {
-    if (this.env.NODE_ENV === 'production' || this.providers.payments.key !== 'mock') throw new AppError('NOT_FOUND');
+    if ((this.env.NODE_ENV === 'production' && this.env.ALLOW_MOCK_PROVIDERS !== 'true') || this.providers.payments.key !== 'mock') throw new AppError('NOT_FOUND');
     const pay = await this.db.run({ kind: 'platform' }, (tx) => tx.payment.findUnique({ where: { gatewayOrderId: orderId } }));
     if (!pay) throw new AppError('NOT_FOUND');
     const gateway = this.providers.payments as unknown as { sign: (b: string) => string };

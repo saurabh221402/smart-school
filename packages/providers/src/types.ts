@@ -1,7 +1,7 @@
 /**
  * Provider adapter interfaces (PRD 11.1, 11.2). Business code depends only on these.
- * Real adapters (Razorpay/Cashfree, Meta Cloud API/BSP, DLT SMS, SES, S3) are added later
- * and selected by environment variables, never by editing business code.
+ * Adapters (mock, Razorpay, Meta Cloud API, MSG91 DLT SMS, SMTP, S3) are selected by
+ * environment variables, never by editing business code.
  */
 
 export interface SendResult {
@@ -19,14 +19,27 @@ export interface WhatsAppMessage {
   category: 'utility' | 'marketing' | 'authentication';
 }
 
+/** A provider's delivery receipt (status webhook), matched to messages.provider_ref. */
+export interface DeliveryUpdate {
+  providerRef: string;
+  status: 'delivered' | 'failed';
+  error?: string;
+}
+
 export interface WhatsAppProvider {
   readonly key: string;
   sendTemplate(msg: WhatsAppMessage): Promise<SendResult>;
+  /** Token Meta echoes in the GET handshake; absent for providers without webhooks. */
+  readonly verifyToken?: string;
+  /** Verifies the signature and returns delivery updates. Throws on a bad signature. */
+  parseWebhook?(rawBody: Buffer, headers: Record<string, string | string[] | undefined>): DeliveryUpdate[];
 }
 
 export interface SmsMessage {
   to: string;
   dltTemplateId?: string;
+  /** Our template key; adapters map it to the registered DLT template. */
+  templateKey?: string;
   text: string;
 }
 
@@ -79,6 +92,8 @@ export interface Settlement {
 export interface PaymentGateway {
   readonly key: string;
   createOrder(input: CreateOrderInput): Promise<GatewayOrder>;
+  /** Where the payer completes an existing order (re-opened checkout). */
+  checkoutUrl(orderId: string, amountPaise: number): string;
   /** Verifies the signature and parses the event. Throws on a bad signature (PRD 10.3 #8). */
   verifyWebhook(rawBody: Buffer, headers: Record<string, string | string[] | undefined>): GatewayEvent;
   refund(paymentId: string, amountPaise: number): Promise<{ refundId: string }>;
