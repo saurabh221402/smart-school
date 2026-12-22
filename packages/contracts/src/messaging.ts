@@ -18,6 +18,11 @@ export const MESSAGE_TEMPLATES = {
   payment_receipt: { category: 'utility', critical: true, quietHours: false },
   fee_reminder: { category: 'utility', critical: false, quietHours: true },
   enquiry_ack: { category: 'utility', critical: false, quietHours: true },
+  results_published: { category: 'utility', critical: false, quietHours: true },
+  exam_schedule: { category: 'utility', critical: false, quietHours: true },
+  homework_digest: { category: 'utility', critical: false, quietHours: true },
+  substitute_assigned: { category: 'utility', critical: false, quietHours: false },
+  staff_leave_decision: { category: 'utility', critical: false, quietHours: true },
 } as const satisfies Record<string, { category: 'utility' | 'marketing' | 'authentication'; critical: boolean; quietHours: boolean }>;
 
 export type TemplateKey = keyof typeof MESSAGE_TEMPLATES;

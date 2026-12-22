@@ -180,7 +180,13 @@
     "aadhaarLast4Only": "Enter only the last 4 digits of Aadhaar.",
     "invalidApaar": "APAAR ID has 12 digits.",
     "invalidPen": "PEN has 11 digits.",
-    "fieldRequired": "This field is required by your school."
+    "fieldRequired": "This field is required by your school.",
+    "MARKS_LOCKED": "Marks are submitted and locked. Ask the principal to unlock.",
+    "MARKS_ABOVE_MAX": "A mark is above the maximum for this subject.",
+    "EXAM_SCHEDULE_CLASH": "Two papers for this class overlap. Change a date or time.",
+    "UNPUBLISH_WINDOW_CLOSED": "Results can only be unpublished within 24 hours.",
+    "TIMETABLE_CLASH": "This teacher or room is already busy in that period.",
+    "LEAVE_BALANCE_EXCEEDED": "Not enough leave balance for this request."
   },
   "settings": {
     "title": "Settings",
@@ -259,6 +265,26 @@
     "feesDueDay": {
       "label": "Default due day",
       "help": "Day of the month installments fall due in new fee structures."
+    },
+    "staffGeofenceMeters": {
+      "label": "Staff check-in radius (metres)",
+      "help": "Check-ins farther than this from the school are flagged for the principal, not blocked."
+    },
+    "homeworkDigestAt": {
+      "label": "Homework digest time",
+      "help": "Parents get one message a day with all of the day's homework, at this time."
+    },
+    "examsHoldResultsForDues": {
+      "label": "Hold results for unpaid dues",
+      "help": "When on, report cards of students with overdue fees are not shown to parents until dues are cleared."
+    },
+    "studentsLoginEnabled": {
+      "label": "Student login",
+      "help": "Let students sign in to see their timetable, homework and results. Parents always have access."
+    },
+    "studentsLoginClasses": {
+      "label": "Classes with student login",
+      "help": "Recommended from class 6. Students of other classes cannot sign in."
     }
   },
   "messages": {
@@ -275,7 +301,12 @@
     "low_credits": "{school}: messaging credits are running low ({balance} left). Top up to keep parent alerts going.",
     "payment_receipt": "Received ₹{amount} for {student} at {school}. Receipt {receipt}: {link}",
     "fee_reminder": "{school}: ₹{amount} fee for {student} is due on {due}. Pay online: {link}",
-    "enquiry_ack": "Thank you {name}. {school} has received your admission enquiry for {child} (class {cls}). Our office will call you soon."
+    "enquiry_ack": "Thank you {name}. {school} has received your admission enquiry for {child} (class {cls}). Our office will call you soon.",
+    "results_published": "{school}: {term} results for {student} are out. View and download the report card: {link}",
+    "exam_schedule": "{school}: the date sheet for {exam} (class {cls}) is published. See it here: {link}",
+    "homework_digest": "{school}: {student} has {count} new homework today. See details: {link}",
+    "substitute_assigned": "Hello {name}, please take {section} in {period} on {date} (substitution).",
+    "staff_leave_decision": "Hello {name}, your leave from {from} to {to} is {status}. {comment}"
   },
   "shell": {
     "allBranches": "All branches"
@@ -1151,5 +1182,35 @@
       "thanks": "Thank you! We have sent you a WhatsApp message and our office will call you soon.",
       "error": "Could not send. Check the mobile number and try again."
     }
+  },
+  "reportCard": {
+    "title": "Report card",
+    "academicYear": "Academic year",
+    "student": "Student",
+    "admissionNo": "Admission no.",
+    "classSection": "Class",
+    "rollNo": "Roll no.",
+    "attendance": "Attendance",
+    "attendanceValue": "{present} of {total} days ({pct}%)",
+    "scholastic": "Scholastic areas",
+    "subject": "Subject",
+    "termScore": "Term %",
+    "grade": "Grade",
+    "overall": "Overall",
+    "cumulative": "Cumulative (to date)",
+    "coScholastic": "Co-scholastic areas",
+    "area": "Area",
+    "remarks": "Class teacher’s remarks",
+    "self_assessment": "Self-assessment",
+    "peer_feedback": "Peer feedback",
+    "gradingScale": "Grading scale",
+    "classTeacher": "Class teacher",
+    "principal": "Principal",
+    "parent": "Parent",
+    "generated": "Generated on {date} with smartSchool",
+    "absent": "Absent",
+    "exempt": "Exempt",
+    "medical": "Medical",
+    "remarksTitle": "Remarks"
   }
 }

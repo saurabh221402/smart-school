@@ -21,3 +21,4 @@ test-results/
 
 # Server secrets
 deploy/.env.production
+apps/web/next-env.d.ts

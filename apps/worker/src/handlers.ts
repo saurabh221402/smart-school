@@ -5,6 +5,8 @@ import { attendanceNotMarked } from './jobs/attendance-not-marked';
 import { applyFines, reconcileSettlements, sendFeeReminders } from './jobs/fees';
 import { computeMetrics } from './jobs/metrics';
 import { logger } from './logger';
+import { generateReportCards } from './report-cards/generate';
+import { chromiumRenderer } from './report-cards/pdf';
 import { MessageDispatcher } from './messages';
 import type { OutboxDispatcher } from './outbox';
 
@@ -65,6 +67,18 @@ export async function registerHandlers({ dispatcher, boss, prisma }: WorkerDeps)
   });
   await boss.work('messages-fallback', async () => {
     await messages.fallback();
+  });
+
+  // FR-EXM-05: report card PDFs run outside the outbox transaction (Chromium can take seconds).
+  await boss.createQueue('report-cards');
+  dispatcher.on('report_cards.generate', async (event) => {
+    await boss.send('report-cards', event.payload as object, { singletonKey: (event.payload as { runId: string }).runId, retryLimit: 1 });
+  });
+  await boss.work<{ runId: string }>('report-cards', async (jobs) => {
+    for (const job of jobs) {
+      const r = await generateReportCards(prisma, providers.files, job.data.runId, chromiumRenderer);
+      logger.info({ runId: job.data.runId, done: r.done }, 'report cards generated');
+    }
   });
   return { messages };
 }

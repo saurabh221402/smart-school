@@ -1611,3 +1611,499 @@ model Enquiry {
   @@index([branchId, stage, createdAt])
   @@map("enquiries")
 }
+
+// ───────────────────────────── Exams and report cards (M6) ─────────────────────────────
+
+/// FR-EXM-01 grade bands, e.g. CBSE 8-point: [{ min: 91, max: 100, grade: "A1", point: 10 }].
+model GradeScale {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  name           String
+  bands          Json
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([branchId, name])
+  @@index([organizationId])
+  @@map("grade_scales")
+}
+
+/// FR-EXM-01 assessment structure for a set of classes in one academic year.
+model AssessmentScheme {
+  id                  String   @id @default(uuid(7)) @db.Uuid
+  organizationId      String   @map("organization_id") @db.Uuid
+  branchId            String   @map("branch_id") @db.Uuid
+  academicYearId      String   @map("academic_year_id") @db.Uuid
+  name                String
+  preset              String?
+  gradeScaleId        String   @map("grade_scale_id") @db.Uuid
+  coScholasticScaleId String?  @map("co_scholastic_scale_id") @db.Uuid
+  /// Optional holistic blocks shown on the report card: self_assessment, peer_feedback.
+  blocks              String[] @default([])
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  terms   Term[]
+  exams   Exam[]
+  classes AssessmentSchemeClass[]
+
+  @@unique([academicYearId, name])
+  @@index([organizationId])
+  @@map("assessment_schemes")
+}
+
+model AssessmentSchemeClass {
+  id             String @id @default(uuid(7)) @db.Uuid
+  organizationId String @map("organization_id") @db.Uuid
+  schemeId       String @map("scheme_id") @db.Uuid
+  classId        String @unique @map("class_id") @db.Uuid
+
+  scheme AssessmentScheme @relation(fields: [schemeId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([schemeId])
+  @@map("assessment_scheme_classes")
+}
+
+model Term {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  schemeId       String   @map("scheme_id") @db.Uuid
+  name           String
+  order          Int
+  /// Share of the final result (all terms of a scheme sum to 100).
+  weightage      Int      @default(100)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  scheme AssessmentScheme @relation(fields: [schemeId], references: [id], onDelete: Cascade)
+  exams  Exam[]
+
+  @@unique([schemeId, order])
+  @@index([organizationId])
+  @@map("terms")
+}
+
+model Exam {
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  organizationId      String    @map("organization_id") @db.Uuid
+  branchId            String    @map("branch_id") @db.Uuid
+  schemeId            String    @map("scheme_id") @db.Uuid
+  termId              String    @map("term_id") @db.Uuid
+  name                String
+  order               Int
+  /// Share of the term score (exams of a term sum to 100).
+  weightage           Int
+  /// Default maximum marks for new date-sheet rows.
+  maxMarks            Int       @default(100) @map("max_marks")
+  schedulePublishedAt DateTime? @map("schedule_published_at") @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  scheme   AssessmentScheme @relation(fields: [schemeId], references: [id], onDelete: Cascade)
+  term     Term             @relation(fields: [termId], references: [id], onDelete: Cascade)
+  subjects ExamSubject[]
+
+  @@unique([termId, order])
+  @@index([organizationId])
+  @@map("exams")
+}
+
+/// FR-EXM-02 date sheet row: one subject of one exam for one class.
+model ExamSubject {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  branchId       String    @map("branch_id") @db.Uuid
+  examId         String    @map("exam_id") @db.Uuid
+  classId        String    @map("class_id") @db.Uuid
+  subjectId      String    @map("subject_id") @db.Uuid
+  maxMarks       Int       @map("max_marks")
+  date           DateTime? @db.Date
+  startTime      String?   @map("start_time") // HH:mm, branch time
+  durationMin    Int?      @map("duration_min")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  exam   Exam         @relation(fields: [examId], references: [id], onDelete: Cascade)
+  marks  Mark[]
+  sheets MarksSheet[]
+
+  @@unique([examId, classId, subjectId])
+  @@index([organizationId])
+  @@index([classId])
+  @@map("exam_subjects")
+}
+
+enum MarksSheetStatus {
+  draft
+  submitted
+}
+
+/// FR-EXM-03 entry state per section-subject: submit locks, principal unlocks (audited).
+model MarksSheet {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  branchId       String           @map("branch_id") @db.Uuid
+  examSubjectId  String           @map("exam_subject_id") @db.Uuid
+  sectionId      String           @map("section_id") @db.Uuid
+  status         MarksSheetStatus @default(draft)
+  submittedBy    String?          @map("submitted_by") @db.Uuid
+  submittedAt    DateTime?        @map("submitted_at") @db.Timestamptz(3)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  examSubject ExamSubject @relation(fields: [examSubjectId], references: [id], onDelete: Cascade)
+
+  @@unique([examSubjectId, sectionId])
+  @@index([organizationId])
+  @@map("marks_sheets")
+}
+
+enum MarkCode {
+  AB // absent: counts as zero
+  EX // exempt: excluded from the subject
+  ML // medical leave: excluded from the subject
+}
+
+model Mark {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  branchId       String    @map("branch_id") @db.Uuid
+  examSubjectId  String    @map("exam_subject_id") @db.Uuid
+  studentId      String    @map("student_id") @db.Uuid
+  sectionId      String    @map("section_id") @db.Uuid
+  value          Decimal?  @db.Decimal(6, 2)
+  code           MarkCode?
+  enteredBy      String    @map("entered_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  examSubject ExamSubject @relation(fields: [examSubjectId], references: [id], onDelete: Cascade)
+
+  @@unique([examSubjectId, studentId])
+  @@index([organizationId])
+  @@index([studentId])
+  @@map("marks")
+}
+
+/// FR-EXM-04 co-scholastic grade per term (work education, art, health & PE, discipline).
+model CoScholasticGrade {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  termId         String   @map("term_id") @db.Uuid
+  studentId      String   @map("student_id") @db.Uuid
+  subjectId      String   @map("subject_id") @db.Uuid
+  grade          String
+  enteredBy      String   @map("entered_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([termId, studentId, subjectId])
+  @@index([organizationId])
+  @@map("co_scholastic_grades")
+}
+
+/// FR-EXM-04 descriptive remarks and holistic blocks (kind: teacher | self_assessment | peer_feedback).
+model Remark {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  termId         String   @map("term_id") @db.Uuid
+  studentId      String   @map("student_id") @db.Uuid
+  kind           String
+  text           String
+  enteredBy      String   @map("entered_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([termId, studentId, kind])
+  @@index([organizationId])
+  @@map("remarks")
+}
+
+enum ReportCardStatus {
+  generated
+  published
+  withheld
+}
+
+/// FR-EXM-05/06 one PDF per student per term; `data` keeps the computed result that was printed.
+model ReportCard {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  branchId       String           @map("branch_id") @db.Uuid
+  termId         String           @map("term_id") @db.Uuid
+  studentId      String           @map("student_id") @db.Uuid
+  sectionId      String           @map("section_id") @db.Uuid
+  fileId         String?          @map("file_id") @db.Uuid
+  status         ReportCardStatus @default(generated)
+  data           Json
+  generatedAt    DateTime         @default(now()) @map("generated_at") @db.Timestamptz(3)
+  publishedAt    DateTime?        @map("published_at") @db.Timestamptz(3)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([termId, studentId])
+  @@index([organizationId])
+  @@index([sectionId, termId])
+  @@map("report_cards")
+}
+
+/// FR-EXM-06 results published per class and term; unpublish allowed for 24 hours.
+model ResultPublication {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  branchId       String    @map("branch_id") @db.Uuid
+  termId         String    @map("term_id") @db.Uuid
+  classId        String    @map("class_id") @db.Uuid
+  publishedAt    DateTime  @map("published_at") @db.Timestamptz(3)
+  publishedBy    String    @map("published_by") @db.Uuid
+  unpublishedAt  DateTime? @map("unpublished_at") @db.Timestamptz(3)
+  holdForDues    Boolean   @default(false) @map("hold_for_dues")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([termId, classId])
+  @@index([organizationId])
+  @@map("result_publications")
+}
+
+/// FR-EXM-05 background generation runs (one per section and term), polled by the UI.
+model ReportCardRun {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  branchId       String    @map("branch_id") @db.Uuid
+  termId         String    @map("term_id") @db.Uuid
+  sectionId      String    @map("section_id") @db.Uuid
+  status         String    @default("queued") // queued | running | done | failed
+  total          Int       @default(0)
+  done           Int       @default(0)
+  error          String?
+  requestedBy    String    @map("requested_by") @db.Uuid
+  startedAt      DateTime? @map("started_at") @db.Timestamptz(3)
+  finishedAt     DateTime? @map("finished_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([sectionId, termId, createdAt])
+  @@map("report_card_runs")
+}
+
+// ───────────────────────────── Timetable and homework (M6) ─────────────────────────────
+
+/// FR-TTB-01 bell schedule: ordered periods for a branch (one default schedule per year).
+model BellSchedule {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  academicYearId String   @map("academic_year_id") @db.Uuid
+  name           String
+  /// Working days 1 = Monday … 6 = Saturday.
+  days           Int[]    @default([1, 2, 3, 4, 5, 6])
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  periods Period[]
+
+  @@unique([academicYearId, name])
+  @@index([organizationId])
+  @@map("bell_schedules")
+}
+
+model Period {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  branchId       String       @map("branch_id") @db.Uuid
+  scheduleId     String       @map("schedule_id") @db.Uuid
+  order          Int
+  name           String
+  startTime      String       @map("start_time") // HH:mm
+  endTime        String       @map("end_time")
+  isBreak        Boolean      @default(false) @map("is_break")
+  schedule       BellSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([scheduleId, order])
+  @@index([organizationId])
+  @@map("periods")
+}
+
+/// FR-TTB-01 one cell of a section's weekly timetable. DB-level uniqueness prevents double booking.
+model TimetableSlot {
+  id                  String   @id @default(uuid(7)) @db.Uuid
+  organizationId      String   @map("organization_id") @db.Uuid
+  branchId            String   @map("branch_id") @db.Uuid
+  academicYearId      String   @map("academic_year_id") @db.Uuid
+  sectionId           String   @map("section_id") @db.Uuid
+  day                 Int
+  periodId            String   @map("period_id") @db.Uuid
+  subjectId           String?  @map("subject_id") @db.Uuid
+  teacherMembershipId String?  @map("teacher_membership_id") @db.Uuid
+  room                String?
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([sectionId, day, periodId])
+  @@index([organizationId])
+  @@index([teacherMembershipId, day, periodId])
+  @@index([branchId, academicYearId])
+  @@map("timetable_slots")
+}
+
+/// FR-HW-01 homework per section-subject; guardians get one daily digest.
+model Homework {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  branchId        String    @map("branch_id") @db.Uuid
+  sectionId       String    @map("section_id") @db.Uuid
+  subjectId       String    @map("subject_id") @db.Uuid
+  title           String
+  details         String?
+  fileIds         String[]  @default([]) @map("file_ids") @db.Uuid
+  assignedOn      DateTime  @map("assigned_on") @db.Date
+  dueOn           DateTime  @map("due_on") @db.Date
+  allowSubmission Boolean   @default(true) @map("allow_submission")
+  createdBy       String    @map("created_by") @db.Uuid
+  digestedAt      DateTime? @map("digested_at") @db.Timestamptz(3)
+  archivedAt      DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  submissions HomeworkSubmission[]
+
+  @@index([organizationId])
+  @@index([sectionId, dueOn])
+  @@map("homework")
+}
+
+enum SubmissionStatus {
+  submitted
+  checked
+  redo
+}
+
+/// FR-HW-02 a student's (or parent's on their behalf) submission; teacher marks checked.
+model HomeworkSubmission {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  branchId       String           @map("branch_id") @db.Uuid
+  homeworkId     String           @map("homework_id") @db.Uuid
+  studentId      String           @map("student_id") @db.Uuid
+  fileIds        String[]         @default([]) @map("file_ids") @db.Uuid
+  note           String?
+  status         SubmissionStatus @default(submitted)
+  remark         String?
+  submittedBy    String           @map("submitted_by") @db.Uuid
+  checkedBy      String?          @map("checked_by") @db.Uuid
+  submittedAt    DateTime         @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  checkedAt      DateTime?        @map("checked_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  homework Homework @relation(fields: [homeworkId], references: [id], onDelete: Cascade)
+
+  @@unique([homeworkId, studentId])
+  @@index([organizationId])
+  @@map("homework_submissions")
+}
+
+// ───────────────────────────── Staff attendance and leave (M6) ─────────────────────────────
+
+enum StaffAttendanceStatus {
+  present
+  absent
+  half_day
+  on_leave
+}
+
+/// FR-STF-02 one row per staff per day; check-in outside the geofence is flagged, not blocked.
+model StaffAttendance {
+  id              String                @id @default(uuid(7)) @db.Uuid
+  organizationId  String                @map("organization_id") @db.Uuid
+  branchId        String                @map("branch_id") @db.Uuid
+  staffId         String                @map("staff_id") @db.Uuid
+  date            DateTime              @db.Date
+  status          StaffAttendanceStatus
+  checkInAt       DateTime?             @map("check_in_at") @db.Timestamptz(3)
+  checkOutAt      DateTime?             @map("check_out_at") @db.Timestamptz(3)
+  latitude        Decimal?              @db.Decimal(9, 6)
+  longitude       Decimal?              @db.Decimal(9, 6)
+  distanceM       Int?                  @map("distance_m")
+  outsideGeofence Boolean               @default(false) @map("outside_geofence")
+  source          String                @default("self") // self | admin | biometric | leave
+  markedBy        String                @map("marked_by") @db.Uuid
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([staffId, date])
+  @@index([organizationId])
+  @@index([branchId, date])
+  @@map("staff_attendance")
+}
+
+/// FR-STF-03 leave types with yearly quota (CL, SL, EL, LWP).
+model LeaveType {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  branchId       String    @map("branch_id") @db.Uuid
+  code           String
+  name           String
+  yearlyQuota    Decimal   @map("yearly_quota") @db.Decimal(5, 1) // 0 = unlimited (LWP)
+  paid           Boolean   @default(true)
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([branchId, code])
+  @@index([organizationId])
+  @@map("leave_types")
+}
+
+model StaffLeaveRequest {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  branchId       String        @map("branch_id") @db.Uuid
+  staffId        String        @map("staff_id") @db.Uuid
+  leaveTypeId    String        @map("leave_type_id") @db.Uuid
+  fromDate       DateTime      @map("from_date") @db.Date
+  toDate         DateTime      @map("to_date") @db.Date
+  halfDay        Boolean       @default(false) @map("half_day")
+  days           Decimal       @db.Decimal(5, 1)
+  reason         String
+  status         RequestStatus @default(pending)
+  requestedBy    String        @map("requested_by") @db.Uuid
+  decidedBy      String?       @map("decided_by") @db.Uuid
+  decidedAt      DateTime?     @map("decided_at") @db.Timestamptz(3)
+  comment        String?
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([staffId, fromDate])
+  @@index([branchId, status])
+  @@map("staff_leave_requests")
+}
+
+/// FR-STF-04 a free teacher covering one period of an absent teacher.
+model Substitution {
+  id                     String   @id @default(uuid(7)) @db.Uuid
+  organizationId         String   @map("organization_id") @db.Uuid
+  branchId               String   @map("branch_id") @db.Uuid
+  date                   DateTime @db.Date
+  slotId                 String   @map("slot_id") @db.Uuid
+  periodId               String   @map("period_id") @db.Uuid
+  absentMembershipId     String   @map("absent_membership_id") @db.Uuid
+  substituteMembershipId String   @map("substitute_membership_id") @db.Uuid
+  assignedBy             String   @map("assigned_by") @db.Uuid
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([date, slotId])
+  /// No teacher covers two classes in the same period.
+  @@unique([date, substituteMembershipId, periodId])
+  @@index([organizationId])
+  @@index([branchId, date])
+  @@map("substitutions")
+}

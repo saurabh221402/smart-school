@@ -10,4 +10,5 @@ export * from './domain/calendar';
 export * from './domain/settings';
 export * from './domain/notices';
 export * from './domain/fees';
+export * from './domain/exams';
 export * as reports from './reports';

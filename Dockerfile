@@ -27,6 +27,11 @@ HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD node -e "fetch('http://1
 CMD ["node", "apps/api/dist/main.js"]
 
 FROM runtime AS worker
+# Report card PDFs (FR-EXM-05): headless Chromium + Noto fonts for Devanagari.
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-noto-core && rm -rf /var/lib/apt/lists/*
+USER node
+ENV CHROMIUM_PATH=/usr/bin/chromium
 CMD ["node", "apps/worker/dist/main.js"]
 
 FROM runtime AS web

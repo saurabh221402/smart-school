@@ -12,6 +12,7 @@ import { ENV, type Env } from './config/env';
 import { AcademicsModule } from './modules/academics/academics.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AttendanceModule } from './modules/attendance/attendance.module';
+import { ExamsModule } from './modules/exams/exams.module';
 import { CommunicationModule } from './modules/communication/communication.module';
 import { CertificatesModule } from './modules/certificates/certificates.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
@@ -44,6 +45,7 @@ export function buildAppModule(env: Env) {
       PeopleModule,
       ImportsModule,
       AttendanceModule,
+      ExamsModule,
       CommunicationModule,
       FeesModule,
       CertificatesModule,

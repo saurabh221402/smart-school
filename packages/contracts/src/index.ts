@@ -11,3 +11,4 @@ export * from './attendance';
 export * from './communication';
 export * from './time';
 export * from './fees';
+export * from './exams';
