@@ -13,6 +13,8 @@ import { AcademicsModule } from './modules/academics/academics.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AttendanceModule } from './modules/attendance/attendance.module';
 import { CommunicationModule } from './modules/communication/communication.module';
+import { CertificatesModule } from './modules/certificates/certificates.module';
+import { FeesModule } from './modules/fees/fees.module';
 import { ImportsModule } from './modules/imports/imports.module';
 import { PeopleModule } from './modules/people/people.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -40,6 +42,8 @@ export function buildAppModule(env: Env) {
       ImportsModule,
       AttendanceModule,
       CommunicationModule,
+      FeesModule,
+      CertificatesModule,
     ],
     controllers: [HealthController],
     providers: [

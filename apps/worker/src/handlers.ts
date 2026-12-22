@@ -2,6 +2,7 @@ import { createProviders } from '@smartschool/providers';
 import { deliverNotice, type PrismaClient } from '@smartschool/db';
 import type { PgBoss } from 'pg-boss';
 import { attendanceNotMarked } from './jobs/attendance-not-marked';
+import { applyFines, reconcileSettlements, sendFeeReminders } from './jobs/fees';
 import { logger } from './logger';
 import { MessageDispatcher } from './messages';
 import type { OutboxDispatcher } from './outbox';
@@ -44,7 +45,14 @@ export async function registerHandlers({ dispatcher, boss, prisma }: WorkerDeps)
   const messages = new MessageDispatcher(prisma, providers, logger);
 
   // FR-ATT-07 every 5 minutes; SMS fallback every minute.
-  for (const q of ['attendance-not-marked', 'messages-fallback']) await boss.createQueue(q);
+  for (const q of ['attendance-not-marked', 'messages-fallback', 'fees-fines', 'fees-reminders', 'fees-reconcile']) await boss.createQueue(q);
+  // FR-FEE-05 fines at 00:30, FR-FEE-09 reminders at 09:30, FR-FEE-07 reconciliation at 06:00 (IST).
+  await boss.schedule('fees-fines', '30 0 * * *', null, { tz: 'Asia/Kolkata' });
+  await boss.schedule('fees-reminders', '30 9 * * *', null, { tz: 'Asia/Kolkata' });
+  await boss.schedule('fees-reconcile', '0 6 * * *', null, { tz: 'Asia/Kolkata' });
+  await boss.work('fees-fines', async () => logger.info({ invoices: await applyFines(prisma) }, 'fines applied'));
+  await boss.work('fees-reminders', async () => logger.info({ messages: await sendFeeReminders(prisma, appUrl) }, 'fee reminders queued'));
+  await boss.work('fees-reconcile', async () => logger.info(await reconcileSettlements(prisma, providers.payments), 'settlements reconciled'));
   await boss.schedule('attendance-not-marked', '*/5 * * * *', null, { tz: 'Asia/Kolkata' });
   await boss.schedule('messages-fallback', '* * * * *');
   await boss.work('attendance-not-marked', async () => {

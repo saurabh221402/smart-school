@@ -9,3 +9,4 @@ export * from './domain/actions';
 export * from './domain/calendar';
 export * from './domain/settings';
 export * from './domain/notices';
+export * from './domain/fees';

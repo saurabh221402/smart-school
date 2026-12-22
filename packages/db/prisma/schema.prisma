@@ -1149,3 +1149,373 @@ model CalendarEvent {
   @@index([branchId, startsOn])
   @@map("calendar_events")
 }
+
+// ───────────────────────────── Fees (M4) ─────────────────────────────
+// Money is BigInt paise everywhere (PRD 8.9). Amounts on fee lines are GST-inclusive.
+
+enum FeeHeadKind {
+  tuition
+  admission
+  annual
+  transport
+  exam
+  lab
+  activity
+  fine
+  other
+}
+
+/// FR-FEE-01
+model FeeHead {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  organizationId String      @map("organization_id") @db.Uuid
+  branchId       String      @map("branch_id") @db.Uuid
+  code           String
+  name           String
+  nameHi         String?     @map("name_hi")
+  kind           FeeHeadKind @default(other)
+  gstRateBp      Int         @default(0) @map("gst_rate_bp") // basis points; tuition exempt = 0
+  archivedAt     DateTime?   @map("archived_at") @db.Timestamptz(3)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([branchId, code])
+  @@index([organizationId])
+  @@map("fee_heads")
+}
+
+enum InstallmentPlan {
+  monthly
+  quarterly
+  termwise
+  annual
+  custom
+}
+
+/// FR-FEE-02 per class (and optional category) per academic year.
+model FeeStructure {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  branchId       String          @map("branch_id") @db.Uuid
+  academicYearId String          @map("academic_year_id") @db.Uuid
+  classId        String?         @map("class_id") @db.Uuid
+  category       String          @default("all") // all | new | old | staff_ward
+  name           String
+  plan           InstallmentPlan @default(quarterly)
+  archivedAt     DateTime?       @map("archived_at") @db.Timestamptz(3)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  installments FeeInstallment[]
+
+  @@index([organizationId])
+  @@index([branchId, academicYearId])
+  @@map("fee_structures")
+}
+
+model FeeInstallment {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  structureId    String   @map("structure_id") @db.Uuid
+  name           String
+  dueOn          DateTime @map("due_on") @db.Date
+  order          Int
+
+  structure FeeStructure         @relation(fields: [structureId], references: [id], onDelete: Cascade)
+  lines     FeeInstallmentLine[]
+
+  @@index([organizationId])
+  @@index([structureId])
+  @@map("fee_installments")
+}
+
+model FeeInstallmentLine {
+  id             String @id @default(uuid(7)) @db.Uuid
+  organizationId String @map("organization_id") @db.Uuid
+  installmentId  String @map("installment_id") @db.Uuid
+  headId         String @map("head_id") @db.Uuid
+  amount         BigInt
+
+  installment FeeInstallment @relation(fields: [installmentId], references: [id], onDelete: Cascade)
+
+  @@unique([installmentId, headId])
+  @@index([organizationId])
+  @@map("fee_installment_lines")
+}
+
+model StudentFeePlan {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  studentId      String   @map("student_id") @db.Uuid
+  structureId    String   @map("structure_id") @db.Uuid
+  assignedBy     String   @map("assigned_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([studentId, structureId])
+  @@index([organizationId])
+  @@map("student_fee_plans")
+}
+
+enum InvoiceStatus {
+  due
+  partially_paid
+  paid
+  overdue
+  waived
+  cancelled
+}
+
+/// FR-FEE-03 one invoice per installment per student; numbers gap-free per branch per FY.
+model Invoice {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  branchId       String        @map("branch_id") @db.Uuid
+  academicYearId String        @map("academic_year_id") @db.Uuid
+  studentId      String        @map("student_id") @db.Uuid
+  structureId    String?       @map("structure_id") @db.Uuid
+  installmentId  String?       @map("installment_id") @db.Uuid
+  number         String
+  title          String
+  dueOn          DateTime      @map("due_on") @db.Date
+  subtotal       BigInt        @default(0)
+  concession     BigInt        @default(0)
+  fine           BigInt        @default(0)
+  fineWaived     Boolean       @default(false) @map("fine_waived")
+  total          BigInt        @default(0)
+  paid           BigInt        @default(0)
+  balance        BigInt        @default(0)
+  status         InvoiceStatus @default(due)
+  lastReminderAt DateTime?     @map("last_reminder_at") @db.Timestamptz(3)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  lines       InvoiceLine[]
+  allocations PaymentAllocation[]
+
+  @@unique([branchId, number])
+  @@unique([studentId, installmentId])
+  @@index([organizationId])
+  @@index([branchId, status, dueOn])
+  @@index([studentId, status])
+  @@map("invoices")
+}
+
+model InvoiceLine {
+  id             String  @id @default(uuid(7)) @db.Uuid
+  organizationId String  @map("organization_id") @db.Uuid
+  invoiceId      String  @map("invoice_id") @db.Uuid
+  headId         String? @map("head_id") @db.Uuid
+  name           String
+  amount         BigInt
+  concession     BigInt  @default(0)
+  gstRateBp      Int     @default(0) @map("gst_rate_bp")
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([invoiceId])
+  @@map("invoice_lines")
+}
+
+enum ConcessionType {
+  sibling
+  staff_ward
+  merit
+  need_based
+  custom
+}
+
+/// FR-FEE-04: applies only after approval; percentage (basis points) or fixed per installment.
+model Concession {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  organizationId  String         @map("organization_id") @db.Uuid
+  branchId        String         @map("branch_id") @db.Uuid
+  studentId       String         @map("student_id") @db.Uuid
+  academicYearId  String         @map("academic_year_id") @db.Uuid
+  type            ConcessionType
+  mode            String // percent | fixed
+  value           BigInt // basis points (percent) or paise per installment (fixed)
+  headIds         String[]       @map("head_ids") @db.Uuid
+  reason          String
+  estimatedAmount BigInt         @map("estimated_amount")
+  approvalLevel   String         @map("approval_level") // principal | owner
+  status          RequestStatus  @default(pending)
+  requestedBy     String         @map("requested_by") @db.Uuid
+  decidedBy       String?        @map("decided_by") @db.Uuid
+  decidedAt       DateTime?      @map("decided_at") @db.Timestamptz(3)
+  comment         String?
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([studentId])
+  @@map("concessions")
+}
+
+/// FR-FEE-05 late fine rule per branch (one active).
+model FineRule {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  type           String // per_day | per_installment | slab
+  amount         BigInt   @default(0)
+  graceDays      Int      @default(0) @map("grace_days")
+  cap            BigInt?
+  slabs          Json     @default("[]") // [{ afterDays, amount }]
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([branchId, active])
+  @@map("fine_rules")
+}
+
+enum PaymentMode {
+  cash
+  cheque
+  upi
+  card
+  bank_transfer
+  dd
+  online
+}
+
+enum PaymentStatus {
+  pending
+  success
+  failed
+  bounced
+  cancelled
+  refunded
+}
+
+model Payment {
+  id                 String        @id @default(uuid(7)) @db.Uuid
+  organizationId     String        @map("organization_id") @db.Uuid
+  branchId           String        @map("branch_id") @db.Uuid
+  studentId          String        @map("student_id") @db.Uuid
+  amount             BigInt
+  mode               PaymentMode
+  status             PaymentStatus @default(pending)
+  idempotencyKey     String        @map("idempotency_key")
+  gateway            String?
+  gatewayOrderId     String?       @unique @map("gateway_order_id")
+  gatewayPaymentId   String?       @unique @map("gateway_payment_id")
+  /// Invoices chosen at checkout (online) — allocation happens only on a verified webhook.
+  intendedInvoiceIds String[]      @default([]) @map("intended_invoice_ids") @db.Uuid
+  receivedBy         String?       @map("received_by") @db.Uuid
+  payerUserId        String?       @map("payer_user_id") @db.Uuid
+  receivedOn         DateTime?     @map("received_on") @db.Date
+  chequeNo           String?       @map("cheque_no")
+  chequeBank         String?       @map("cheque_bank")
+  chequeDate         DateTime?     @map("cheque_date") @db.Date
+  chequeStatus       String?       @map("cheque_status") // received | deposited | cleared | bounced
+  reference          String?
+  note               String?
+  settledAt          DateTime?     @map("settled_at") @db.Timestamptz(3)
+  settlementFee      BigInt?       @map("settlement_fee")
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  allocations PaymentAllocation[]
+  receipt     Receipt?
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId])
+  @@index([branchId, receivedOn])
+  @@index([studentId])
+  @@map("payments")
+}
+
+model PaymentAllocation {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  paymentId      String    @map("payment_id") @db.Uuid
+  invoiceId      String    @map("invoice_id") @db.Uuid
+  amount         BigInt
+  reversedAt     DateTime? @map("reversed_at") @db.Timestamptz(3)
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  invoice Invoice @relation(fields: [invoiceId], references: [id])
+
+  @@index([organizationId])
+  @@index([paymentId])
+  @@index([invoiceId])
+  @@map("payment_allocations")
+}
+
+/// FR-FEE-08 receipts with a public verify token (QR).
+model Receipt {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  branchId       String    @map("branch_id") @db.Uuid
+  paymentId      String    @unique @map("payment_id") @db.Uuid
+  number         String
+  verifyToken    String    @unique @map("verify_token")
+  fileId         String?   @map("file_id") @db.Uuid
+  issuedAt       DateTime  @default(now()) @map("issued_at") @db.Timestamptz(3)
+  cancelledAt    DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason   String?   @map("cancel_reason")
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, number])
+  @@index([organizationId])
+  @@map("receipts")
+}
+
+/// FR-FEE-11 day close.
+model DayClose {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  date           DateTime @db.Date
+  totals         Json
+  cashExpected   BigInt   @map("cash_expected")
+  cashCounted    BigInt   @map("cash_counted")
+  difference     BigInt
+  note           String?
+  closedBy       String   @map("closed_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([branchId, date])
+  @@index([organizationId])
+  @@map("day_closes")
+}
+
+/// Raw provider webhooks, stored before processing (PRD 13). Global, not tenant-owned.
+model WebhookEvent {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  provider    String
+  eventKey    String    @map("event_key")
+  payload     Json
+  processedAt DateTime? @map("processed_at") @db.Timestamptz(3)
+  error       String?
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([provider, eventKey])
+  @@map("webhook_events")
+}
+
+// ───────────────────────────── Certificates (FR-CRT-01) ─────────────────────────────
+
+model Certificate {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  branchId       String    @map("branch_id") @db.Uuid
+  studentId      String    @map("student_id") @db.Uuid
+  type           String // transfer | bonafide | character | fee
+  serialNo       String    @map("serial_no")
+  data           Json
+  language       Language  @default(en)
+  verifyToken    String    @unique @map("verify_token")
+  issuedBy       String    @map("issued_by") @db.Uuid
+  issuedAt       DateTime  @default(now()) @map("issued_at") @db.Timestamptz(3)
+  cancelledAt    DateTime? @map("cancelled_at") @db.Timestamptz(3)
+
+  @@unique([branchId, type, serialNo])
+  @@index([organizationId])
+  @@index([studentId])
+  @@map("certificates")
+}
