@@ -1,0 +1,122 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
+import { EnquiryForm } from './enquiry-form';
+
+interface PublicSite {
+  slug: string;
+  school: string;
+  branch: string;
+  board: string;
+  address: { line1?: string; city?: string; state?: string; pincode?: string };
+  phone: string | null;
+  email: string | null;
+  brandColor: string;
+  tagline: string | null;
+  about: string | null;
+  principalMessage: string | null;
+  facilities: string[];
+  admissionInfo: string | null;
+  feeInfo: string | null;
+  mapUrl: string | null;
+  events: Array<{ title: string; type: string; startsOn: string; endsOn: string }>;
+  holidays: Array<{ name: string; date: string }>;
+}
+
+const API = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';
+
+async function load(slug: string): Promise<PublicSite | null> {
+  const res = await fetch(`${API}/api/v1/public/sites/${encodeURIComponent(slug)}`, { next: { revalidate: 60 } }).catch(() => null);
+  if (!res?.ok) return null;
+  return (await res.json()) as PublicSite;
+}
+
+const dmy = (iso: string) => iso.split('-').reverse().join('-');
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const site = await load((await params).slug);
+  if (!site) return {};
+  const title = `${site.school} – ${site.branch}`;
+  const description = site.tagline ?? site.about?.slice(0, 160) ?? title;
+  return { title: { absolute: title }, description, openGraph: { title, description, type: 'website' }, alternates: { canonical: `/s/${site.slug}` } };
+}
+
+/** FR-WEB-01 public school website, server-rendered and cached for a minute (changes go live < 1 min). */
+export default async function SchoolSite({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const site = await load(slug);
+  if (!site) notFound();
+  const t = await getTranslations('site');
+  const address = [site.address.line1, site.address.city, site.address.state, site.address.pincode].filter(Boolean).join(', ');
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'School',
+    name: `${site.school} – ${site.branch}`,
+    description: site.tagline ?? undefined,
+    address: { '@type': 'PostalAddress', streetAddress: site.address.line1, addressLocality: site.address.city, addressRegion: site.address.state, postalCode: site.address.pincode, addressCountry: 'IN' },
+    telephone: site.phone ?? undefined,
+    email: site.email ?? undefined,
+  };
+  const section = 'mx-auto max-w-5xl px-5 py-12';
+  return (
+    <div className="bg-white text-slate-800" style={{ ['--site' as string]: site.brandColor }}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <header style={{ background: site.brandColor }} className="text-white">
+        <nav className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4 text-sm">
+          <span className="font-semibold">{site.school}</span>
+          <span className="hidden gap-5 sm:flex">
+            <a href="#about">{t('about')}</a><a href="#admissions">{t('admissions')}</a><a href="#events">{t('events')}</a><a href="#contact">{t('contact')}</a>
+          </span>
+        </nav>
+        <div className="mx-auto grid max-w-5xl gap-8 px-5 pb-14 pt-6 md:grid-cols-2 md:items-center">
+          <div>
+            <p className="text-sm uppercase tracking-widest opacity-80">{`${site.branch} · ${site.board}`}</p>
+            <h1 className="mt-2 text-4xl font-bold leading-tight md:text-5xl">{site.school}</h1>
+            {site.tagline ? <p className="mt-4 text-lg opacity-90">{site.tagline}</p> : null}
+            <a href="#admissions" className="mt-6 inline-block rounded-lg bg-white px-5 py-3 font-semibold" style={{ color: site.brandColor }}>{t('applyNow')}</a>
+          </div>
+          <EnquiryForm
+            slug={site.slug}
+            color={site.brandColor}
+            labels={{ title: t('form.title'), child: t('form.child'), cls: t('form.cls'), guardian: t('form.guardian'), mobile: t('form.mobile'), message: t('form.message'), visit: t('form.visit'), send: t('form.send'), thanks: t('form.thanks'), error: t('form.error') }}
+          />
+        </div>
+      </header>
+      {site.about ? <section id="about" className={section}><h2 className="text-2xl font-bold">{t('about')}</h2><p className="mt-4 whitespace-pre-line leading-relaxed">{site.about}</p></section> : null}
+      {site.principalMessage ? <section className="bg-slate-50"><div className={section}><h2 className="text-2xl font-bold">{t('principal')}</h2><blockquote className="mt-4 whitespace-pre-line border-l-4 pl-4 italic leading-relaxed" style={{ borderColor: site.brandColor }}>{site.principalMessage}</blockquote></div></section> : null}
+      {site.facilities.length ? (
+        <section className={section}>
+          <h2 className="text-2xl font-bold">{t('facilities')}</h2>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2 md:grid-cols-3">{site.facilities.map((f) => <li key={f} className="rounded-lg border border-slate-200 p-4 font-medium">{f}</li>)}</ul>
+        </section>
+      ) : null}
+      <section id="admissions" className="bg-slate-50">
+        <div className={`${section} grid gap-8 md:grid-cols-2`}>
+          <div><h2 className="text-2xl font-bold">{t('admissions')}</h2><p className="mt-4 whitespace-pre-line leading-relaxed">{site.admissionInfo ?? t('admissionsDefault')}</p></div>
+          {site.feeInfo ? <div><h2 className="text-2xl font-bold">{t('fees')}</h2><p className="mt-4 whitespace-pre-line leading-relaxed">{site.feeInfo}</p></div> : null}
+        </div>
+      </section>
+      {site.events.length || site.holidays.length ? (
+        <section id="events" className={section}>
+          <h2 className="text-2xl font-bold">{t('events')}</h2>
+          <ul className="mt-4 grid gap-2">
+            {site.events.map((e) => <li key={`${e.title}${e.startsOn}`} className="flex justify-between rounded-lg border border-slate-200 p-3"><span>{e.title}</span><span className="font-mono text-sm">{e.startsOn === e.endsOn ? dmy(e.startsOn) : `${dmy(e.startsOn)} – ${dmy(e.endsOn)}`}</span></li>)}
+            {site.holidays.map((h) => <li key={h.date} className="flex justify-between rounded-lg border border-slate-200 p-3 text-slate-600"><span>{h.name}</span><span className="font-mono text-sm">{dmy(h.date)}</span></li>)}
+          </ul>
+        </section>
+      ) : null}
+      <footer id="contact" style={{ background: site.brandColor }} className="text-white">
+        <div className={`${section} grid gap-3 md:grid-cols-2`}>
+          <div>
+            <h2 className="text-2xl font-bold">{t('contact')}</h2>
+            {address ? <p className="mt-3">{address}</p> : null}
+            {site.phone ? <p><a href={`tel:${site.phone}`} className="underline">{site.phone}</a></p> : null}
+            {site.email ? <p><a href={`mailto:${site.email}`} className="underline">{site.email}</a></p> : null}
+            {site.mapUrl ? <p className="mt-2"><a href={site.mapUrl} target="_blank" rel="noreferrer" className="underline">{t('map')}</a></p> : null}
+          </div>
+          <p className="self-end text-sm opacity-80 md:text-right">{t('poweredBy')}</p>
+        </div>
+      </footer>
+    </div>
+  );
+}

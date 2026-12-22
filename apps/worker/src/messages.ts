@@ -73,6 +73,10 @@ export class MessageDispatcher {
       await withContext(this.prisma, ctx, (tx) => tx.message.update({ where: { id: m.id }, data: { status: 'skipped', error: 'no_credits' } }));
       return;
     }
+    if (m.channel === 'in_app') {
+      await this.push(m, text);
+      return;
+    }
     try {
       const res =
         m.channel === 'whatsapp'
@@ -107,6 +111,22 @@ export class MessageDispatcher {
       );
       this.log.error({ messageId: m.id, error }, 'message send failed');
     }
+  }
+
+  /** In-app channel: web push to every installed device of the user (free, no credits). */
+  private async push(m: Claimed, text: string) {
+    const ctx = { kind: 'tenant' as const, organizationId: m.organizationId, branchId: m.branchId };
+    const subs = m.recipientUserId ? await withContext(this.prisma, { kind: 'platform' }, (tx) => tx.pushSubscription.findMany({ where: { userId: m.recipientUserId! } })) : [];
+    let sent = 0;
+    for (const sub of subs) {
+      const r = await this.providers.push.send(
+        { endpoint: sub.endpoint, keys: sub.keys as { p256dh: string; auth: string } },
+        { title: m.payload.title ?? t(m.language, 'app.name'), body: (m.payload.body ?? text).slice(0, 180), url: m.noticeId ? '/notices' : '/home', tag: m.noticeId ?? m.templateKey },
+      );
+      if (r === 'gone') await withContext(this.prisma, { kind: 'platform' }, (tx) => tx.pushSubscription.delete({ where: { id: sub.id } }));
+      if (r === 'sent') sent++;
+    }
+    await withContext(this.prisma, ctx, (tx) => tx.message.update({ where: { id: m.id }, data: { status: 'delivered', deliveredAt: new Date(), sentAt: new Date(), provider: sent ? this.providers.push.key : null, costCredits: 0 } }));
   }
 
   /** SMS fallback for WhatsApp not delivered in time (FR-ATT-03) or failed outright. */

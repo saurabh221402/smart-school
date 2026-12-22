@@ -69,8 +69,7 @@ export async function enqueueMessages(tx: Tx, input: EnqueueInput): Promise<numb
         noticeId: input.noticeId ?? null,
         idempotencyKey: `${input.idempotencyPrefix}:${r.key}:${channel}`,
         availableAt,
-        status: channel === 'in_app' ? 'delivered' : 'queued',
-        deliveredAt: channel === 'in_app' ? now : null,
+        status: 'queued',
       });
     }
   }

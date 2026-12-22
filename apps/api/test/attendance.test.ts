@@ -146,7 +146,7 @@ describe('FR-COM-06 emergency broadcast', () => {
     expect(res.body.recipients).toBeGreaterThan(7);
     const msgs = await messages('emergency');
     expect(msgs.every((m) => m.critical)).toBe(true);
-    expect(new Set(msgs.map((m) => m.channel))).toEqual(new Set(['whatsapp', 'sms']));
+    expect(new Set(msgs.map((m) => m.channel))).toEqual(new Set(['whatsapp', 'sms', 'in_app']));
   });
 });
 

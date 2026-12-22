@@ -98,3 +98,23 @@ export interface Analytics {
   /** IDs only; never personal data in properties (FR-PLT-02). */
   track(event: string, distinctId: string, properties?: Record<string, string | number | boolean>): void;
 }
+
+export interface PushTarget {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+}
+
+export interface PushPayload {
+  title: string;
+  body: string;
+  url?: string;
+  tag?: string;
+}
+
+/** Web push to the installed PWA (PRD 10.5). `gone` means the subscription should be deleted. */
+export interface PushProvider {
+  readonly key: string;
+  /** VAPID public key the browser subscribes with; null when push is not configured. */
+  readonly publicKey: string | null;
+  send(target: PushTarget, payload: PushPayload): Promise<'sent' | 'gone' | 'failed'>;
+}

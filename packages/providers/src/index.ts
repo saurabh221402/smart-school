@@ -1,8 +1,10 @@
 import { LocalFileStore, MockEmail, MockOutbox, MockPaymentGateway, MockSms, MockWhatsApp, NoopAnalytics } from './mock';
-import type { Analytics, EmailProvider, FileStore, PaymentGateway, SmsProvider, WhatsAppProvider } from './types';
+import { MockPush, WebPushProvider } from './push';
+import type { Analytics, EmailProvider, FileStore, PaymentGateway, PushProvider, SmsProvider, WhatsAppProvider } from './types';
 
 export * from './types';
 export * from './mock';
+export * from './push';
 
 export interface Providers {
   whatsapp: WhatsAppProvider;
@@ -11,6 +13,7 @@ export interface Providers {
   payments: PaymentGateway;
   files: FileStore;
   analytics: Analytics;
+  push: PushProvider;
   /** Present when any mock messaging adapter is active (dev/test). */
   mockOutbox?: MockOutbox;
 }
@@ -27,6 +30,9 @@ export interface ProviderEnv {
   FILE_URL_SECRET?: string;
   PUBLIC_API_URL?: string;
   WEB_ORIGIN?: string;
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string;
 }
 
 function unsupported(kind: string, key: string): never {
@@ -48,5 +54,9 @@ export function createProviders(env: ProviderEnv, log: (m: string) => void = () 
       ? new LocalFileStore(env.STORAGE_LOCAL_DIR ?? '.data/files', env.FILE_URL_SECRET ?? 'dev-file-secret', env.PUBLIC_API_URL ?? 'http://localhost:4000/api/v1')
       : unsupported('Storage', env.STORAGE_PROVIDER!);
   const analytics = new NoopAnalytics();
-  return { whatsapp, sms, email, payments, files, analytics, mockOutbox: outbox };
+  const push =
+    env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY
+      ? new WebPushProvider(env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY, env.VAPID_SUBJECT ?? 'mailto:support@smartschool.in')
+      : new MockPush(outbox);
+  return { whatsapp, sms, email, payments, files, analytics, push, mockOutbox: outbox };
 }

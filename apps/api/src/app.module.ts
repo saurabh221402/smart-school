@@ -14,7 +14,10 @@ import { AuditModule } from './modules/audit/audit.module';
 import { AttendanceModule } from './modules/attendance/attendance.module';
 import { CommunicationModule } from './modules/communication/communication.module';
 import { CertificatesModule } from './modules/certificates/certificates.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { FeesModule } from './modules/fees/fees.module';
+import { WebsiteModule } from './modules/website/website.module';
+import { PushModule } from './modules/push/push.module';
 import { ImportsModule } from './modules/imports/imports.module';
 import { PeopleModule } from './modules/people/people.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -44,6 +47,9 @@ export function buildAppModule(env: Env) {
       CommunicationModule,
       FeesModule,
       CertificatesModule,
+      DashboardModule,
+      WebsiteModule,
+      PushModule,
     ],
     controllers: [HealthController],
     providers: [

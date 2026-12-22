@@ -1519,3 +1519,95 @@ model Certificate {
   @@index([studentId])
   @@map("certificates")
 }
+
+// ───────────────────────────── Dashboards (M5) ─────────────────────────────
+
+/// FR-RPT-03 pre-computed daily metrics per branch (read model for dashboards and trends).
+model DailyMetric {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  date           DateTime @db.Date
+  key            String
+  value          Float
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([branchId, date, key])
+  @@index([organizationId])
+  @@index([branchId, key, date])
+  @@map("daily_metrics")
+}
+
+/// Web push subscriptions for the installed PWA (PRD 10.5). Global: belongs to a person.
+model PushSubscription {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  endpoint  String   @unique
+  keys      Json
+  userAgent String?  @map("user_agent")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+// ───────────────────────────── School website (M5, basic) ─────────────────────────────
+
+/// FR-WEB-01 (basic in R1): one public site per branch, built from school data.
+model WebsiteSite {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  organizationId   String    @map("organization_id") @db.Uuid
+  branchId         String    @unique @map("branch_id") @db.Uuid
+  slug             String    @unique
+  customDomain     String?   @unique @map("custom_domain")
+  published        Boolean   @default(false)
+  brandColor       String    @default("#4f46e5") @map("brand_color")
+  tagline          String?
+  about            String?
+  principalMessage String?   @map("principal_message")
+  facilities       String[]  @default([])
+  admissionInfo    String?   @map("admission_info")
+  feeInfo          String?   @map("fee_info")
+  contactEmail     String?   @map("contact_email")
+  mapUrl           String?   @map("map_url")
+  publishedAt      DateTime? @map("published_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("website_sites")
+}
+
+enum EnquiryStage {
+  enquiry
+  visit_scheduled
+  application
+  test
+  offer
+  admitted
+  lost
+}
+
+/// FR-ADM-01 / FR-WEB-02 enquiries from the website, walk-ins and phone.
+model Enquiry {
+  id                String       @id @default(uuid(7)) @db.Uuid
+  organizationId    String       @map("organization_id") @db.Uuid
+  branchId          String       @map("branch_id") @db.Uuid
+  childName         String       @map("child_name")
+  classSought       String       @map("class_sought")
+  guardianName      String       @map("guardian_name")
+  mobile            String
+  email             String?
+  message           String?
+  source            String       @default("website") // website | walk_in | phone | google | facebook | referral
+  stage             EnquiryStage @default(enquiry)
+  wantsVisit        Boolean      @default(false) @map("wants_visit")
+  ownerMembershipId String?      @map("owner_membership_id") @db.Uuid
+  nextFollowUpAt    DateTime?    @map("next_follow_up_at") @db.Timestamptz(3)
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([branchId, stage, createdAt])
+  @@map("enquiries")
+}

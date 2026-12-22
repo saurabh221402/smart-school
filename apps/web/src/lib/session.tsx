@@ -28,6 +28,8 @@ interface SessionValue {
 
 const SessionContext = createContext<SessionValue | null>(null);
 
+const isPublicPath = () => typeof window !== 'undefined' && /^\/(s|r)\//.test(window.location.pathname);
+
 const read = (k: string) => (typeof window === 'undefined' ? null : window.localStorage.getItem(k));
 const write = (k: string, v: string | null) => {
   if (v) window.localStorage.setItem(k, v);
@@ -44,7 +46,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const token = useRef<string | null>(null);
   const refreshing = useRef<Promise<boolean> | null>(null);
-  const [status, setStatus] = useState<Status>('loading');
+  const [status, setStatus] = useState<Status>(() => (isPublicPath() ? 'anonymous' : 'loading'));
   const [user, setUser] = useState<SessionUser | null>(null);
   const [memberships, setMemberships] = useState<MembershipSummary[]>([]);
   const [membershipId, setMembershipId] = useState<string | null>(null);
@@ -101,9 +103,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       refresh,
       onSessionLost: clear,
     });
-    void refresh().then((ok) => {
-      if (!ok) setStatus('anonymous');
-    });
+    // Public pages (school websites, receipt checks) never need a session.
+    if (!isPublicPath()) {
+      void refresh().then((ok) => {
+        if (!ok) setStatus('anonymous');
+      });
+    }
     return () => setAuthBridge(null);
   }, [refresh, clear]);
 

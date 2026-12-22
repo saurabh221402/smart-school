@@ -27,3 +27,11 @@ export interface StudentFees {
 }
 export const isOpen = (i: InvoiceView) => i.status === 'due' || i.status === 'overdue' || i.status === 'partially_paid';
 export const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+
+/** Compact Indian format for tiles: ₹2.01 Cr, ₹66.8 L, ₹45,000 (full value in the title tooltip). */
+export function inrCompact(paise: number): string {
+  const rupees = paise / 100;
+  if (Math.abs(rupees) >= 1e7) return `₹${(rupees / 1e7).toFixed(2).replace(/\.?0+$/, '')} Cr`;
+  if (Math.abs(rupees) >= 1e5) return `₹${(rupees / 1e5).toFixed(1).replace(/\.0$/, '')} L`;
+  return inr(paise);
+}

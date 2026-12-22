@@ -62,7 +62,8 @@
     "audit": "ऑडिट लॉग",
     "imports": "Excel से आयात",
     "setup": "सेटअप विज़ार्ड",
-    "payFees": "फ़ीस भरें"
+    "payFees": "फ़ीस भरें",
+    "enquiries": "पूछताछ"
   },
   "roles": {
     "platform_admin": "प्लेटफ़ॉर्म एडमिन",
@@ -104,7 +105,9 @@
     "noPermissionBody": "ज़रूरत हो तो अपने स्कूल एडमिन से पूछें।",
     "offline": "आप ऑफ़लाइन हैं। दोबारा जुड़ने पर बदलाव सिंक हो जाएँगे।",
     "moduleLocked": "यह सुविधा आपके प्लान में नहीं है।",
-    "moduleDisabled": "आपके स्कूल के लिए यह मॉड्यूल बंद है।"
+    "moduleDisabled": "आपके स्कूल के लिए यह मॉड्यूल बंद है।",
+    "pickBranchTitle": "शाखा चुनें",
+    "pickBranchBody": "यह स्क्रीन एक समय में एक शाखा के लिए है। आगे बढ़ने के लिए शाखा चुनें।"
   },
   "dashboard": {
     "greeting": "शुभ {period}, {name}",
@@ -271,7 +274,8 @@
     "parent_welcome": "नमस्ते {name}, {school} अब smartSchool का उपयोग करता है। हाज़िरी, गृहकार्य और फ़ीस देखें और ऑनलाइन भुगतान करें। इसी मोबाइल नंबर से साइन इन करें: {link}",
     "low_credits": "{school}: मैसेजिंग क्रेडिट कम हैं ({balance} बचे)। अभिभावकों को सूचनाएँ जारी रखने के लिए रिचार्ज करें।",
     "payment_receipt": "{school} में {student} के लिए ₹{amount} प्राप्त हुए। रसीद {receipt}: {link}",
-    "fee_reminder": "{school}: {student} की ₹{amount} फ़ीस {due} को देय है। ऑनलाइन भुगतान करें: {link}"
+    "fee_reminder": "{school}: {student} की ₹{amount} फ़ीस {due} को देय है। ऑनलाइन भुगतान करें: {link}",
+    "enquiry_ack": "धन्यवाद {name}। {school} को {child} (कक्षा {cls}) के प्रवेश के लिए आपकी पूछताछ मिल गई है। हमारा कार्यालय जल्द आपसे संपर्क करेगा।"
   },
   "shell": {
     "allBranches": "सभी शाखाएँ"
@@ -283,7 +287,33 @@
       "academicYear": "वर्तमान शैक्षणिक वर्ष सेट करें",
       "holidays": "इस वर्ष की छुट्टियाँ जोड़ें",
       "rules": "स्कूल के नियम और रिमाइंडर देखें"
-    }
+    },
+    "payments": "{n} भुगतान",
+    "overdueAmount": "{amount} बकाया",
+    "sectionsMarked": "{total} में से {marked} सेक्शन की हाज़िरी लगी",
+    "branchesTapHelp": "विवरण देखने के लिए शाखा पर टैप करें।",
+    "alerts": {
+      "attendance_not_marked": "हाज़िरी बाकी",
+      "high_overdue": "बकाया फ़ीस अधिक",
+      "low_credits": "मैसेज क्रेडिट कम"
+    },
+    "enquiriesWeek": "इस सप्ताह की पूछताछ",
+    "missingIds": "APAAR/PEN नहीं है",
+    "notMarked": "{n} सेक्शन की हाज़िरी अभी बाकी",
+    "dueThisWeek": "इस सप्ताह देय",
+    "studentsN": "{n} छात्र",
+    "concessionsPending": "स्वीकृति हेतु रियायतें",
+    "chequesToDeposit": "जमा करने के चेक",
+    "markedSection": "{section} की हाज़िरी लगी",
+    "unreadNotices": "{n} अपठित सूचनाएँ",
+    "todayStatus": "आज: {status}",
+    "notMarkedYet": "आज की हाज़िरी अभी नहीं लगी",
+    "feeDue": "{amount} देय · {date}",
+    "nextExam": "{title} {date} से",
+    "collectionTrend": "फ़ीस वसूली",
+    "lastDays": "पिछले {n} दिन",
+    "upcoming": "आगामी",
+    "needsAction": "{n} काम आपकी प्रतीक्षा में"
   },
   "settingsPage": {
     "orgLevelHelp": "ये आपकी सभी शाखाओं के लिए डिफ़ॉल्ट हैं। कोई शाखा इन्हें बदल सकती है।",
@@ -1016,5 +1046,91 @@
     "percentValue": "प्रतिशत",
     "onHead": "किस पर",
     "allHeads": "सभी फ़ीस मद"
+  },
+  "quickActions": {
+    "markAttendance": "हाज़िरी लगाएँ",
+    "collectFee": "फ़ीस लें",
+    "admitStudent": "प्रवेश दें",
+    "sendNotice": "सूचना भेजें",
+    "payFees": "फ़ीस भरें",
+    "applyLeave": "छुट्टी का आवेदन",
+    "emergency": "आपातकालीन सूचना"
+  },
+  "push": {
+    "enable": "सूचनाएँ चालू करें",
+    "enabled": "इस डिवाइस पर सूचनाएँ चालू हैं",
+    "unavailable": "इस डिवाइस पर सूचनाएँ उपलब्ध नहीं हैं"
+  },
+  "website": {
+    "title": "स्कूल वेबसाइट",
+    "description": "आपके स्कूल के डेटा से बनी सार्वजनिक वेबसाइट। बदलाव एक मिनट में दिखते हैं।",
+    "live": "आपकी वेबसाइट लाइव है",
+    "draft": "आपकी वेबसाइट अभी प्रकाशित नहीं है",
+    "published": "प्रकाशित",
+    "notPublished": "अप्रकाशित",
+    "publish": "प्रकाशित करें",
+    "content": "सामग्री",
+    "contentHelp": "सादा पाठ। किसी भाग को छिपाने के लिए खाली छोड़ें।",
+    "address": "वेब पता",
+    "addressHint": "अक्षर, अंक और हाइफ़न।",
+    "color": "रंग",
+    "tagline": "टैगलाइन",
+    "about": "स्कूल के बारे में",
+    "principalMessage": "प्रधानाचार्य का संदेश",
+    "facilities": "सुविधाएँ",
+    "facilitiesHint": "हर पंक्ति में एक",
+    "admissionInfo": "प्रवेश",
+    "feeInfo": "फ़ीस",
+    "map": "Google Maps लिंक"
+  },
+  "enquiries": {
+    "title": "प्रवेश पूछताछ",
+    "description": "वेबसाइट, सीधे आने वालों और फ़ोन से। हर पूछने वाले को WhatsApp पर पावती भेजी गई।",
+    "empty": "अभी कोई पूछताछ नहीं",
+    "child": "बच्चा",
+    "visit": "स्कूल देखना चाहते हैं",
+    "source": "स्रोत",
+    "sources": {
+      "website": "वेबसाइट",
+      "walk_in": "सीधे आए",
+      "phone": "फ़ोन",
+      "google": "Google",
+      "facebook": "Facebook",
+      "referral": "रेफ़रल"
+    },
+    "stages": {
+      "enquiry": "नई",
+      "visit_scheduled": "विज़िट तय",
+      "application": "आवेदन किया",
+      "test": "टेस्ट/इंटरव्यू",
+      "offer": "प्रस्ताव दिया",
+      "admitted": "प्रवेश हुआ",
+      "lost": "नहीं आ रहे"
+    }
+  },
+  "site": {
+    "about": "परिचय",
+    "admissions": "प्रवेश",
+    "events": "आगामी",
+    "contact": "संपर्क",
+    "applyNow": "प्रवेश के लिए पूछताछ",
+    "principal": "प्रधानाचार्य का संदेश",
+    "facilities": "सुविधाएँ",
+    "fees": "फ़ीस",
+    "admissionsDefault": "प्रवेश खुले हैं। पूछताछ भेजें, हमारा कार्यालय आपसे संपर्क करेगा।",
+    "map": "Google Maps में खोलें",
+    "poweredBy": "smartSchool द्वारा वेबसाइट",
+    "form": {
+      "title": "प्रवेश पूछताछ",
+      "child": "बच्चे का नाम",
+      "cls": "कक्षा",
+      "guardian": "अभिभावक का नाम",
+      "mobile": "मोबाइल नंबर",
+      "message": "संदेश (वैकल्पिक)",
+      "visit": "मैं स्कूल देखना चाहूँगा/चाहूँगी",
+      "send": "पूछताछ भेजें",
+      "thanks": "धन्यवाद! हमने आपको WhatsApp संदेश भेजा है, हमारा कार्यालय जल्द संपर्क करेगा।",
+      "error": "भेजा नहीं जा सका। मोबाइल नंबर जाँचकर फिर कोशिश करें।"
+    }
   }
 }

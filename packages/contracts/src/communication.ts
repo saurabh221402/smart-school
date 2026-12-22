@@ -37,3 +37,30 @@ export const zCalendarEvent = z
   .refine((v) => v.startsOn <= v.endsOn, { message: 'endsOn before startsOn', path: ['endsOn'] });
 
 export const zCreditGrant = z.object({ branchId: zId, credits: z.number().int().min(-1_000_000).max(10_000_000), reason: z.enum(['allowance', 'purchase', 'adjustment']) });
+
+export const zEnquiry = z.object({
+  childName: z.string().trim().min(2).max(100),
+  classSought: z.string().trim().min(1).max(30),
+  guardianName: z.string().trim().min(2).max(100),
+  mobile: z.string().trim().min(10).max(16),
+  email: z.email().optional(),
+  message: z.string().trim().max(1000).optional(),
+  wantsVisit: z.boolean().default(false),
+  source: z.enum(['website', 'walk_in', 'phone', 'google', 'facebook', 'referral']).default('website'),
+  /** Honeypot: bots fill hidden fields; humans never see it. */
+  website: z.string().max(0).optional(),
+});
+
+export const zWebsiteUpdate = z.object({
+  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9](?:[a-z0-9-]{1,40}[a-z0-9])$/).optional(),
+  published: z.boolean().optional(),
+  brandColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  tagline: z.string().trim().max(160).optional(),
+  about: z.string().trim().max(5000).optional(),
+  principalMessage: z.string().trim().max(5000).optional(),
+  facilities: z.array(z.string().trim().min(1).max(80)).max(24).optional(),
+  admissionInfo: z.string().trim().max(5000).optional(),
+  feeInfo: z.string().trim().max(5000).optional(),
+  contactEmail: z.email().optional().or(z.literal('')),
+  mapUrl: z.url().optional().or(z.literal('')),
+});

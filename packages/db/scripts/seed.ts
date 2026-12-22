@@ -4,6 +4,7 @@ import type { Prisma } from '../generated/prisma/client';
 import { createPrismaClient } from '../src/client';
 import { seedReference } from '../src/seed/reference';
 import { uuidv7 } from '../src/uuid';
+import * as reports from '../src/reports';
 import { requireEnv } from './env';
 
 /**
@@ -336,7 +337,41 @@ async function addOns(prisma: ReturnType<typeof createPrismaClient>, orgId: stri
       console.log(`  ${b.code}: ${sessions.length} attendance sessions, ${marks.length} marks`);
     }
     await seedFees(prisma, orgId, b.id, b.code);
+    await seedSite(prisma, orgId, b.id, b.code, b.name);
+    // FR-RPT-03 read model for trends: 60 days of daily metrics.
+    if ((await prisma.dailyMetric.count({ where: { branchId: b.id } })) === 0) {
+      const today = new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()) + 'T00:00:00Z');
+      for (let i = 60; i >= 0; i--) await reports.computeDailyMetrics(prisma, orgId, b.id, new Date(today.getTime() - i * 864e5));
+      console.log(`  ${code(b.code)}: 61 days of metrics`);
+    }
   }
+}
+
+const code = (c: string) => c;
+
+/** FR-WEB-01 demo website (published) and a few enquiries for the admissions inbox. */
+async function seedSite(prisma: ReturnType<typeof createPrismaClient>, orgId: string, branchId: string, branchCode: string, branchName: string) {
+  if (await prisma.websiteSite.findUnique({ where: { branchId } })) return;
+  const city = branchCode === 'MAIN' ? 'Dwarka, New Delhi' : 'Noida';
+  await prisma.websiteSite.create({
+    data: {
+      organizationId: orgId, branchId, slug: `greenvalley-${branchCode.toLowerCase()}`, published: true, publishedAt: new Date(), brandColor: '#0f766e',
+      tagline: `CBSE school in ${city} · Nursery to Class 12`,
+      about: `${branchName} is a co-educational CBSE school founded in 1998 by the Green Valley Education Trust. We believe every child learns best when they feel safe, curious and known by name.\n\nSmall classes, caring teachers and a balance of academics, sports and the arts help our students grow into confident young people.`,
+      principalMessage: 'Dear parents, thank you for trusting us with your children. Our doors are always open: visit us, meet our teachers and see our classrooms in action.',
+      facilities: ['Smart classrooms', 'Science and computer labs', 'Library with 12,000 books', 'Sports ground and indoor games', 'Music and dance studio', 'GPS-enabled school buses', 'CCTV and trained security', 'Infirmary with a full-time nurse'],
+      admissionInfo: 'Admissions for 2027-28 are open for Nursery to Class 9 and Class 11.\nRegistration: April onwards. Interaction for Nursery to Class 2; entrance test for Class 3 and above.\nDocuments: birth certificate, previous report card, transfer certificate, APAAR ID (if available).',
+      feeInfo: 'Fees are paid quarterly (April, July, October, January). Pay online by UPI, card or net banking, or at the school counter. Sibling concession available.',
+      contactEmail: `office.${branchCode.toLowerCase()}@greenvalley.example`,
+    },
+  });
+  await prisma.enquiry.createMany({
+    data: [
+      { childName: 'Aditi', classSought: 'Nursery', guardianName: 'Rohit Malik', mobile: '+916000900001', source: 'website', wantsVisit: true },
+      { childName: 'Kabir', classSought: '6', guardianName: 'Shalini Rao', mobile: '+916000900002', source: 'google', stage: 'visit_scheduled' as const },
+      { childName: 'Ira', classSought: '1', guardianName: 'Deepak Jain', mobile: '+916000900003', source: 'walk_in', stage: 'application' as const },
+    ].map((e) => ({ ...e, organizationId: orgId, branchId })),
+  });
 }
 
 /**

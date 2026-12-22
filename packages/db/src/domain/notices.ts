@@ -90,7 +90,8 @@ export async function deliverNotice(tx: Tx, noticeId: string, audience: 'guardia
     });
   }
   const org = await tx.organization.findUniqueOrThrow({ where: { id: notice.organizationId }, select: { name: true } });
-  const external = notice.channels.filter((c) => c !== 'in_app');
+  // In-app is also queued so the worker can push it to installed apps (free, no credits).
+  const external = notice.channels;
   if (external.length) {
     await enqueueMessages(tx, {
       organizationId: notice.organizationId,

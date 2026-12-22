@@ -2,7 +2,7 @@
 
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, Spinner } from '@smartschool/ui';
 import { cn } from '@smartschool/ui';
-import { Check, ChevronsUpDown, LogOut, Monitor, Moon, MoreHorizontal, Repeat, Search, ShieldOff, Sun, UserCircle2 } from 'lucide-react';
+import { Bell, Check, ChevronsUpDown, LogOut, Monitor, Moon, MoreHorizontal, Repeat, Search, ShieldOff, Sun, UserCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -14,6 +14,9 @@ import { useSession } from '@/lib/session';
 import { useShellContext } from '@/lib/use-context';
 import { BrandMark } from './brand';
 import { CommandPalette } from './command-palette';
+import { QuickActions } from './quick-actions';
+import { enablePush, pushSupported, registerServiceWorker } from '@/lib/push';
+import { toast } from '@smartschool/ui';
 import { LanguageToggle } from './language-toggle';
 import { useTheme } from './theme';
 
@@ -28,6 +31,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const session = useSession();
   const ctx = useShellContext();
   const inboxCount = useScopedQuery<{ count: number }>(['inbox-count'], '/inbox/count', { refetchInterval: 60_000 }).data?.count ?? 0;
+
+  useEffect(() => {
+    if (session.status === 'authenticated') void registerServiceWorker();
+  }, [session.status]);
 
   useEffect(() => {
     if (session.status === 'anonymous') router.replace('/login');
@@ -110,6 +117,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         <CommandPalette />
+        <QuickActions />
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-5 sm:px-6 md:pb-10">
           {children}
         </main>
@@ -240,6 +248,12 @@ function UserMenu({ compact = false }: { compact?: boolean }) {
           </MenuItem>
         ))}
         <MenuSeparator />
+        {pushSupported() ? (
+          <MenuItem onSelect={() => void enablePush().then((ok) => (ok ? toast.success(t('push.enabled')) : toast.error(t('push.unavailable'))))}>
+            <Bell />
+            {t('push.enable')}
+          </MenuItem>
+        ) : null}
         {user.isPlatformAdmin ? (
           <MenuItem onSelect={() => router.push('/platform')}>
             <ShieldOff />

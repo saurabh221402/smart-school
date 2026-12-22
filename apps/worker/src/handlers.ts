@@ -3,6 +3,7 @@ import { deliverNotice, type PrismaClient } from '@smartschool/db';
 import type { PgBoss } from 'pg-boss';
 import { attendanceNotMarked } from './jobs/attendance-not-marked';
 import { applyFines, reconcileSettlements, sendFeeReminders } from './jobs/fees';
+import { computeMetrics } from './jobs/metrics';
 import { logger } from './logger';
 import { MessageDispatcher } from './messages';
 import type { OutboxDispatcher } from './outbox';
@@ -45,7 +46,10 @@ export async function registerHandlers({ dispatcher, boss, prisma }: WorkerDeps)
   const messages = new MessageDispatcher(prisma, providers, logger);
 
   // FR-ATT-07 every 5 minutes; SMS fallback every minute.
-  for (const q of ['attendance-not-marked', 'messages-fallback', 'fees-fines', 'fees-reminders', 'fees-reconcile']) await boss.createQueue(q);
+  for (const q of ['attendance-not-marked', 'messages-fallback', 'fees-fines', 'fees-reminders', 'fees-reconcile', 'metrics']) await boss.createQueue(q);
+  // FR-RPT-03 read model: nightly at 00:45 IST plus hourly refresh of today's numbers.
+  await boss.schedule('metrics', '45 * * * *', null, { tz: 'Asia/Kolkata' });
+  await boss.work('metrics', async () => logger.info({ written: await computeMetrics(prisma) }, 'metrics computed'));
   // FR-FEE-05 fines at 00:30, FR-FEE-09 reminders at 09:30, FR-FEE-07 reconciliation at 06:00 (IST).
   await boss.schedule('fees-fines', '30 0 * * *', null, { tz: 'Asia/Kolkata' });
   await boss.schedule('fees-reminders', '30 9 * * *', null, { tz: 'Asia/Kolkata' });

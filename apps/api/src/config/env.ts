@@ -22,6 +22,9 @@ const zEnv = z.object({
   ANALYTICS_PROVIDER: z.string().default('noop'),
   PAYMENT_WEBHOOK_SECRET: z.string().default('mock-webhook-secret'),
   FILE_URL_SECRET: z.string().default('dev-file-secret'),
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().optional(),
 });
 
 export type Env = z.infer<typeof zEnv>;

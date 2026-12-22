@@ -62,7 +62,8 @@
     "audit": "Audit log",
     "imports": "Import from Excel",
     "setup": "Setup wizard",
-    "payFees": "Pay fees"
+    "payFees": "Pay fees",
+    "enquiries": "Enquiries"
   },
   "roles": {
     "platform_admin": "Platform admin",
@@ -104,7 +105,9 @@
     "noPermissionBody": "Ask your school administrator if you need this.",
     "offline": "You are offline. Changes will sync when you reconnect.",
     "moduleLocked": "This feature is not in your plan.",
-    "moduleDisabled": "This module is switched off for your school."
+    "moduleDisabled": "This module is switched off for your school.",
+    "pickBranchTitle": "Choose a branch",
+    "pickBranchBody": "This screen works on one branch at a time. Pick the branch to continue."
   },
   "dashboard": {
     "greeting": "Good {period}, {name}",
@@ -271,7 +274,8 @@
     "parent_welcome": "Hello {name}, {school} now uses smartSchool. See attendance, homework and fees, and pay online. Sign in with this mobile number: {link}",
     "low_credits": "{school}: messaging credits are running low ({balance} left). Top up to keep parent alerts going.",
     "payment_receipt": "Received ₹{amount} for {student} at {school}. Receipt {receipt}: {link}",
-    "fee_reminder": "{school}: ₹{amount} fee for {student} is due on {due}. Pay online: {link}"
+    "fee_reminder": "{school}: ₹{amount} fee for {student} is due on {due}. Pay online: {link}",
+    "enquiry_ack": "Thank you {name}. {school} has received your admission enquiry for {child} (class {cls}). Our office will call you soon."
   },
   "shell": {
     "allBranches": "All branches"
@@ -283,7 +287,33 @@
       "academicYear": "Set the current academic year",
       "holidays": "Add this year's holidays",
       "rules": "Review school rules and reminders"
-    }
+    },
+    "payments": "{n} payments",
+    "overdueAmount": "{amount} overdue",
+    "sectionsMarked": "{marked} of {total} sections marked",
+    "branchesTapHelp": "Tap a branch to see it in detail.",
+    "alerts": {
+      "attendance_not_marked": "Attendance pending",
+      "high_overdue": "High overdue fees",
+      "low_credits": "Low message credits"
+    },
+    "enquiriesWeek": "Enquiries this week",
+    "missingIds": "Missing APAAR/PEN",
+    "notMarked": "{n} sections not marked yet",
+    "dueThisWeek": "Due this week",
+    "studentsN": "{n} students",
+    "concessionsPending": "Concessions to approve",
+    "chequesToDeposit": "Cheques to deposit",
+    "markedSection": "{section} marked",
+    "unreadNotices": "{n} unread notices",
+    "todayStatus": "Today: {status}",
+    "notMarkedYet": "Attendance not marked yet today",
+    "feeDue": "{amount} due · {date}",
+    "nextExam": "{title} from {date}",
+    "collectionTrend": "Fee collection",
+    "lastDays": "Last {n} days",
+    "upcoming": "Coming up",
+    "needsAction": "{n} things need your action"
   },
   "settingsPage": {
     "orgLevelHelp": "These are defaults for all your branches. A branch can override them.",
@@ -1016,5 +1046,91 @@
     "percentValue": "Percent",
     "onHead": "On",
     "allHeads": "All fee heads"
+  },
+  "quickActions": {
+    "markAttendance": "Mark attendance",
+    "collectFee": "Collect fee",
+    "admitStudent": "Admit student",
+    "sendNotice": "Send notice",
+    "payFees": "Pay fees",
+    "applyLeave": "Apply for leave",
+    "emergency": "Emergency alert"
+  },
+  "push": {
+    "enable": "Turn on notifications",
+    "enabled": "Notifications are on for this device",
+    "unavailable": "Notifications are not available on this device"
+  },
+  "website": {
+    "title": "School website",
+    "description": "Your public website, built from your school data. Changes go live within a minute.",
+    "live": "Your website is live",
+    "draft": "Your website is not published yet",
+    "published": "Published",
+    "notPublished": "Not published",
+    "publish": "Publish",
+    "content": "Content",
+    "contentHelp": "Plain text. Leave a section empty to hide it.",
+    "address": "Web address",
+    "addressHint": "Letters, numbers and hyphens.",
+    "color": "Colour",
+    "tagline": "Tagline",
+    "about": "About the school",
+    "principalMessage": "Principal's message",
+    "facilities": "Facilities",
+    "facilitiesHint": "One per line",
+    "admissionInfo": "Admissions",
+    "feeInfo": "Fees",
+    "map": "Google Maps link"
+  },
+  "enquiries": {
+    "title": "Admission enquiries",
+    "description": "From your website, walk-ins and phone calls. Each enquirer got a WhatsApp acknowledgement.",
+    "empty": "No enquiries yet",
+    "child": "Child",
+    "visit": "Wants a visit",
+    "source": "Source",
+    "sources": {
+      "website": "Website",
+      "walk_in": "Walk-in",
+      "phone": "Phone",
+      "google": "Google",
+      "facebook": "Facebook",
+      "referral": "Referral"
+    },
+    "stages": {
+      "enquiry": "New",
+      "visit_scheduled": "Visit scheduled",
+      "application": "Applied",
+      "test": "Test/interview",
+      "offer": "Offer made",
+      "admitted": "Admitted",
+      "lost": "Not joining"
+    }
+  },
+  "site": {
+    "about": "About",
+    "admissions": "Admissions",
+    "events": "Upcoming",
+    "contact": "Contact",
+    "applyNow": "Enquire for admission",
+    "principal": "Principal's message",
+    "facilities": "Facilities",
+    "fees": "Fees",
+    "admissionsDefault": "Admissions are open. Send us an enquiry and our office will call you.",
+    "map": "Open in Google Maps",
+    "poweredBy": "Website by smartSchool",
+    "form": {
+      "title": "Admission enquiry",
+      "child": "Child's name",
+      "cls": "Class",
+      "guardian": "Parent name",
+      "mobile": "Mobile number",
+      "message": "Message (optional)",
+      "visit": "I would like to visit the school",
+      "send": "Send enquiry",
+      "thanks": "Thank you! We have sent you a WhatsApp message and our office will call you soon.",
+      "error": "Could not send. Check the mobile number and try again."
+    }
   }
 }
