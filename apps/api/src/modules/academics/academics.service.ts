@@ -36,6 +36,12 @@ export class AcademicsService {
         subjects: { include: { subject: true } },
       },
     });
+    // Teachers (scope A) see only the sections they are assigned to.
+    if (!p.permissions.has('academics.manage') && p.permissions.get('students.view') === 'A') {
+      const mine = new Set((await tx.teacherAssignment.findMany({ where: { membershipId: p.membershipId }, select: { sectionId: true } })).map((a) => a.sectionId));
+      for (const c of classes) c.sections = c.sections.filter((s) => mine.has(s.id));
+      classes.splice(0, classes.length, ...classes.filter((c) => c.sections.length > 0));
+    }
     const sectionIds = classes.flatMap((c) => c.sections.map((s) => s.id));
     const counts = await tx.enrolment.groupBy({ by: ['sectionId'], where: { sectionId: { in: sectionIds }, status: 'active' }, _count: true });
     const countBy = new Map(counts.map((c) => [c.sectionId, c._count]));

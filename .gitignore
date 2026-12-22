@@ -17,3 +17,4 @@ test-results/
 /smartSchool-PRD.md
 .data/
 .playwright-mcp/
+.next-build/

@@ -6,7 +6,7 @@ import nextTs from 'eslint-config-next/typescript';
  * words must come from translation files.
  */
 const noLiterals = {
-  'react/jsx-no-literals': ['error', { noStrings: false, ignoreProps: true, allowedStrings: ['–', '·', '→', '/', '₹', '%', ':', '(', ')', '404'] }],
+  'react/jsx-no-literals': ['error', { noStrings: false, ignoreProps: true, allowedStrings: ['–', '·', '→', '/', '₹', '%', ':', '(', ')', '404', '⌘K', '#', '-'] }],
 };
 
 export default [

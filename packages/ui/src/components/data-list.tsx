@@ -11,7 +11,7 @@ export interface Column<T> {
 }
 
 /** Table on tablet/desktop, stacked cards on phones (PRD 14: tables collapse to cards). */
-export function DataList<T>({ rows, columns, rowKey, onRowClick, empty }: { rows: T[]; columns: Column<T>[]; rowKey: (r: T) => string; onRowClick?: (r: T) => void; empty?: ReactNode }) {
+export function DataList<T>({ rows, columns, rowKey, onRowClick, empty, card }: { rows: T[]; columns: Column<T>[]; rowKey: (r: T) => string; onRowClick?: (r: T) => void; empty?: ReactNode; /** Custom compact card for phones. */ card?: (r: T) => ReactNode }) {
   if (rows.length === 0 && empty) return <>{empty}</>;
   return (
     <>
@@ -45,12 +45,14 @@ export function DataList<T>({ rows, columns, rowKey, onRowClick, empty }: { rows
               onKeyDown={onRowClick ? (e) => (e.key === 'Enter' ? onRowClick(r) : undefined) : undefined}
               className="grid gap-1.5 rounded-lg border border-border bg-surface p-3 text-sm"
             >
-              {columns.map((c) => (
-                <div key={c.key} className="flex items-baseline justify-between gap-3">
-                  <span className="text-xs text-muted">{c.header}</span>
-                  <span className="text-right font-medium">{c.cell(r)}</span>
-                </div>
-              ))}
+              {card
+                ? card(r)
+                : columns.map((c) => (
+                    <div key={c.key} className="flex items-baseline justify-between gap-3">
+                      <span className="text-xs text-muted">{c.header}</span>
+                      <span className="text-right font-medium">{c.cell(r)}</span>
+                    </div>
+                  ))}
             </div>
           </li>
         ))}

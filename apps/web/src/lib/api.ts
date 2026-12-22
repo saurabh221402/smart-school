@@ -34,7 +34,7 @@ export interface RequestOptions {
   signal?: AbortSignal;
 }
 
-async function raw(path: string, opts: RequestOptions): Promise<Response> {
+async function raw(path: string, opts: RequestOptions & { form?: FormData }): Promise<Response> {
   const headers: Record<string, string> = { accept: 'application/json' };
   if (opts.body !== undefined) headers['content-type'] = 'application/json';
   const token = bridge?.token();
@@ -48,7 +48,7 @@ async function raw(path: string, opts: RequestOptions): Promise<Response> {
     return await fetch(`/api/v1${path}`, {
       method: opts.method ?? 'GET',
       headers,
-      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+      body: opts.form ?? (opts.body === undefined ? undefined : JSON.stringify(opts.body)),
       credentials: 'same-origin',
       signal: opts.signal,
     });
@@ -58,7 +58,23 @@ async function raw(path: string, opts: RequestOptions): Promise<Response> {
   }
 }
 
-export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T> {
+/** Multipart upload (documents, imports) through the same auth and refresh handling. */
+export function apiUpload<T>(path: string, form: FormData): Promise<T> {
+  return api<T>(path, { method: 'POST', form });
+}
+
+/** Authenticated file download (templates, exports). */
+export async function apiDownload(path: string, fileName: string): Promise<void> {
+  let res = await raw(path, {});
+  if (res.status === 401 && bridge && (await bridge.refresh())) res = await raw(path, {});
+  if (!res.ok) throw new ApiError(res.status, 'INTERNAL_ERROR');
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement('a'), { href: url, download: fileName });
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export async function api<T>(path: string, opts: RequestOptions & { form?: FormData } = {}): Promise<T> {
   let res = await raw(path, opts);
   if (res.status === 401 && bridge) {
     const body = (await res.clone().json().catch(() => null)) as ApiErrorBody | null;

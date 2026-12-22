@@ -48,6 +48,11 @@ export class SettingsService {
     return layers;
   }
 
+  /** Internal settings (e.g. onboarding progress) that the settings screen does not list. */
+  async getInternal(p: Principal, key: SettingKey) {
+    return resolveSetting(key, await this.layers(this.db.tx, p.organizationId, p.branchId));
+  }
+
   async get<K extends SettingKey>(key: K, p: Pick<Principal, 'organizationId' | 'branchId'>, tx: Tx = this.db.tx) {
     return resolveSetting(key, await this.layers(tx, p.organizationId, p.branchId));
   }
@@ -55,7 +60,7 @@ export class SettingsService {
   /** All settings with effective value and where it came from, for the settings screen. */
   async list(p: Principal) {
     const layers = await this.layers(this.db.tx, p.organizationId, p.branchId);
-    return SETTING_KEYS.map((key) => {
+    return SETTING_KEYS.filter((key) => !(SETTINGS[key] as { internal?: boolean }).internal).map((key) => {
       const d = SETTINGS[key];
       const source = (['branch', 'organization', 'platform'] as const).find(
         (l) => (d.scopes as readonly string[]).includes(l) && layers[l]?.[key] !== undefined,

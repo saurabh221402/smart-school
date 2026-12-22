@@ -19,6 +19,8 @@ export interface SettingDefinition<S extends z.ZodType = z.ZodType> {
   options?: readonly string[];
   /** i18n key prefix: `settings.<key>.label` and `settings.<key>.help` */
   i18nKey: string;
+  /** Internal state stored through the framework but not shown on the settings screen. */
+  internal?: boolean;
 }
 
 const def = <S extends z.ZodType>(d: SettingDefinition<S>): SettingDefinition<S> => d;
@@ -171,6 +173,16 @@ export const SETTINGS = {
     scopes: ['organization', 'branch'],
     control: 'number',
     i18nKey: 'settings.securityStaffGeofence',
+  }),
+  'onboarding.skippedSteps': def({
+    key: 'onboarding.skippedSteps',
+    group: 'general',
+    schema: z.array(z.string().max(40)).max(20),
+    default: [],
+    scopes: ['branch'],
+    control: 'json',
+    i18nKey: 'settings.onboardingSkipped',
+    internal: true,
   }),
 } as const;
 

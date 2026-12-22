@@ -9,6 +9,7 @@ import type { Principal } from '../../common/context/request-context';
 import { FieldCrypto } from '../../common/crypto/field-crypto';
 import { Db } from '../../common/db/db.service';
 import { AppError, notFound } from '../../common/errors/app-error';
+import { todayIn } from '../../common/time';
 import { SettingsService } from '../settings/settings.service';
 import { IdentityService } from './identity.service';
 import { applyFieldModes, completeness, fieldModes, searchText } from './student-fields';
@@ -61,7 +62,7 @@ export class StudentsService {
         previousSchool: input.previousSchool ?? null,
         address: input.address as Prisma.InputJsonValue,
         medicalNotesEnc: input.medicalNotes ? this.crypto.encrypt(input.medicalNotes) : null,
-        admittedOn: asDate(input.admittedOn) ?? new Date(),
+        admittedOn: asDate(input.admittedOn) ?? todayIn(branch.timezone),
         importId: opts.importId ?? null,
       },
     });
@@ -157,6 +158,7 @@ export class StudentsService {
         previousSchool: r.previousSchool ?? null,
         address: r.address as Prisma.InputJsonValue,
         medicalNotesEnc: r.medicalNotes ? this.crypto.encrypt(r.medicalNotes) : null,
+        admittedOn: asDate(r.admittedOn) ?? todayIn(branch.timezone),
         importId,
         searchText: searchText({ ...r, admissionNo: r.admissionNo! }, guardians.map((g) => g.mobile)),
       });
@@ -310,6 +312,8 @@ export class StudentsService {
     const yearName = new Map(years.map((y) => [y.id, { name: y.name, isCurrent: y.isCurrent }]));
     const scope = p.permissions.get('students.view');
     const maskPhones = scope === 'A';
+    const guardianUserIds = s.guardians.map((g) => g.guardian.userId).filter((x): x is string => !!x);
+    const activeUsers = new Set((await tx.user.findMany({ where: { id: { in: guardianUserIds }, status: 'active' }, select: { id: true } })).map((u) => u.id));
     const { medicalNotesEnc, searchText: _s, ...rest } = s;
     return {
       ...rest,
@@ -327,7 +331,7 @@ export class StudentsService {
         isPrimary: link.isPrimary,
         canPickup: link.canPickup,
         receivesMessages: link.receivesMessages,
-        activated: !!link.guardian.userId,
+        activated: !!link.guardian.userId && activeUsers.has(link.guardian.userId),
       })),
       enrolments: s.enrolments.map((e) => ({
         id: e.id,
@@ -419,6 +423,30 @@ export class StudentsService {
   private async refreshSearch(tx: Tx, studentId: string) {
     const s = await tx.student.findUniqueOrThrow({ where: { id: studentId }, include: { guardians: { include: { guardian: true } } } });
     await tx.student.update({ where: { id: studentId }, data: { searchText: searchText(s, s.guardians.map((g) => g.guardian.mobile ?? '')) } });
+  }
+
+  /**
+   * Wizard step "invite parents" (FR-ONB-02, FR-AUTH-07): one WhatsApp message to every guardian
+   * of an active student in the branch who has not signed in yet. Idempotent per day.
+   */
+  async inviteParents(p: Principal) {
+    const tx = this.db.tx;
+    const branchId = requireBranch(p);
+    const org = await tx.organization.findUniqueOrThrow({ where: { id: p.organizationId }, select: { name: true } });
+    const guardians = await tx.guardian.findMany({
+      where: { students: { some: { receivesMessages: true, student: { branchId, status: 'active' } } } },
+      select: { id: true, userId: true, mobile: true, name: true, preferredLanguage: true },
+    });
+    const users = await tx.user.findMany({ where: { id: { in: guardians.map((g) => g.userId).filter((x): x is string => !!x) } }, select: { id: true, status: true } });
+    const active = new Set(users.filter((u) => u.status === 'active').map((u) => u.id));
+    const pending = guardians.filter((g) => g.mobile && !(g.userId && active.has(g.userId)));
+    for (const g of pending) {
+      await tx.outbox.create({
+        data: { organizationId: p.organizationId, branchId, eventType: 'parent.invite', payload: { guardianId: g.id, mobile: g.mobile, name: g.name, language: g.preferredLanguage, school: org.name } },
+      });
+    }
+    await this.audit.record({ action: 'parents.invite', entityType: 'branch', entityId: branchId, after: { count: pending.length } });
+    return { queued: pending.length, alreadyActive: guardians.length - pending.length };
   }
 
   /** FR-STU-07 preview data (full report in R2): students missing key identifiers. */

@@ -1,14 +1,13 @@
 'use client';
 
 import { Badge, Card, CardBody, CardHeader, EmptyState, Skeleton } from '@smartschool/ui';
-import { CalendarDays, CheckCircle2, ChevronRight, Circle, Inbox, School } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
+import { CheckCircle2, ChevronRight, Circle, Inbox, School } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { QueryState } from '@/components/query-state';
-import { api } from '@/lib/api';
 import { can } from '@/lib/nav';
 import { useSession } from '@/lib/session';
+import { useSetupSteps } from '@/lib/setup';
 import { useShellContext } from '@/lib/use-context';
 
 function period(h: number): 'morning' | 'afternoon' | 'evening' {
@@ -71,34 +70,22 @@ export default function HomePage() {
 /** FR-ONB-02 checklist widget: remaining setup steps, from real data. */
 function SetupChecklist() {
   const t = useTranslations();
-  const ctx = useShellContext();
-  const { membershipId, branchId } = useSession();
-  const year = new Date().getFullYear();
-  const holidays = useQuery({
-    queryKey: ['holidays', membershipId, branchId, 'checklist'],
-    queryFn: () => api<unknown[]>(`/holidays?from=${year - 1}-04-01&to=${year + 1}-03-31`),
-  });
-  const settings = useQuery({
-    queryKey: ['settings', membershipId, branchId],
-    queryFn: () => api<Array<{ source: string }>>('/settings'),
-  });
-  const steps = [
-    { key: 'academicYear', done: !!ctx.data?.currentAcademicYear, href: '/settings/school#years' },
-    { key: 'holidays', done: (holidays.data?.length ?? 0) > 0, href: '/settings/school#holidays' },
-    { key: 'rules', done: (settings.data ?? []).some((s) => s.source === 'branch' || s.source === 'organization'), href: '/settings' },
-  ] as const;
-  const done = steps.filter((s) => s.done).length;
+  const setup = useSetupSteps();
+  if (setup.loading || !setup.current) return null;
   return (
     <Card>
-      <CardHeader title={t('dashboard.setupChecklist')} action={<Badge tone="brand">{t('home.stepsDone', { done, total: steps.length })}</Badge>} />
+      <CardHeader
+        title={t('dashboard.setupChecklist')}
+        action={<Badge tone="brand">{t('home.stepsDone', { done: setup.completed, total: setup.steps.length })}</Badge>}
+      />
       <CardBody>
         <ol className="grid gap-1">
-          {steps.map((s) => (
+          {setup.steps.map((s) => (
             <li key={s.key}>
-              <Link href={s.href} className="flex items-center gap-3 rounded-md px-2 py-2.5 hover:bg-surface-2">
+              <Link href="/setup" className="flex items-center gap-3 rounded-md px-2 py-2.5 hover:bg-surface-2">
                 {s.done ? <CheckCircle2 className="size-5 text-success" /> : <Circle className="size-5 text-muted" />}
-                <span className={s.done ? 'flex-1 text-muted line-through' : 'flex-1 font-medium'}>{t(`home.setup.${s.key}`)}</span>
-                <CalendarDays className="hidden size-4 text-muted sm:block" />
+                <span className={s.done ? 'flex-1 text-muted line-through' : 'flex-1 font-medium'}>{t(`setup.steps.${s.key}.title`)}</span>
+                {s.key === setup.current ? <ChevronRight className="size-4 text-brand" /> : null}
               </Link>
             </li>
           ))}

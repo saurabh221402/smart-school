@@ -26,4 +26,6 @@ Sign in as `owner.org@demo.smartschool.in` / `Demo@School2026` (other roles: see
 | packages/ui | Design system |
 
 ## Status
-M0 (foundation) and M1 (tenancy, identity, access) are complete. See docs/decisions for choices made.
+M0 (foundation), M1 (tenancy, identity, access) and M2 (setup and people) are complete. Specs in docs/specs, decisions in docs/decisions.
+
+The demo seed creates 2 branches, Nursery to 12 in two sections, 30 staff and 1,200 students with parents.

@@ -12,6 +12,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Lets a production build run next to a dev server (CI and local verification).
+  distDir: process.env.NEXT_DIST_DIR ?? '.next',
   poweredByHeader: false,
   transpilePackages: ['@smartschool/ui'],
   // Same-origin API: the refresh cookie stays first-party and no CORS is needed (ADR 0004).

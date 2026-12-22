@@ -31,6 +31,13 @@ export class StudentsController {
     return this.svc.admit(p, body);
   }
 
+  @Post('invite-parents')
+  @RequirePermission('students.manage')
+  @HttpCode(200)
+  inviteParents(@CurrentPrincipal() p: Principal) {
+    return this.svc.inviteParents(p);
+  }
+
   @Get('missing-data')
   @RequirePermission('students.manage')
   missing(@CurrentPrincipal() p: Principal) {

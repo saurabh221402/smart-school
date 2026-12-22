@@ -1,15 +1,39 @@
 import { hash } from '@node-rs/argon2';
+import { DEFAULT_SUBJECTS, STANDARD_CLASSES } from '@smartschool/contracts';
+import type { Prisma } from '../generated/prisma/client';
 import { createPrismaClient } from '../src/client';
 import { seedReference } from '../src/seed/reference';
+import { uuidv7 } from '../src/uuid';
 import { requireEnv } from './env';
 
 /**
- * Development seed (PRD 17.6, FR-ONB-04). Reference data + a demo organization flagged
- * `is_demo` (excluded from business metrics). Phones use the reserved fake range +91 60000xxxxx.
- * Idempotent: re-running leaves an existing demo school untouched.
+ * Development and demo seed (PRD 17.6, FR-ONB-04). Creates reference data plus one demo
+ * organization flagged `is_demo` (excluded from business metrics) with two CBSE branches,
+ * Nursery–12 in two sections each, 30 staff and 1,200 students with parents, including
+ * siblings across branches. Phones use the reserved fake range +91 6000xxxxxx.
+ * Deterministic (seeded random) and idempotent: an existing demo school is left as is.
+ * Attendance, fees and exams are added by their milestones.
  */
 export const DEMO_PASSWORD = 'Demo@School2026';
 const DEMO_ORG = 'Green Valley Public School (Demo)';
+
+let state = 20261223;
+const rand = () => ((state = (state * 1103515245 + 12345) % 2147483648) / 2147483648);
+const pick = <T,>(arr: readonly T[]) => arr[Math.floor(rand() * arr.length)]!;
+
+const BOYS = ['Aarav', 'Vivaan', 'Aditya', 'Vihaan', 'Arjun', 'Sai', 'Reyansh', 'Ayaan', 'Krishna', 'Ishaan', 'Shaurya', 'Atharv', 'Kabir', 'Rudra', 'Arnav', 'Dhruv', 'Ansh', 'Kiaan', 'Yash', 'Pranav', 'Aryan', 'Rohan', 'Kartik', 'Dev'];
+const GIRLS = ['Saanvi', 'Ananya', 'Diya', 'Aadhya', 'Pari', 'Myra', 'Anika', 'Navya', 'Kavya', 'Riya', 'Ira', 'Prisha', 'Siya', 'Avni', 'Meera', 'Tara', 'Kiara', 'Ishita', 'Aarohi', 'Nandini', 'Sneha', 'Pooja', 'Tanvi', 'Khushi'];
+const SURNAMES = ['Sharma', 'Verma', 'Gupta', 'Singh', 'Kumar', 'Agarwal', 'Jain', 'Mehta', 'Chopra', 'Malhotra', 'Bansal', 'Saxena', 'Mishra', 'Pandey', 'Yadav', 'Chauhan', 'Rawat', 'Bhatia', 'Kapoor', 'Arora', 'Sethi', 'Goel', 'Tiwari', 'Srivastava'];
+const MEN = ['Rajesh', 'Sunil', 'Amit', 'Vikas', 'Manoj', 'Sanjay', 'Deepak', 'Rakesh', 'Ashok', 'Vinod', 'Pankaj', 'Rahul', 'Naveen', 'Ajay', 'Sandeep'];
+const WOMEN = ['Sunita', 'Pooja', 'Neha', 'Anjali', 'Priya', 'Kavita', 'Rekha', 'Meena', 'Seema', 'Nisha', 'Ritu', 'Shalini', 'Geeta', 'Swati', 'Payal'];
+
+const SUBJECTS_BY_BAND: Record<string, string[]> = {
+  pre: ['ENG', 'HIN', 'MATH', 'EVS', 'ART'],
+  primary: ['ENG', 'HIN', 'MATH', 'EVS', 'COMP', 'ART', 'PE'],
+  middle: ['ENG', 'HIN', 'MATH', 'SCI', 'SST', 'SKT', 'COMP', 'ART', 'PE'],
+  senior: ['ENG', 'PHY', 'CHEM', 'MATH', 'BIO', 'COMP', 'PE'],
+};
+const band = (order: number) => (order <= 2 ? 'pre' : order <= 7 ? 'primary' : order <= 12 ? 'middle' : 'senior');
 
 const PEOPLE = [
   { key: 'owner', name: 'Rajesh Malhotra', branch: null, mobile: '+916000000001' },
@@ -22,61 +46,224 @@ const PEOPLE = [
   { key: 'principal', name: 'Anil Kapoor', branch: 'EAST', mobile: '+916000000008' },
 ] as const;
 
-const HOLIDAYS_2026 = [
+const HOLIDAYS = [
   ['2026-08-15', 'Independence Day'], ['2026-08-28', 'Raksha Bandhan'], ['2026-09-04', 'Janmashtami'],
   ['2026-10-02', 'Gandhi Jayanti'], ['2026-10-20', 'Dussehra'], ['2026-11-08', 'Diwali'], ['2026-11-09', 'Govardhan Puja'],
   ['2026-11-24', 'Guru Nanak Jayanti'], ['2026-12-25', 'Christmas'], ['2027-01-26', 'Republic Day'], ['2027-03-04', 'Holi'],
 ] as const;
 
+const chunk = <T,>(arr: T[], n = 1000) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
+
 async function main() {
   const prisma = createPrismaClient(requireEnv('DATABASE_URL'));
   await seedReference(prisma);
-
   const passwordHash = await hash(DEMO_PASSWORD, { memoryCost: 19_456, timeCost: 2, parallelism: 1 });
+
   const admin = await prisma.user.upsert({
     where: { email: 'platform@smartschool.in' },
     create: { name: 'smartSchool Support', email: 'platform@smartschool.in', mobile: '+916000000099', passwordHash, isPlatformAdmin: true },
     update: {},
   });
 
-  let org = await prisma.organization.findFirst({ where: { name: DEMO_ORG, isDemo: true } });
-  if (!org) {
-    org = await prisma.organization.create({
-      data: { name: DEMO_ORG, legalName: 'Green Valley Education Trust', state: 'Delhi', planKey: 'premium', planStatus: 'active', isDemo: true },
+  const existing = await prisma.organization.findFirst({ where: { name: DEMO_ORG, isDemo: true, archivedAt: null }, include: { _count: { select: { branches: true } } } });
+  if (existing) {
+    const students = await prisma.student.count({ where: { organizationId: existing.id } });
+    if (students > 0) {
+      console.log('Demo school already exists; nothing to do.');
+      await prisma.$disconnect();
+      return;
+    }
+    // Older demo without people data: archive it (nothing deleted; archived schools are hidden at sign-in).
+    await prisma.organization.update({ where: { id: existing.id }, data: { archivedAt: new Date(), name: `${DEMO_ORG} – archived ${new Date().toISOString().slice(0, 10)}` } });
+    console.log('Archived the previous demo school and created a fresh one.');
+  }
+
+  const started = Date.now();
+  const orgId = uuidv7();
+  await prisma.organization.create({
+    data: { id: orgId, name: DEMO_ORG, legalName: 'Green Valley Education Trust', state: 'Delhi', planKey: 'premium', planStatus: 'active', isDemo: true },
+  });
+  const branches = [
+    { id: uuidv7(), code: 'MAIN', name: 'Green Valley – Dwarka', city: 'New Delhi', state: 'Delhi', pincode: '110075', phone: '+911140000000' },
+    { id: uuidv7(), code: 'EAST', name: 'Green Valley – Noida', city: 'Noida', state: 'Uttar Pradesh', pincode: '201309', phone: '+911204000000' },
+  ];
+  const roles = await prisma.role.findMany({ where: { organizationId: null } });
+  const roleId = (k: string) => roles.find((r) => r.key === k)!.id;
+
+  // Branch structure: year, holidays, subjects, classes and sections.
+  const sectionsByBranch = new Map<string, Array<{ id: string; classOrder: number; label: string }>>();
+  const yearByBranch = new Map<string, string>();
+  for (const b of branches) {
+    await prisma.branch.create({
+      data: { id: b.id, organizationId: orgId, code: b.code, name: b.name, board: 'CBSE', phone: b.phone, address: { line1: b.code === 'MAIN' ? 'Sector 12' : 'Sector 62', city: b.city, state: b.state, pincode: b.pincode } },
     });
-    const main = await prisma.branch.create({
-      data: { organizationId: org.id, code: 'MAIN', name: 'Green Valley – Dwarka', board: 'CBSE', address: { line1: 'Sector 12', city: 'New Delhi', state: 'Delhi', pincode: '110075' }, phone: '+911140000000' },
-    });
-    const east = await prisma.branch.create({
-      data: { organizationId: org.id, code: 'EAST', name: 'Green Valley – Noida', board: 'CBSE', address: { line1: 'Sector 62', city: 'Noida', state: 'Uttar Pradesh', pincode: '201309' } },
-    });
-    const branchByCode = { MAIN: main.id, EAST: east.id } as const;
-    for (const b of [main, east]) {
-      await prisma.academicYear.create({
-        data: { organizationId: org.id, branchId: b.id, name: '2026-27', startsOn: new Date('2026-04-01'), endsOn: new Date('2027-03-31'), isCurrent: true },
+    const yearId = uuidv7();
+    yearByBranch.set(b.id, yearId);
+    await prisma.academicYear.create({ data: { id: yearId, organizationId: orgId, branchId: b.id, name: '2026-27', startsOn: new Date('2026-04-01'), endsOn: new Date('2027-03-31'), isCurrent: true } });
+    await prisma.holiday.createMany({ data: HOLIDAYS.map(([d, name]) => ({ organizationId: orgId, branchId: b.id, date: new Date(d), name })) });
+    const subjects = DEFAULT_SUBJECTS.map((s) => ({ id: uuidv7(), organizationId: orgId, branchId: b.id, code: s.code, name: s.name, nameHi: s.nameHi, type: s.type }));
+    await prisma.subject.createMany({ data: subjects });
+    const subjectId = new Map<string, string>(subjects.map((s) => [s.code, s.id]));
+    const sections: Array<{ id: string; classOrder: number; label: string }> = [];
+    for (const c of STANDARD_CLASSES) {
+      const classId = uuidv7();
+      await prisma.class.create({ data: { id: classId, organizationId: orgId, branchId: b.id, academicYearId: yearId, name: c.name, nameHi: c.nameHi, order: c.order } });
+      await prisma.classSubject.createMany({
+        data: SUBJECTS_BY_BAND[band(c.order)]!.map((code) => ({ organizationId: orgId, classId, subjectId: subjectId.get(code)!, isOptional: ['SKT', 'BIO', 'COMP'].includes(code) && c.order > 7 })),
       });
-      await prisma.holiday.createMany({
-        data: HOLIDAYS_2026.map(([d, name]) => ({ organizationId: org!.id, branchId: b.id, date: new Date(d), name })),
+      for (const name of ['A', 'B']) {
+        const id = uuidv7();
+        await prisma.section.create({ data: { id, organizationId: orgId, branchId: b.id, academicYearId: yearId, classId, name, capacity: 40, room: `${c.order + 1}${name}` } });
+        sections.push({ id, classOrder: c.order, label: `${c.name}-${name}` });
+      }
+    }
+    sectionsByBranch.set(b.id, sections);
+  }
+  const branchId = (code: string | null) => (code ? branches.find((b) => b.code === code)!.id : null);
+
+  // Named demo users (one per role), then 15 staff per branch.
+  const users = new Map<string, string>();
+  for (const p of PEOPLE) {
+    const u = await prisma.user.upsert({
+      where: { mobile: p.mobile },
+      create: { name: p.name, mobile: p.mobile, email: `${p.key}.${p.branch?.toLowerCase() ?? 'org'}@demo.smartschool.in`, passwordHash },
+      update: {},
+    });
+    users.set(p.mobile, u.id);
+  }
+  let mobileSeq = 100;
+  const nextMobile = () => `+916000${String(mobileSeq++).padStart(6, '0')}`;
+  const staffRows: Array<{ id: string; organizationId: string; branchId: string; userId: string; membershipId: string; employeeCode: string; name: string; mobile: string; designation: string; type: 'teaching' | 'non_teaching'; joinedOn: Date }> = [];
+  const teachersByBranch = new Map<string, string[]>();
+  for (const b of branches) {
+    const named = PEOPLE.filter((p) => p.branch === b.code && p.key !== 'parent');
+    const people: Array<{ name: string; mobile: string; role: string; designation: string; existing: boolean }> = named.map((p) => ({ name: p.name, mobile: p.mobile, role: p.key, designation: p.key === 'teacher' ? 'TGT Mathematics' : p.key === 'principal' ? 'Principal' : p.key === 'accountant' ? 'Accountant' : p.key === 'staff' ? 'Office assistant' : 'Office administrator', existing: true }));
+    if (b.code === 'EAST') people.push({ name: 'Mohit Bansal', mobile: nextMobile(), role: 'accountant', designation: 'Accountant', existing: false });
+    for (let i = people.length; i < 15; i++) {
+      const woman = rand() < 0.7;
+      people.push({ name: `${pick(woman ? WOMEN : MEN)} ${pick(SURNAMES)}`, mobile: nextMobile(), role: 'teacher', designation: pick(['PRT', 'TGT English', 'TGT Science', 'TGT Hindi', 'PGT Physics', 'PGT Commerce', 'PRT Mathematics']), existing: false });
+    }
+    const teacherMemberships: string[] = [];
+    for (const [i, p] of people.entries()) {
+      const userId = users.get(p.mobile) ?? (await prisma.user.create({ data: { name: p.name, mobile: p.mobile, passwordHash, status: 'active' } })).id;
+      users.set(p.mobile, userId);
+      const membership = await prisma.membership.create({ data: { userId, organizationId: orgId, branchId: b.id, roleId: roleId(p.role) } });
+      if (p.role === 'teacher') teacherMemberships.push(membership.id);
+      staffRows.push({
+        id: uuidv7(), organizationId: orgId, branchId: b.id, userId, membershipId: membership.id, employeeCode: `${b.code}-${String(i + 1).padStart(3, '0')}`,
+        name: p.name, mobile: p.mobile, designation: p.designation, type: p.role === 'staff' ? 'non_teaching' : 'teaching', joinedOn: new Date(Date.UTC(2015 + (i % 10), 3, 1)),
       });
     }
-    const roles = await prisma.role.findMany({ where: { organizationId: null } });
-    for (const p of PEOPLE) {
-      const user = await prisma.user.upsert({
-        where: { mobile: p.mobile },
-        create: { name: p.name, mobile: p.mobile, email: `${p.key}.${p.branch?.toLowerCase() ?? 'org'}@demo.smartschool.in`, passwordHash },
-        update: {},
-      });
-      await prisma.membership.create({
-        data: { userId: user.id, organizationId: org.id, branchId: p.branch ? branchByCode[p.branch] : null, roleId: roles.find((r) => r.key === p.key)!.id },
-      });
+    teachersByBranch.set(b.id, teacherMemberships);
+    await prisma.sequence.create({ data: { organizationId: orgId, branchId: b.id, key: 'employee', nextValue: people.length + 1 } });
+  }
+  await prisma.staff.createMany({ data: staffRows });
+  const ownerUser = users.get('+916000000001')!;
+  await prisma.membership.create({ data: { userId: ownerUser, organizationId: orgId, branchId: null, roleId: roleId('owner') } });
+
+  // Class teachers: Neha Gupta (teacher.main) gets 5-A; others fill sections in order.
+  for (const b of branches) {
+    const sections = sectionsByBranch.get(b.id)!;
+    const teachers = teachersByBranch.get(b.id)!;
+    const ordered = b.code === 'MAIN' ? [sections.find((s) => s.label === '5-A')!, ...sections.filter((s) => s.label !== '5-A')] : sections;
+    await prisma.teacherAssignment.createMany({
+      data: teachers.map((m, i) => ({ organizationId: orgId, branchId: b.id, membershipId: m, sectionId: ordered[i]!.id, isClassTeacher: true })),
+    });
+  }
+
+  // Families and students: 600 per branch, 20 per section; ~15% sibling pairs, some across branches.
+  type Kid = { branchId: string; sectionId: string; first: string; gender: 'male' | 'female' };
+  type Family = { surname: string; father: { name: string; mobile: string }; mother: { name: string; mobile: string }; kids: Kid[] };
+  const families: Family[] = [];
+  const newFamily = (surname = pick(SURNAMES)): Family => ({ surname, father: { name: `${pick(MEN)} ${surname}`, mobile: nextMobile() }, mother: { name: `${pick(WOMEN)} ${surname}`, mobile: nextMobile() }, kids: [] });
+  for (const b of branches) {
+    for (const s of sectionsByBranch.get(b.id)!) {
+      for (let i = 0; i < 20; i++) {
+        const gender = rand() < 0.5 ? 'male' : 'female';
+        const kid: Kid = { branchId: b.id, sectionId: s.id, first: pick(gender === 'male' ? BOYS : GIRLS), gender };
+        const existing = families.length > 30 && rand() < 0.15 ? families[Math.floor(rand() * families.length)] : undefined;
+        if (existing && existing.kids.length < 3 && !existing.kids.some((k) => k.sectionId === s.id)) existing.kids.push(kid);
+        else families.push({ ...newFamily(), kids: [kid] });
+      }
     }
-    // The owner is also a parent at the main branch: one account, many memberships (FR-AUTH-01).
-    const owner = await prisma.user.findUniqueOrThrow({ where: { mobile: '+916000000001' } });
-    await prisma.membership.create({ data: { userId: owner.id, organizationId: org.id, branchId: main.id, roleId: roles.find((r) => r.key === 'parent')!.id } });
+  }
+  // Demo parent Vikram Singh: one child in MAIN 5-A and one in EAST 2-A (siblings across branches).
+  const vikram = families.find((f) => f.kids.length === 1 && f.kids[0]!.branchId === branches[0]!.id && sectionsByBranch.get(branches[0]!.id)!.find((s) => s.id === f.kids[0]!.sectionId)?.label === '5-A')!;
+  vikram.surname = 'Singh';
+  vikram.father = { name: 'Vikram Singh', mobile: '+916000000007' };
+  const eastKid = families.find((f) => f !== vikram && f.kids.length === 1 && f.kids[0]!.branchId === branches[1]!.id && sectionsByBranch.get(branches[1]!.id)!.find((s) => s.id === f.kids[0]!.sectionId)?.label === '2-A')!;
+  vikram.kids.push(eastKid.kids[0]!);
+  families.splice(families.indexOf(eastKid), 1);
+  // The chairman is also a parent (one account, several roles: FR-AUTH-01).
+  const ownerFamily = families.find((f) => f !== vikram && f.kids.length === 1 && f.kids[0]!.branchId === branches[0]!.id)!;
+  ownerFamily.surname = 'Malhotra';
+  ownerFamily.father = { name: 'Rajesh Malhotra', mobile: '+916000000001' };
+
+  const guardianUsers: Array<{ id: string; mobile: string; name: string }> = [];
+  const guardians: Array<{ id: string; organizationId: string; userId: string; name: string; mobile: string }> = [];
+  const students: Prisma.StudentCreateManyInput[] = [];
+  const links: Prisma.StudentGuardianCreateManyInput[] = [];
+  const enrolments: Prisma.EnrolmentCreateManyInput[] = [];
+  const parentMemberships = new Set<string>();
+  const rollBySection = new Map<string, number>();
+  const admissionSeq = new Map<string, number>();
+  for (const f of families) {
+    const ids: Record<'father' | 'mother', string> = { father: '', mother: '' };
+    for (const who of ['father', 'mother'] as const) {
+      const person = f[who];
+      let userId = users.get(person.mobile);
+      if (!userId) {
+        userId = uuidv7();
+        users.set(person.mobile, userId);
+        guardianUsers.push({ id: userId, mobile: person.mobile, name: person.name });
+      }
+      const gid = uuidv7();
+      ids[who] = gid;
+      guardians.push({ id: gid, organizationId: orgId, userId, name: person.name, mobile: person.mobile });
+    }
+    for (const k of f.kids) {
+      const id = uuidv7();
+      const code = branches.find((b) => b.id === k.branchId)!.code;
+      const seq = (admissionSeq.get(k.branchId) ?? 0) + 1;
+      admissionSeq.set(k.branchId, seq);
+      const admissionNo = `${code}/2026/${String(seq).padStart(4, '0')}`;
+      const roll = (rollBySection.get(k.sectionId) ?? 0) + 1;
+      rollBySection.set(k.sectionId, roll);
+      const order = sectionsByBranch.get(k.branchId)!.find((s) => s.id === k.sectionId)!.classOrder;
+      const birthYear = 2026 - (order + 3) - 1;
+      students.push({
+        id, organizationId: orgId, branchId: k.branchId, admissionNo, firstName: k.first, lastName: f.surname, gender: k.gender,
+        dob: new Date(Date.UTC(birthYear, Math.floor(rand() * 12), 1 + Math.floor(rand() * 28))),
+        bloodGroup: pick(['A+', 'B+', 'O+', 'AB+', 'B-', 'O-']), category: pick(['GEN', 'GEN', 'OBC', 'SC', 'EWS']),
+        apaarId: rand() < 0.7 ? String(100000000000 + Math.floor(rand() * 899999999999)) : null,
+        pen: rand() < 0.8 ? String(10000000000 + Math.floor(rand() * 89999999999)) : null,
+        address: { line1: `House ${1 + Math.floor(rand() * 400)}, Sector ${1 + Math.floor(rand() * 30)}`, city: branches.find((b) => b.id === k.branchId)!.city },
+        admittedOn: new Date(Date.UTC(2026 - Math.min(order, 8), 3, 1)),
+        searchText: `${k.first} ${f.surname} ${admissionNo} ${f.father.mobile.slice(-10)} ${f.mother.mobile.slice(-10)}`.toLowerCase(),
+      });
+      links.push({ organizationId: orgId, studentId: id, guardianId: ids.father, relation: 'father', isPrimary: true });
+      links.push({ organizationId: orgId, studentId: id, guardianId: ids.mother, relation: 'mother', isPrimary: false });
+      enrolments.push({ organizationId: orgId, branchId: k.branchId, studentId: id, academicYearId: yearByBranch.get(k.branchId)!, sectionId: k.sectionId, rollNo: roll });
+      for (const who of ['father', 'mother'] as const) parentMemberships.add(`${users.get(f[who].mobile)}|${k.branchId}`);
+    }
+  }
+  for (const part of chunk(guardianUsers)) await prisma.user.createMany({ data: part.map((u) => ({ id: u.id, mobile: u.mobile, name: u.name, status: 'invited' as const })) });
+  for (const part of chunk(guardians)) await prisma.guardian.createMany({ data: part, skipDuplicates: true });
+  for (const part of chunk(students, 500)) await prisma.student.createMany({ data: part });
+  for (const part of chunk(links)) await prisma.studentGuardian.createMany({ data: part });
+  for (const part of chunk(enrolments)) await prisma.enrolment.createMany({ data: part });
+  const membershipRows = [...parentMemberships].map((k) => {
+    const [userId, bId] = k.split('|');
+    return { userId: userId!, organizationId: orgId, branchId: bId!, roleId: roleId('parent') };
+  });
+  for (const part of chunk(membershipRows)) await prisma.membership.createMany({ data: part, skipDuplicates: true });
+  for (const b of branches) {
+    await prisma.sequence.create({ data: { organizationId: orgId, branchId: b.id, key: 'admission', period: '2026', nextValue: (admissionSeq.get(b.id) ?? 0) + 1 } });
   }
 
   await prisma.$disconnect();
-  console.log(`\nDemo school ready: ${DEMO_ORG}`);
+  console.log(`\nDemo school ready in ${((Date.now() - started) / 1000).toFixed(1)} s: ${DEMO_ORG}`);
+  console.log(`  ${branches.length} branches · ${staffRows.length} staff · ${students.length} students · ${families.length} families`);
   console.log(`Password for every demo user: ${DEMO_PASSWORD}`);
   for (const p of PEOPLE) console.log(`  ${p.key.padEnd(13)} ${p.branch ?? 'ALL '}  ${p.key}.${p.branch?.toLowerCase() ?? 'org'}@demo.smartschool.in`);
   console.log(`  platform admin       ${admin.email}\n`);

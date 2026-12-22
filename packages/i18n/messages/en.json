@@ -59,7 +59,9 @@
     "children": "Children",
     "branches": "Branches",
     "platform": "Platform",
-    "audit": "Audit log"
+    "audit": "Audit log",
+    "imports": "Import from Excel",
+    "setup": "Setup wizard"
   },
   "roles": {
     "platform_admin": "Platform admin",
@@ -156,7 +158,16 @@
     "DAY_CLOSED": "This day has been closed.",
     "INTERNAL_ERROR": "Something went wrong on our side.",
     "NETWORK": "Can't reach the server. Check your connection.",
-    "invalidMobile": "Enter a valid 10-digit Indian mobile number."
+    "invalidMobile": "Enter a valid 10-digit Indian mobile number.",
+    "fileTooLarge": "File is larger than 10 MB.",
+    "fileType": "Only PDF, JPG or PNG files (Excel or CSV for imports).",
+    "fileRequired": "Choose a file.",
+    "fileUnreadable": "This file could not be read. Save it as .xlsx or .csv and try again.",
+    "tooManyRows": "Too many rows. Split the file into parts of 5,000 rows.",
+    "aadhaarLast4Only": "Enter only the last 4 digits of Aadhaar.",
+    "invalidApaar": "APAAR ID has 12 digits.",
+    "invalidPen": "PEN has 11 digits.",
+    "fieldRequired": "This field is required by your school."
   },
   "settings": {
     "title": "Settings",
@@ -356,5 +367,286 @@
   "languagesShort": {
     "en": "EN",
     "hi": "हि"
+  },
+  "students": {
+    "import": "Import",
+    "admit": "Admit student",
+    "searchPlaceholder": "Search by name, admission no., parent mobile or roll no.",
+    "section": "Section",
+    "allSections": "All classes",
+    "status": "Status",
+    "statuses": {
+      "active": "Studying",
+      "left": "Left",
+      "all": "All",
+      "passed_out": "Passed out"
+    },
+    "noMatch": "No students match your search",
+    "empty": "No students yet",
+    "name": "Name",
+    "admissionNo": "Admission no.",
+    "classSection": "Class",
+    "rollNo": "Roll no.",
+    "guardian": "Parent",
+    "admitHelp": "Fill in what you have now; you can complete the profile later.",
+    "admitted": "Admitted. Admission no. {no}",
+    "sections": {
+      "admission": "Admission",
+      "student": "Student details",
+      "address": "Address",
+      "guardians": "Parents and guardians"
+    },
+    "chooseSection": "Choose class and section",
+    "admissionNoHint": "Leave empty to generate the next number.",
+    "admittedOn": "Admission date",
+    "rollNoHint": "Leave empty for the next roll number.",
+    "firstName": "First name",
+    "middleName": "Middle name",
+    "lastName": "Last name",
+    "dob": "Date of birth",
+    "gender": "Gender",
+    "genders": {
+      "female": "Girl",
+      "male": "Boy",
+      "other": "Other"
+    },
+    "bloodGroup": "Blood group",
+    "category": "Category",
+    "religion": "Religion",
+    "aadhaarLast4": "Aadhaar (last 4 digits)",
+    "aadhaarHint": "We never store the full Aadhaar number.",
+    "apaarId": "APAAR ID",
+    "pen": "PEN",
+    "previousSchool": "Previous school",
+    "addressLine": "Address",
+    "city": "City",
+    "pincode": "Pincode",
+    "guardiansHelp": "Messages go to the primary contact. Parents sign in with this mobile number.",
+    "addGuardian": "Add parent",
+    "guardianName": "Name",
+    "relation": "Relation",
+    "relations": {
+      "father": "Father",
+      "mother": "Mother",
+      "guardian": "Guardian",
+      "grandparent": "Grandparent",
+      "sibling": "Sibling",
+      "other": "Other"
+    },
+    "primary": "Primary",
+    "guardianRequired": "Add at least one parent with a mobile number.",
+    "medicalNotes": "Medical notes",
+    "medicalHelp": "Allergies or conditions teachers should know. Stored encrypted.",
+    "rollShort": "Roll {roll}",
+    "completeness": "Profile completeness",
+    "completenessValue": "{pct}% complete",
+    "missing": "Missing",
+    "leftOn": "Left on",
+    "activated": "Signed in at least once",
+    "history": "Class history",
+    "enrolmentStatuses": {
+      "active": "Studying",
+      "left": "Left",
+      "transferred": "Transferred",
+      "detained": "Detained",
+      "passed_out": "Passed out"
+    },
+    "documents": "Documents",
+    "documentsHelp": "PDF, JPG or PNG up to 10 MB. Files are private and open through a link that expires in 10 minutes.",
+    "uploaded": "Uploaded",
+    "docTypes": {
+      "photo": "Photo",
+      "birth_certificate": "Birth certificate",
+      "transfer_certificate": "Transfer certificate",
+      "aadhaar": "Aadhaar",
+      "report_card": "Report card",
+      "other": "Other"
+    },
+    "upload": "Upload",
+    "noDocuments": "No documents yet",
+    "changeSection": "Change section",
+    "markLeft": "Mark as left",
+    "markLeftHelp": "The student leaves attendance lists and no new fee invoices are created. Pending dues remain.",
+    "reason": "Reason"
+  },
+  "academics": {
+    "description": "Classes, sections, subjects and class teachers for this academic year.",
+    "tabs": {
+      "classes": "Classes and sections",
+      "subjects": "Subjects"
+    },
+    "noClasses": "No classes yet",
+    "noClassesHelp": "Create Nursery to Class 12 with sections in one step.",
+    "createStandard": "Create standard classes",
+    "yearLabel": "Academic year {year}",
+    "addClasses": "Add classes",
+    "className": "Class {name}",
+    "streams": {
+      "science": "Science",
+      "commerce": "Commerce",
+      "humanities": "Humanities"
+    },
+    "noSubjects": "No subjects assigned",
+    "subjects": "Subjects",
+    "addSection": "Section",
+    "strength": "{n} of {cap} students",
+    "classTeacher": "Class teacher",
+    "chooseClassTeacher": "Choose class teacher",
+    "created": "Created",
+    "createStandardHelp": "Pick the classes your school has. Classes 11 and 12 are created once per stream you choose.",
+    "create": "Create",
+    "sectionsLabel": "Sections in each class",
+    "sectionsHint": "Separate with commas, for example A, B, C",
+    "seniorStreams": "Streams for classes 11 and 12",
+    "subjectsFor": "Subjects for class {name}",
+    "noSubjectMaster": "No subjects yet. Add the CBSE list in one tap.",
+    "optional": "Optional",
+    "addCbseSubjects": "Add CBSE subjects",
+    "code": "Code",
+    "subjectName": "Subject",
+    "subjectTypes": {
+      "scholastic": "Scholastic",
+      "co_scholastic": "Co-scholastic",
+      "optional": "Optional"
+    }
+  },
+  "staff": {
+    "add": "Add staff",
+    "searchPlaceholder": "Search by name, employee code or mobile",
+    "empty": "No staff yet",
+    "employeeCode": "Employee code",
+    "role": "Role",
+    "designation": "Designation",
+    "active": "Active",
+    "invited": "Invited",
+    "invitedToast": "Added. An invitation was sent on WhatsApp.",
+    "addHelp": "They get a WhatsApp link to set a password. The link is valid for 7 days.",
+    "addAndInvite": "Add and invite",
+    "email": "Email",
+    "resendInvite": "Resend invitation",
+    "inviteResent": "Invitation sent again",
+    "leaveConfirm": "Mark this staff member as left? They lose access immediately.",
+    "details": "Details",
+    "department": "Department",
+    "type": "Type",
+    "types": {
+      "teaching": "Teaching",
+      "non_teaching": "Non-teaching"
+    },
+    "joinedOn": "Joined on",
+    "qualification": "Qualification",
+    "bank": "Bank details",
+    "bankHelp": "Encrypted. Only people who run payroll see the full account number.",
+    "accountName": "Account holder",
+    "accountNumber": "Account number",
+    "ifsc": "IFSC",
+    "noBank": "No bank details yet",
+    "assignments": "Classes and subjects",
+    "noAssignments": "Not assigned to any class yet"
+  },
+  "imports": {
+    "done": "Imported",
+    "undone": "Import undone",
+    "description": "Bring students or staff from Excel in minutes. Only valid rows are imported; you can undo for 24 hours.",
+    "kinds": {
+      "students": "Students with parents",
+      "staff": "Staff"
+    },
+    "step1": "1. Download the template and fill one row per person.",
+    "step2": "2. Upload it. We check every row and cell.",
+    "step3": "3. Import the valid rows, fix the rest and upload them again.",
+    "template": "Download template",
+    "upload": "Upload file",
+    "summary": "{total} rows · {valid} ready · {errors} problems",
+    "statuses": {
+      "validated": "Checked",
+      "imported": "Imported",
+      "undone": "Undone",
+      "failed": "Failed"
+    },
+    "someErrors": "{valid} rows are ready. Rows with problems will be skipped.",
+    "allValid": "All {valid} rows are ready.",
+    "importRows": "Import {n} rows",
+    "importedRows": "{n} rows imported. You can undo this for 24 hours.",
+    "undoConfirm": "Undo this import? Everyone it added will be removed.",
+    "undo": "Undo",
+    "row": "Row",
+    "column": "Column",
+    "problem": "Problem",
+    "value": "Value",
+    "history": "Recent imports",
+    "noHistory": "No imports yet",
+    "file": "File",
+    "rows": "Rows",
+    "errors": {
+      "required": "Required",
+      "invalid": "Not valid",
+      "duplicate": "Repeated in this file",
+      "exists": "Already exists in your school",
+      "unknownClass": "No such class or section",
+      "invalidDate": "Use DD-MM-YYYY",
+      "invalidMobile": "Not a valid 10-digit mobile",
+      "noGuardian": "Add at least one parent with a mobile",
+      "missingColumn": "Column missing from the file"
+    }
+  },
+  "invite": {
+    "mismatch": "Passwords do not match.",
+    "used": "This invitation has already been used. Sign in instead.",
+    "expired": "This invitation has expired. Ask your school office to send a new one.",
+    "title": "Welcome, {name}",
+    "body": "{school} has invited you as {role}. Set a password to get started.",
+    "password": "Create password",
+    "passwordHint": "At least 8 characters. Avoid common passwords.",
+    "confirm": "Confirm password",
+    "accept": "Set password and continue"
+  },
+  "setup": {
+    "title": "Set up your school",
+    "description": "Most schools finish in under an hour. You can skip any step and come back later.",
+    "stepN": "Step {n}",
+    "skipped": "Skipped",
+    "allDone": "Your school is ready.",
+    "skip": "Skip for now",
+    "stepDone": "Done",
+    "steps": {
+      "branch": {
+        "title": "School details",
+        "body": "Phone and address appear on receipts, certificates and your website."
+      },
+      "year": {
+        "title": "Academic year",
+        "body": "Most CBSE schools run April to March."
+      },
+      "classes": {
+        "title": "Classes and sections",
+        "body": "Create Nursery to Class 12 with sections A and B, then adjust."
+      },
+      "subjects": {
+        "title": "Subjects",
+        "body": "Start from the CBSE subject list and add your own."
+      },
+      "staff": {
+        "title": "Staff",
+        "body": "Add teachers and office staff. Each gets a WhatsApp invitation to sign in."
+      },
+      "students": {
+        "title": "Students",
+        "body": "Import your students and parents from Excel, or admit them one by one."
+      },
+      "parents": {
+        "title": "Invite parents",
+        "body": "Send every parent a WhatsApp message explaining how to sign in with their mobile number."
+      }
+    },
+    "parentsQueued": "Activation messages are on their way.",
+    "phone": "School phone",
+    "createYear": "Create {name}",
+    "otherYear": "Different dates",
+    "createClasses": "Create Nursery to Class 12",
+    "customise": "Customise",
+    "importExcel": "Import from Excel",
+    "sendActivation": "Send activation messages",
+    "parentsHelp": "Only parents who have not signed in yet get a message. Uses messaging credits."
   }
 }

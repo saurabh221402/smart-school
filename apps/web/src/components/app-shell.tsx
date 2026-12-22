@@ -2,7 +2,7 @@
 
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, Spinner } from '@smartschool/ui';
 import { cn } from '@smartschool/ui';
-import { Check, ChevronsUpDown, LogOut, Monitor, Moon, MoreHorizontal, Repeat, ShieldOff, Sun, UserCircle2 } from 'lucide-react';
+import { Check, ChevronsUpDown, LogOut, Monitor, Moon, MoreHorizontal, Repeat, Search, ShieldOff, Sun, UserCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -12,6 +12,7 @@ import { visibleNav } from '@/lib/nav';
 import { useSession } from '@/lib/session';
 import { useShellContext } from '@/lib/use-context';
 import { BrandMark } from './brand';
+import { CommandPalette } from './command-palette';
 import { LanguageToggle } from './language-toggle';
 import { useTheme } from './theme';
 
@@ -83,6 +84,18 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
           <ContextSwitcher />
           <div className="ml-auto flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event('ss:open-palette'))}
+              className="hidden h-9 items-center gap-2 rounded-md border border-border bg-surface px-3 text-sm text-muted hover:text-foreground lg:flex"
+            >
+              <Search className="size-4" />
+              <span>{t('common.search')}</span>
+              <kbd className="rounded border border-border px-1 font-mono text-[10px]">⌘K</kbd>
+            </button>
+            <button type="button" aria-label={t('common.search')} onClick={() => window.dispatchEvent(new Event('ss:open-palette'))} className="grid size-9 place-items-center rounded-md text-muted hover:bg-surface-2 lg:hidden">
+              <Search className="size-4" />
+            </button>
             <LanguageToggle />
             <span className="md:hidden">
               <UserMenu compact />
@@ -90,6 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
+        <CommandPalette />
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-5 sm:px-6 md:pb-10">
           {children}
         </main>

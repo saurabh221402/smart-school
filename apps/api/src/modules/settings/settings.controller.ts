@@ -46,6 +46,12 @@ export class SettingsController {
     return this.svc.reset(p, 'branch', key);
   }
 
+  @Get('onboarding')
+  @RequirePermission('branch.settings.manage')
+  onboarding(@CurrentPrincipal() p: Principal) {
+    return this.svc.getInternal(p, 'onboarding.skippedSteps');
+  }
+
   @Get('fields')
   @RequirePermission('dashboard.view')
   fields(@CurrentPrincipal() p: Principal) {
