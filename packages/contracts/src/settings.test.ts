@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveSetting, validateSetting } from './settings';
+import { attendanceModeOn, deriveDailyStatus } from './attendance';
 
 describe('FR-TEN-06 settings resolution', () => {
   it('falls back to default', () => {
@@ -29,8 +30,7 @@ describe('FR-TEN-06 settings resolution', () => {
 });
 
 describe('FR-ATT-00 attendance modes', () => {
-  it('derives the day from periods and applies a mode from its start date', async () => {
-    const { attendanceModeOn, deriveDailyStatus } = await import('./attendance');
+  it('derives the day from periods and applies a mode from its start date', () => {
     expect(deriveDailyStatus(['present', 'absent', 'present', 'absent'], 50)).toBe('present');
     expect(deriveDailyStatus(['present', 'absent', 'absent', 'absent'], 50)).toBe('half_day');
     expect(deriveDailyStatus(['absent', 'absent'], 50)).toBe('absent');
