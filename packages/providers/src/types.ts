@@ -20,11 +20,10 @@ export interface WhatsAppMessage {
 }
 
 /** A provider's delivery receipt (status webhook), matched to messages.provider_ref. */
-export interface DeliveryUpdate {
-  providerRef: string;
-  status: 'delivered' | 'failed';
-  error?: string;
-}
+export type DeliveryUpdate =
+  | { providerRef: string; status: 'delivered' | 'failed'; error?: string }
+  /** An inbound text (FR-WEB-03: "STOP" opts the number out of marketing). `from` is digits with country code. */
+  | { status: 'inbound'; from: string; text: string };
 
 export interface WhatsAppProvider {
   readonly key: string;

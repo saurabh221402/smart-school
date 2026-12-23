@@ -79,13 +79,17 @@ export class WhatsAppCloudProvider implements WhatsAppProvider {
     const a = Buffer.from(given);
     const b = Buffer.from(expected);
     if (a.length !== b.length || !timingSafeEqual(a, b)) throw new Error('bad signature');
-    const body = JSON.parse(rawBody.toString('utf8')) as { entry?: Array<{ changes?: Array<{ value?: { statuses?: StatusEntry[] } }> }> };
+    const body = JSON.parse(rawBody.toString('utf8')) as { entry?: Array<{ changes?: Array<{ value?: { statuses?: StatusEntry[]; messages?: Array<{ from?: string; type?: string; text?: { body?: string }; button?: { text?: string } }> } }> }> };
     const out: DeliveryUpdate[] = [];
     for (const e of body.entry ?? []) {
       for (const c of e.changes ?? []) {
         for (const s of c.value?.statuses ?? []) {
           if (s.status === 'delivered' || s.status === 'read') out.push({ providerRef: s.id, status: 'delivered' });
           else if (s.status === 'failed') out.push({ providerRef: s.id, status: 'failed', error: `meta ${s.errors?.[0]?.code ?? ''}`.trim() });
+        }
+        for (const m of c.value?.messages ?? []) {
+          const text = m.text?.body ?? m.button?.text;
+          if (m.from && text) out.push({ status: 'inbound', from: m.from.replace(/\D/g, ''), text: text.slice(0, 200) });
         }
       }
     }

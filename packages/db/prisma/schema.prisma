@@ -1590,6 +1590,9 @@ model WebsiteSite {
   galleryFileIds    String[]  @default([]) @map("gallery_file_ids") @db.Uuid
   contactEmail      String?   @map("contact_email")
   mapUrl            String?   @map("map_url")
+  /// FR-WEB-04 Google Business Profile and social profiles (structured data sameAs).
+  googleBusinessUrl String?   @map("google_business_url")
+  socialLinks       String[]  @default([]) @map("social_links")
   publishedAt       DateTime? @map("published_at") @db.Timestamptz(3)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -1626,6 +1629,11 @@ model Enquiry {
   nextFollowUpAt    DateTime?    @map("next_follow_up_at") @db.Timestamptz(3)
   lostReason        String?      @map("lost_reason")
   studentId         String?      @map("student_id") @db.Uuid
+  /// FR-WEB-03 recorded opt-in for marketing messages (WhatsApp campaigns go only to these).
+  marketingOptIn    Boolean      @default(false) @map("marketing_opt_in")
+  campaignId        String?      @map("campaign_id") @db.Uuid
+  utmSource         String?      @map("utm_source")
+  referredByGuardianId String?   @map("referred_by_guardian_id") @db.Uuid
   createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -2883,4 +2891,58 @@ model PartnerCommission {
 
   @@index([partnerId, status])
   @@map("partner_commissions")
+}
+
+// ───────────────────────────── Admission campaigns (M8, FR-WEB-03) ─────────────────────────────
+
+/// Admission-season landing page at /c/<slug> on the school site.
+model AdmissionCampaign {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  branchId       String    @map("branch_id") @db.Uuid
+  slug           String
+  title          String
+  headline       String
+  body           String?
+  offer          String?
+  classes        String[]  @default([])
+  startsOn       DateTime  @map("starts_on") @db.Date
+  endsOn         DateTime  @map("ends_on") @db.Date
+  active         Boolean   @default(true)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([branchId, slug])
+  @@index([organizationId])
+  @@map("admission_campaigns")
+}
+
+/// A parent's personal referral code for the school's admissions.
+model GuardianReferralCode {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  guardianId     String   @unique @map("guardian_id") @db.Uuid
+  code           String
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, code])
+  @@index([organizationId])
+  @@map("guardian_referral_codes")
+}
+
+/// A WhatsApp marketing send to opted-in enquiries, with its confirmed cost.
+model CampaignBroadcast {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  campaignId     String?  @map("campaign_id") @db.Uuid
+  message        String
+  audience       Json
+  recipients     Int
+  credits        Int
+  sentBy         String   @map("sent_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("campaign_broadcasts")
 }

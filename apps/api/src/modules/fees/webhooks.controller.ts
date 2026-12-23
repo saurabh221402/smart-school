@@ -47,6 +47,14 @@ export class WebhooksController {
     if (updates.length === 0) return { ok: true };
     await this.db.run({ kind: 'platform' }, async (tx) => {
       for (const u of updates) {
+        if (u.status === 'inbound') {
+          // FR-WEB-03: "STOP" withdraws marketing consent for this number in every school.
+          if (/^\s*(stop|unsubscribe|stop all|band|बंद|रोकें)\s*$/i.test(u.text)) {
+            const mobile = `+${u.from.length === 10 ? `91${u.from}` : u.from}`;
+            await tx.enquiry.updateMany({ where: { mobile, marketingOptIn: true }, data: { marketingOptIn: false } });
+          }
+          continue;
+        }
         if (u.status === 'delivered') {
           await tx.message.updateMany({ where: { providerRef: u.providerRef, channel: 'whatsapp', status: { in: ['sent', 'queued'] } }, data: { status: 'delivered', deliveredAt: new Date() } });
         } else {

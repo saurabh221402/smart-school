@@ -1,6 +1,6 @@
 # 008 — Revenue modules (M8)
 
-Requirements: FR-TRN-01..03, FR-PAY-01..03, FR-LIB-01, FR-ADM-02/03, FR-ATT-00 (UI), FR-TTB-02, FR-FEE-13, FR-FEE-14, FR-BIL-09, FR-RPT-02. Payroll, library, admissions CRM and the rest of M8 follow in later sections.
+Requirements: FR-TRN-01..03, FR-PAY-01..03, FR-LIB-01, FR-ADM-02/03, FR-ATT-00 (UI), FR-TTB-02, FR-FEE-13, FR-FEE-14, FR-BIL-09, FR-RPT-02, FR-WEB-03, FR-WEB-04. Payroll, library, admissions CRM and the rest of M8 follow in later sections.
 Decisions: [ADR 0014](../decisions/0014-revenue-modules.md).
 
 ## Transport (FR-TRN-01..03)
@@ -120,3 +120,12 @@ field on /signup (pre-filled from `?ref=`). Test: `apps/api/test/partners.test.t
 `GET /students/udise?classId`, `GET /students/udise/xlsx?classId`, `PUT /students/:id/udise` (`students.manage`); setting
 `students.udiseMedium`. Web: `/students/udise` (readiness, most-missing fields, fill dialog, download), linked from the
 missing-data page. Tests: `packages/contracts/src/udise.test.ts`, `apps/api/test/udise.test.ts`.
+
+## Admission campaigns and SEO (FR-WEB-03, FR-WEB-04)
+
+API: public `GET public/sites/:slug/campaigns/:campaign`; enquiries accept `marketingOptIn`, `campaign`, `utmSource`, `ref`;
+staff (`website.manage`) `GET|POST /website/campaigns`, `PUT /website/campaigns/:id`, `POST /website/broadcasts/preview`,
+`POST /website/broadcasts` (needs `confirmCredits`); parents `GET /me/referral`. Website settings add `googleBusinessUrl`
+and `socialLinks`. Web: campaigns card on /website (funnel, editor, WhatsApp send with cost check), landing page
+`/s/[slug]/c/[campaign]`, opt-in on enquiry forms, "Refer a family" on the parent home, `sitemap.xml`/`robots.txt` per site.
+Tests: `apps/api/test/campaigns.test.ts`, WhatsApp inbound parsing in `packages/providers/src/adapters.test.ts`.

@@ -49,6 +49,7 @@ send **pre-approved templates**, so each key must be registered once per languag
 | payslip_ready | Utility | school, month, amount, link |
 | library_overdue | Utility | school, title, student, due, link |
 | application_received | Utility | school, number, child, link |
+| admission_campaign | Marketing | school, message, link (approve with the STOP line; sent only to opted-in contacts) |
 
 ## SMS (DLT, MSG91)
 

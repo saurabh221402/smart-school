@@ -43,6 +43,7 @@ export class WebsiteService {
         ...input,
         contactEmail: input.contactEmail === '' ? null : input.contactEmail,
         mapUrl: input.mapUrl === '' ? null : input.mapUrl,
+        googleBusinessUrl: input.googleBusinessUrl === '' ? null : input.googleBusinessUrl,
         ...(input.published && !site.published ? { publishedAt: new Date() } : {}),
       },
     });
@@ -83,6 +84,10 @@ export class WebsiteService {
         admissionInfo: site.admissionInfo,
         feeInfo: site.feeInfo,
         mapUrl: site.mapUrl,
+        googleBusinessUrl: site.googleBusinessUrl,
+        socialLinks: site.socialLinks,
+        customDomain: site.customDomain,
+        campaigns: (await tx.admissionCampaign.findMany({ where: { branchId: site.branchId, active: true, startsOn: { lte: todayIn() }, endsOn: { gte: todayIn() } }, select: { slug: true, title: true }, orderBy: { startsOn: 'desc' }, take: 3 })),
         academics: site.academics,
         resultsHighlights: site.resultsHighlights,
         logoUrl: logo ? await this.providers.files.signedUrl(logo.bucketKey, 86_400) : null,
@@ -165,8 +170,14 @@ export class WebsiteService {
 
   async createEnquiry(tx: Tx, organizationId: string, branchId: string, input: Omit<z.infer<typeof zEnquiry>, 'website'>) {
     const org = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { name: true } });
+    // FR-WEB-03 attribution: landing page, utm source and a current parent's referral code.
+    const campaign = input.campaign ? await tx.admissionCampaign.findFirst({ where: { branchId, slug: input.campaign.toLowerCase() }, select: { id: true } }) : null;
+    const referrer = input.ref ? await tx.guardianReferralCode.findFirst({ where: { organizationId, code: input.ref }, select: { guardianId: true } }) : null;
     const enquiry = await tx.enquiry.create({
-      data: { organizationId, branchId, childName: input.childName, classSought: input.classSought, guardianName: input.guardianName, mobile: input.mobile, email: input.email ?? null, message: input.message ?? null, wantsVisit: input.wantsVisit, source: input.source },
+      data: {
+        organizationId, branchId, childName: input.childName, classSought: input.classSought, guardianName: input.guardianName, mobile: input.mobile, email: input.email ?? null, message: input.message ?? null, wantsVisit: input.wantsVisit,
+        source: referrer ? 'referral' : input.source, marketingOptIn: input.marketingOptIn ?? false, campaignId: campaign?.id ?? null, utmSource: input.utmSource ?? null, referredByGuardianId: referrer?.guardianId ?? null,
+      },
     });
     await tx.enquiryEvent.create({ data: { organizationId, enquiryId: enquiry.id, kind: 'created', toStage: 'enquiry', note: input.source } });
     await enqueueMessages(tx, {

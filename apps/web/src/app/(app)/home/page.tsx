@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { QueryState } from '@/components/query-state';
+import { ReferCard } from '@/components/refer-card';
 import type { SectionStatus } from '@/lib/attendance-types';
 import { inr, inrCompact } from '@/lib/fees';
 import { ddmmyyyy } from '@/lib/people-types';
@@ -206,6 +207,7 @@ function ParentHome({ kids }: { kids: Child[] }) {
           </CardBody>
         </Card>
       ))}
+      <ReferCard />
     </div>
   );
 }

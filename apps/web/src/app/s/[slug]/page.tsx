@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { siteBase, sitePrefix } from '@/lib/site-url';
 import { EnquiryForm } from './enquiry-form';
 
 interface PublicSite {
@@ -27,6 +28,10 @@ interface PublicSite {
   gallery: string[];
   notices: Array<{ title: string; titleHi: string | null; body: string; bodyHi: string | null; date: string | null }>;
   otherBranches: Array<{ slug: string; name: string }>;
+  googleBusinessUrl: string | null;
+  socialLinks: string[];
+  customDomain: string | null;
+  campaigns: Array<{ slug: string; title: string }>;
 }
 
 const API = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';
@@ -55,7 +60,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 /** FR-WEB-01 public school website, server-rendered and cached for a minute (changes go live < 1 min). */
 export default async function SchoolSite({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [site, canApply] = await Promise.all([load(slug), applicationsOpen(slug)]);
+  const [site, canApply, prefix] = await Promise.all([load(slug), applicationsOpen(slug), sitePrefix(slug)]);
   if (!site) notFound();
   const t = await getTranslations('site');
   const hi = (await getLocale()) === 'hi';
@@ -68,6 +73,10 @@ export default async function SchoolSite({ params }: { params: Promise<{ slug: s
     address: { '@type': 'PostalAddress', streetAddress: site.address.line1, addressLocality: site.address.city, addressRegion: site.address.state, postalCode: site.address.pincode, addressCountry: 'IN' },
     telephone: site.phone ?? undefined,
     email: site.email ?? undefined,
+    url: siteBase(site.slug, site.customDomain),
+    logo: site.logoUrl ?? undefined,
+    image: site.gallery[0] ?? site.logoUrl ?? undefined,
+    sameAs: [site.googleBusinessUrl, ...(site.socialLinks ?? [])].filter(Boolean),
   };
   const section = 'mx-auto max-w-5xl px-5 py-12';
   return (
@@ -94,7 +103,7 @@ export default async function SchoolSite({ params }: { params: Promise<{ slug: s
           <EnquiryForm
             slug={site.slug}
             color={site.brandColor}
-            labels={{ title: t('form.title'), child: t('form.child'), cls: t('form.cls'), guardian: t('form.guardian'), mobile: t('form.mobile'), message: t('form.message'), visit: t('form.visit'), send: t('form.send'), thanks: t('form.thanks'), error: t('form.error') }}
+            labels={{ title: t('form.title'), child: t('form.child'), cls: t('form.cls'), guardian: t('form.guardian'), mobile: t('form.mobile'), message: t('form.message'), visit: t('form.visit'), optIn: t('form.optIn'), send: t('form.send'), thanks: t('form.thanks'), error: t('form.error') }}
           />
         </div>
       </header>
@@ -127,7 +136,8 @@ export default async function SchoolSite({ params }: { params: Promise<{ slug: s
         <div className={`${section} grid gap-8 md:grid-cols-2`}>
           <div>
             <h2 className="text-2xl font-bold">{t('admissions')}</h2><p className="mt-4 whitespace-pre-line leading-relaxed">{site.admissionInfo ?? t('admissionsDefault')}</p>
-            {canApply ? <a href={`/s/${site.slug}/apply`} className="mt-5 inline-block rounded-lg px-5 py-3 font-semibold text-white" style={{ background: site.brandColor }}>{t('applyOnline')}</a> : null}
+            {site.campaigns?.length ? <ul className="mt-4 grid gap-1">{site.campaigns.map((c) => <li key={c.slug}><a href={`${prefix}/c/${c.slug}`} className="font-semibold underline" style={{ color: site.brandColor }}>{c.title}</a></li>)}</ul> : null}
+            {canApply ? <a href={`${prefix}/apply`} className="mt-5 inline-block rounded-lg px-5 py-3 font-semibold text-white" style={{ background: site.brandColor }}>{t('applyOnline')}</a> : null}
           </div>
           {site.feeInfo ? <div><h2 className="text-2xl font-bold">{t('fees')}</h2><p className="mt-4 whitespace-pre-line leading-relaxed">{site.feeInfo}</p></div> : null}
         </div>
@@ -163,9 +173,11 @@ export default async function SchoolSite({ params }: { params: Promise<{ slug: s
             {site.phone ? <p><a href={`tel:${site.phone}`} className="underline">{site.phone}</a></p> : null}
             {site.email ? <p><a href={`mailto:${site.email}`} className="underline">{site.email}</a></p> : null}
             {site.mapUrl ? <p className="mt-2"><a href={site.mapUrl} target="_blank" rel="noreferrer" className="underline">{t('map')}</a></p> : null}
+            {site.googleBusinessUrl ? <p className="mt-2"><a href={site.googleBusinessUrl} target="_blank" rel="noreferrer" className="underline">{t('googleReviews')}</a></p> : null}
+            {site.socialLinks?.length ? <p className="mt-2 flex flex-wrap gap-3">{site.socialLinks.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer me" className="underline">{new URL(u).hostname.replace(/^www\./, '')}</a>)}</p> : null}
           </div>
           <div className="self-end text-sm md:text-right">
-            {site.otherBranches.length ? <p className="mb-2">{t('otherBranches')} {site.otherBranches.map((b, i) => <span key={b.slug}>{i ? ' · ' : ''}<a href={`/s/${b.slug}`} className="underline">{b.name}</a></span>)}</p> : null}
+            {site.otherBranches.length ? <p className="mb-2">{t('otherBranches')} {site.otherBranches.map((b, i) => <span key={b.slug}>{i ? ' · ' : ''}<a href={prefix ? `/s/${b.slug}` : siteBase(b.slug, null)} className="underline">{b.name}</a></span>)}</p> : null}
             <p className="opacity-80">{t('poweredBy')}</p>
           </div>
         </div>

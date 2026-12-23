@@ -71,6 +71,12 @@ export const zEnquiry = z.object({
   message: z.string().trim().max(1000).optional(),
   wantsVisit: z.boolean().default(false),
   source: z.enum(['website', 'walk_in', 'phone', 'google', 'facebook', 'referral']).default('website'),
+  /** FR-WEB-03 explicit opt-in to admission updates on WhatsApp. */
+  marketingOptIn: z.boolean().default(false),
+  /** Landing page (campaign slug), utm_source and a parent's referral code, for attribution. */
+  campaign: z.string().trim().max(60).optional(),
+  utmSource: z.string().trim().max(40).optional(),
+  ref: z.string().trim().toUpperCase().max(20).optional(),
   /** Honeypot: bots fill hidden fields; humans never see it. */
   website: z.string().max(0).optional(),
 });
@@ -89,6 +95,31 @@ export const zWebsiteUpdate = z.object({
   mapUrl: z.url().optional().or(z.literal('')),
   academics: z.string().trim().max(5000).optional(),
   resultsHighlights: z.string().trim().max(3000).optional(),
+  /** FR-WEB-04 Google Business Profile and social profile links. */
+  googleBusinessUrl: z.url().max(300).optional().or(z.literal('')),
+  socialLinks: z.array(z.url().max(300)).max(6).optional(),
+});
+
+/** FR-WEB-03 admission-season landing page. */
+export const zCampaign = z.object({
+  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9](?:[a-z0-9-]{1,40}[a-z0-9])$/),
+  title: z.string().trim().min(3).max(120),
+  headline: z.string().trim().min(3).max(200),
+  body: z.string().trim().max(3000).optional(),
+  offer: z.string().trim().max(200).optional(),
+  classes: z.array(z.string().trim().min(1).max(30)).max(20).default([]),
+  startsOn: z.iso.date(),
+  endsOn: z.iso.date(),
+  active: z.boolean().default(true),
+}).refine((c) => c.endsOn >= c.startsOn, { path: ['endsOn'], message: 'before_start' });
+
+/** FR-WEB-03 WhatsApp campaign to opted-in enquiries. Sending requires confirming the previewed credit cost. */
+export const zBroadcast = z.object({
+  campaignId: zId.optional(),
+  message: z.string().trim().min(10).max(300),
+  stages: z.array(z.enum(['enquiry', 'visit_scheduled', 'application', 'test', 'offer', 'lost'])).min(1).default(['enquiry', 'visit_scheduled', 'application', 'test', 'offer', 'lost']),
+  months: z.number().int().min(1).max(24).default(12),
+  confirmCredits: z.number().int().min(0).optional(),
 });
 
 // ───────────── engagement (M7) ─────────────

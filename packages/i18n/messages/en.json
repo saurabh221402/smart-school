@@ -407,7 +407,8 @@
     "daily_digest": "{school} · {date}: collected {collected}; attendance {attendance} ({absent} absent); {pending} items waiting for you. {link}",
     "payslip_ready": "{school}: your payslip for {month} is ready. Net pay {amount}. View: {link}",
     "library_overdue": "{school}: the library book \"{title}\" borrowed by {student} was due on {due}. Please return it. {link}",
-    "application_received": "{school}: we have received the admission application {number} for {child}. Track it here: {link}"
+    "application_received": "{school}: we have received the admission application {number} for {child}. Track it here: {link}",
+    "admission_campaign": "{school}: {message} Know more and apply: {link} (Reply STOP to stop these messages.)"
   },
   "shell": {
     "allBranches": "All branches"
@@ -1284,7 +1285,11 @@
     "resultsHint": "e.g. Class 10 board 2026: 100% pass, 18 students above 90%",
     "gallery": "Photo gallery",
     "galleryHint": "Up to 24 photos (JPEG or PNG). Use photos you have permission to publish.",
-    "addPhotos": "Add photos"
+    "addPhotos": "Add photos",
+    "googleBusiness": "Google Business Profile link",
+    "googleBusinessHint": "Your school’s Google Maps listing; shown on the site and linked in search results.",
+    "social": "Social profiles",
+    "socialHint": "One link per line (Facebook, Instagram, YouTube)."
   },
   "enquiries": {
     "title": "Admission enquiries",
@@ -1333,7 +1338,8 @@
       "visit": "I would like to visit the school",
       "send": "Send enquiry",
       "thanks": "Thank you! We have sent you a WhatsApp message and our office will call you soon.",
-      "error": "Could not send. Check the mobile number and try again."
+      "error": "Could not send. Check the mobile number and try again.",
+      "optIn": "Send me admission updates on WhatsApp (you can reply STOP any time)."
     },
     "academics": "Academics",
     "results": "Results",
@@ -1341,7 +1347,10 @@
     "photo": "School photo {n}",
     "notices": "News and notices",
     "otherBranches": "Our other campuses:",
-    "applyOnline": "Apply online"
+    "applyOnline": "Apply online",
+    "googleReviews": "Reviews on Google",
+    "campaignClasses": "Admissions open for: {classes}",
+    "campaignUntil": "Apply by {date}"
   },
   "reportCard": {
     "title": "Report card",
@@ -2453,5 +2462,43 @@
       "weight": "Weight (kg)"
     },
     "profileHint": "Name, date of birth, gender, category, religion, address and parents come from the student profile."
+  },
+  "campaigns": {
+    "title": "Admission campaigns",
+    "help": "A landing page for the season, a funnel from enquiry to admission, and WhatsApp messages to families who opted in.",
+    "new": "New campaign",
+    "edit": "Edit campaign",
+    "none": "No campaigns yet",
+    "paused": "Paused",
+    "funnel": "{enquiries} enquiries · {visits} visits · {applications} applied · {admitted} admitted",
+    "whatsapp": "WhatsApp campaign",
+    "whatsappHelp": "Goes only to families who ticked \"send me admission updates\". You see the cost before sending.",
+    "titleField": "Title",
+    "slug": "Page address",
+    "slugHint": "Shown as /c/<address> on your site",
+    "headline": "Headline",
+    "offer": "Offer",
+    "body": "Details",
+    "classes": "Classes",
+    "classesHint": "Separate with commas",
+    "activeLabel": "Live during its dates",
+    "message": "Message",
+    "messageHint": "Up to 300 characters; the link to the page is added.",
+    "months": "Enquiries from the last (months)",
+    "checkCost": "Check cost",
+    "sendFor": "Send · {credits} credits",
+    "previewLine": "{recipients} families will get it; {skipped} without consent are left out.",
+    "costLine": "Cost: {credits} credits ({per} each). Balance: {balance}.",
+    "notEnough": "Not enough credits. Buy a credit pack in Plan and billing.",
+    "sent": "{n} messages queued."
+  },
+  "refer": {
+    "title": "Refer a family",
+    "help": "Share your link. When a family you refer enquires, the school knows it came from you.",
+    "whatsapp": "Share on WhatsApp",
+    "copy": "Copy link",
+    "copied": "Link copied.",
+    "shareText": "I recommend our school. Admissions details and enquiry: {link}",
+    "stats": "{referred} families enquired through you; {admitted} joined."
   }
 }

@@ -7,9 +7,10 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { QueryState, useErrorMessage } from '@/components/query-state';
 import { apiUpload } from '@/lib/api';
+import { Campaigns } from '@/components/website-campaigns';
 import { useAction, useScopedQuery } from '@/lib/query';
 
-interface Site { id: string; slug: string; published: boolean; brandColor: string; tagline: string | null; about: string | null; principalMessage: string | null; facilities: string[]; admissionInfo: string | null; feeInfo: string | null; contactEmail: string | null; mapUrl: string | null; academics: string | null; resultsHighlights: string | null }
+interface Site { id: string; slug: string; published: boolean; brandColor: string; tagline: string | null; about: string | null; principalMessage: string | null; facilities: string[]; admissionInfo: string | null; feeInfo: string | null; contactEmail: string | null; mapUrl: string | null; academics: string | null; resultsHighlights: string | null; googleBusinessUrl: string | null; socialLinks: string[] }
 
 /** FR-WEB-01 (basic): the school's public website, edited in plain fields; goes live instantly. */
 export default function WebsitePage() {
@@ -27,14 +28,14 @@ export default function WebsitePage() {
 
 function Editor({ site }: { site: Site }) {
   const t = useTranslations();
-  const [f, setF] = useState({ ...site, facilitiesText: site.facilities.join('\n') });
+  const [f, setF] = useState({ ...site, facilitiesText: site.facilities.join('\n'), socialText: (site.socialLinks ?? []).join('\n') });
   const save = useAction(
     (published?: boolean) => ({
       path: '/website',
       method: 'PUT',
       body: {
         slug: f.slug, brandColor: f.brandColor, tagline: f.tagline ?? '', about: f.about ?? '', principalMessage: f.principalMessage ?? '', admissionInfo: f.admissionInfo ?? '', feeInfo: f.feeInfo ?? '', academics: f.academics ?? '', resultsHighlights: f.resultsHighlights ?? '',
-        contactEmail: f.contactEmail ?? '', mapUrl: f.mapUrl ?? '', facilities: f.facilitiesText.split('\n').map((x) => x.trim()).filter(Boolean),
+        contactEmail: f.contactEmail ?? '', mapUrl: f.mapUrl ?? '', googleBusinessUrl: f.googleBusinessUrl ?? '', socialLinks: f.socialText.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 6), facilities: f.facilitiesText.split('\n').map((x) => x.trim()).filter(Boolean),
         ...(published !== undefined ? { published } : {}),
       },
     }),
@@ -73,9 +74,14 @@ function Editor({ site }: { site: Site }) {
             <Field label={t('staff.email')} optionalLabel={t('common.optional')}><Input type="email" value={f.contactEmail ?? ''} onChange={(e) => setF({ ...f, contactEmail: e.target.value })} /></Field>
             <Field label={t('website.map')} optionalLabel={t('common.optional')}><Input value={f.mapUrl ?? ''} onChange={(e) => setF({ ...f, mapUrl: e.target.value })} placeholder="https://maps.google.com/…" /></Field>
           </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label={t('website.googleBusiness')} hint={t('website.googleBusinessHint')} optionalLabel={t('common.optional')}><Input value={f.googleBusinessUrl ?? ''} onChange={(e) => setF({ ...f, googleBusinessUrl: e.target.value })} placeholder="https://g.page/…" /></Field>
+            <Field label={t('website.social')} hint={t('website.socialHint')} optionalLabel={t('common.optional')}><Textarea value={f.socialText} onChange={(e) => setF({ ...f, socialText: e.target.value })} rows={2} /></Field>
+          </div>
           <div><Button onClick={() => save.mutate(undefined)} loading={save.isPending}>{t('common.save')}</Button></div>
         </CardBody>
       </Card>
+      <Campaigns />
       <Gallery />
     </div>
   );

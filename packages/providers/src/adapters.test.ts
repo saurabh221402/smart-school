@@ -116,3 +116,12 @@ describe('FR-LIB-01 Open Library lookup', () => {
     expect(await empty.lookup('1')).toBeNull();
   });
 });
+
+describe('FR-WEB-03 WhatsApp inbound replies', () => {
+  it('passes inbound text (for STOP opt-out) along with delivery updates', () => {
+    const p = new WhatsAppCloudProvider({ phoneNumberId: '1', accessToken: 't', appSecret: 'secret', verifyToken: 'v' });
+    const body = Buffer.from(JSON.stringify({ entry: [{ changes: [{ value: { messages: [{ from: '919876500011', type: 'text', text: { body: 'STOP' } }] } }] }] }));
+    const sig = `sha256=${createHmac('sha256', 'secret').update(body).digest('hex')}`;
+    expect(p.parseWebhook(body, { 'x-hub-signature-256': sig })).toEqual([{ status: 'inbound', from: '919876500011', text: 'STOP' }]);
+  });
+});

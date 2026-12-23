@@ -2,18 +2,22 @@
 
 import { useState } from 'react';
 
-interface Labels { title: string; child: string; cls: string; guardian: string; mobile: string; message: string; visit: string; send: string; thanks: string; error: string }
+interface Labels { title: string; child: string; cls: string; guardian: string; mobile: string; message: string; visit: string; optIn: string; send: string; thanks: string; error: string }
 
 /** FR-WEB-02 enquiry form: posts to the school's admissions inbox; WhatsApp acknowledgement follows. */
-export function EnquiryForm({ slug, labels, color }: { slug: string; labels: Labels; color: string }) {
+export function EnquiryForm({ slug, labels, color, campaign }: { slug: string; labels: Labels; color: string; campaign?: string }) {
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const submit = async (form: HTMLFormElement) => {
     setState('busy');
     const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    // FR-WEB-03 attribution from the link the family followed.
+    const q = new URLSearchParams(window.location.search);
+    const utm = q.get('utm_source')?.slice(0, 40);
+    const ref = q.get('ref')?.slice(0, 20);
     const res = await fetch(`/api/v1/public/sites/${slug}/enquiries`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ childName: data.childName, classSought: data.classSought, guardianName: data.guardianName, mobile: data.mobile, message: data.message || undefined, wantsVisit: data.wantsVisit === 'on', website: data.website || undefined }),
+      body: JSON.stringify({ childName: data.childName, classSought: data.classSought, guardianName: data.guardianName, mobile: data.mobile, message: data.message || undefined, wantsVisit: data.wantsVisit === 'on', marketingOptIn: data.optIn === 'on', campaign, utmSource: utm || undefined, ref: ref || undefined, website: data.website || undefined }),
     }).catch(() => null);
     setState(res?.ok ? 'done' : 'error');
   };
@@ -29,6 +33,7 @@ export function EnquiryForm({ slug, labels, color }: { slug: string; labels: Lab
       <label className="grid gap-1 text-sm sm:col-span-2">{labels.message}<textarea name="message" rows={3} className={input} /></label>
       <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="wantsVisit" className="size-4" />{labels.visit}</label>
+      <label className="flex items-start gap-2 text-sm sm:col-span-2"><input type="checkbox" name="optIn" className="mt-0.5 size-4" />{labels.optIn}</label>
       {state === 'error' ? <p className="text-sm text-red-700 sm:col-span-2">{labels.error}</p> : null}
       <button type="submit" disabled={state === 'busy'} style={{ background: color }} className="rounded-lg px-4 py-3 font-semibold text-white disabled:opacity-60 sm:col-span-2">{labels.send}</button>
     </form>
