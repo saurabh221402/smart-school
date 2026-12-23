@@ -43,7 +43,7 @@ describe('FR-RPT-02 UDISE+ export', () => {
   it('downloads the SDMS-style sheet with a missing-fields column, audited', async () => {
     const res = await api('principal').get('/api/v1/students/udise/xlsx').buffer(true).parse((r, cb) => { const chunks: Buffer[] = []; r.on('data', (c: Buffer) => chunks.push(c)); r.on('end', () => cb(null, Buffer.concat(chunks))); }).expect(200);
     const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(res.body as Buffer);
+    await wb.xlsx.load(res.body as ArrayBuffer);
     const ws = wb.getWorksheet('UDISE+ students')!;
     expect(ws.getRow(1).getCell(1).value).toBe('Student Name *');
     expect(ws.rowCount).toBe(4);
