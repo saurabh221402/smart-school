@@ -24,7 +24,7 @@
   },
   "devDependencies": {
     "@smartschool/config": "workspace:*",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.12",
     "@types/nodemailer": "^8.0.2",
     "@types/web-push": "^3.6.4",
     "typescript": "~6.0.3",
