@@ -9,7 +9,9 @@ import { QueryState } from '@/components/query-state';
 import { apiDownload } from '@/lib/api';
 import { inr } from '@/lib/fees';
 import { ddmmyyyy, todayIso } from '@/lib/people-types';
+import { can } from '@/lib/nav';
 import { useAction, useScopedQuery } from '@/lib/query';
+import { useShellContext } from '@/lib/use-context';
 
 interface Collection { total: number; count: number; byDay: Array<{ key: string; amount: number }>; byMode: Array<{ key: string; amount: number }>; byHead: Array<{ key: string; amount: number }> }
 interface Outstanding { className: string; students: number; due: number; overdue: number }
@@ -18,17 +20,18 @@ interface Defaulters { summary: Array<{ bucket: string; students: number; amount
 /** FR-FEE-12 reports with Excel export; manual bulk reminder (FR-FEE-09). */
 export default function FeeReportsPage() {
   const t = useTranslations();
-  const [tab, setTab] = useState<'defaulters' | 'collection' | 'outstanding'>('defaulters');
+  const [tab, setTab] = useState<'defaulters' | 'collection' | 'outstanding' | 'settlement'>('defaulters');
+  const ctx = useShellContext().data;
   return (
     <>
       <Link href="/fees" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"><ArrowLeft className="size-4" />{t('fees.counter')}</Link>
       <PageHeader title={t('fees.reportsTitle')} />
       <div role="tablist" className="mb-4 inline-flex rounded-lg border border-border bg-surface p-1">
-        {(['defaulters', 'collection', 'outstanding'] as const).map((k) => (
+        {(['defaulters', 'collection', 'outstanding', ...(can(ctx, 'fees.configure') ? (['settlement'] as const) : [])] as const).map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-md px-4 py-1.5 text-sm font-medium ${tab === k ? 'bg-brand-soft text-brand' : 'text-muted'}`}>{t(`fees.reportTabs.${k}`)}</button>
         ))}
       </div>
-      {tab === 'defaulters' ? <DefaultersReport /> : tab === 'collection' ? <CollectionReport /> : <OutstandingReport />}
+      {tab === 'defaulters' ? <DefaultersReport /> : tab === 'collection' ? <CollectionReport /> : tab === 'settlement' ? <SettlementReport /> : <OutstandingReport />}
     </>
   );
 }
@@ -133,5 +136,40 @@ function OutstandingReport() {
         ]}
       />
     </QueryState>
+  );
+}
+
+interface Settlement { total: number; branches: Array<{ branchId: string; branch: string; code: string; settlesTo: string | null; payments: number; gross: number; gatewayFees: number; net: number }> }
+
+/** FR-FEE-14 online collections per branch and the account each settles to. */
+function SettlementReport() {
+  const t = useTranslations();
+  const [range, setRange] = useState({ from: `${todayIso().slice(0, 7)}-01`, to: todayIso() });
+  const q = useScopedQuery<Settlement>(['fee-settlement', range.from, range.to], `/fees/reports/settlement?from=${range.from}&to=${range.to}`);
+  return (
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Input type="date" className="w-40" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} aria-label={t('settingsPage.from')} />
+        <Input type="date" className="w-40" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} aria-label={t('settingsPage.to')} />
+      </div>
+      <QueryState isLoading={q.isLoading} error={q.error} skeleton={<Skeleton className="h-48" />}>
+        <Card>
+          <CardBody className="pt-4">
+            <DataList
+              rows={q.data?.branches ?? []}
+              rowKey={(b) => b.branchId}
+              columns={[
+                { key: 'branch', header: t('school.branchName'), cell: (b) => b.branch },
+                { key: 'to', header: t('school.settlesTo'), cell: (b) => <span className="font-mono text-xs">{b.settlesTo ?? t('school.mainAccount')}</span> },
+                { key: 'n', header: t('fees.settlement.payments'), cell: (b) => String(b.payments) },
+                { key: 'gross', header: t('fees.settlement.gross'), cell: (b) => inr(b.gross) },
+                { key: 'fees', header: t('fees.settlement.gatewayFees'), cell: (b) => inr(b.gatewayFees) },
+                { key: 'net', header: t('fees.settlement.net'), cell: (b) => inr(b.net) },
+              ]}
+            />
+          </CardBody>
+        </Card>
+      </QueryState>
+    </div>
   );
 }

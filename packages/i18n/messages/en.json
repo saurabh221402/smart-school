@@ -216,7 +216,8 @@
     "EXAM_SCHEDULE_CLASH": "Two papers for this class overlap. Change a date or time.",
     "UNPUBLISH_WINDOW_CLOSED": "Results can only be unpublished within 24 hours.",
     "TIMETABLE_CLASH": "This teacher or room is already busy in that period.",
-    "LEAVE_BALANCE_EXCEEDED": "Not enough leave balance for this request."
+    "LEAVE_BALANCE_EXCEEDED": "Not enough leave balance for this request.",
+    "invalidLinkedAccount": "Enter the linked account id from Razorpay, like acc_ABCdef1234XYZ0."
   },
   "settings": {
     "title": "Settings",
@@ -518,7 +519,12 @@
     "noHolidays": "No holidays added for this year",
     "modules": "Optional modules",
     "modulesHelp": "Switch modules on or off for this branch. Switching off hides a module but keeps its data.",
-    "notInPlan": "Not in plan"
+    "notInPlan": "Not in plan",
+    "settlesTo": "Online fees settle to",
+    "mainAccount": "School main account",
+    "settlesToHelp": "Each branch can receive its online fee collections in its own bank account through a Razorpay Route linked account.",
+    "linkedAccount": "Razorpay linked account id",
+    "linkedAccountHint": "From Razorpay Dashboard → Route → Linked accounts. Leave empty to use the main account."
   },
   "modules": {
     "core": "Core",
@@ -1181,7 +1187,8 @@
     "reportTabs": {
       "defaulters": "Defaulters",
       "collection": "Collection",
-      "outstanding": "Outstanding by class"
+      "outstanding": "Outstanding by class",
+      "settlement": "Settlement"
     },
     "buckets": {
       "0_30": "0–30 days",
@@ -1225,7 +1232,13 @@
     "openingCheckout": "Opening secure checkout…",
     "checkoutClosed": "Payment not completed. You can try again.",
     "reopenCheckout": "Pay now",
-    "checkoutError": "Could not open the payment page. Please try again."
+    "checkoutError": "Could not open the payment page. Please try again.",
+    "settlement": {
+      "payments": "Payments",
+      "gross": "Collected",
+      "gatewayFees": "Gateway fees",
+      "net": "Settled"
+    }
   },
   "quickActions": {
     "markAttendance": "Mark attendance",

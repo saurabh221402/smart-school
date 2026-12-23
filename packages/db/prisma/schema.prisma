@@ -61,23 +61,25 @@ model Organization {
 }
 
 model Branch {
-  id              String          @id @default(uuid(7)) @db.Uuid
-  organizationId  String          @map("organization_id") @db.Uuid
-  code            String
-  name            String
-  institutionType InstitutionType @default(school) @map("institution_type")
-  board           Board           @default(CBSE)
-  address         Json            @default("{}")
-  phone           String?
-  email           String?
-  logoFileId      String?         @map("logo_file_id") @db.Uuid
-  timezone        String          @default("Asia/Kolkata")
-  currency        String          @default("INR")
-  latitude        Decimal?        @db.Decimal(9, 6)
-  longitude       Decimal?        @db.Decimal(9, 6)
-  archivedAt      DateTime?       @map("archived_at") @db.Timestamptz(3)
-  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id               String          @id @default(uuid(7)) @db.Uuid
+  organizationId   String          @map("organization_id") @db.Uuid
+  code             String
+  name             String
+  institutionType  InstitutionType @default(school) @map("institution_type")
+  board            Board           @default(CBSE)
+  address          Json            @default("{}")
+  phone            String?
+  email            String?
+  logoFileId       String?         @map("logo_file_id") @db.Uuid
+  /// FR-FEE-14 gateway linked account (Razorpay Route) that receives this branch's online collections.
+  paymentAccountId String?         @map("payment_account_id")
+  timezone         String          @default("Asia/Kolkata")
+  currency         String          @default("INR")
+  latitude         Decimal?        @db.Decimal(9, 6)
+  longitude        Decimal?        @db.Decimal(9, 6)
+  archivedAt       DateTime?       @map("archived_at") @db.Timestamptz(3)
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organization  Organization   @relation(fields: [organizationId], references: [id])
   academicYears AcademicYear[]

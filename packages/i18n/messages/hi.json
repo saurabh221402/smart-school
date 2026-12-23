@@ -216,7 +216,8 @@
     "EXAM_SCHEDULE_CLASH": "इस कक्षा के दो पेपर का समय टकरा रहा है। तारीख या समय बदलें।",
     "UNPUBLISH_WINDOW_CLOSED": "परिणाम केवल 24 घंटे के भीतर वापस लिए जा सकते हैं।",
     "TIMETABLE_CLASH": "यह शिक्षक या कमरा उस पीरियड में पहले से व्यस्त है।",
-    "LEAVE_BALANCE_EXCEEDED": "इस अनुरोध के लिए पर्याप्त छुट्टी शेष नहीं है।"
+    "LEAVE_BALANCE_EXCEEDED": "इस अनुरोध के लिए पर्याप्त छुट्टी शेष नहीं है।",
+    "invalidLinkedAccount": "Razorpay से लिंक्ड अकाउंट आईडी डालें, जैसे acc_ABCdef1234XYZ0।"
   },
   "settings": {
     "title": "सेटिंग्स",
@@ -518,7 +519,12 @@
     "noHolidays": "इस वर्ष कोई छुट्टी नहीं जोड़ी गई",
     "modules": "वैकल्पिक मॉड्यूल",
     "modulesHelp": "इस शाखा के लिए मॉड्यूल चालू या बंद करें। बंद करने पर मॉड्यूल छिप जाता है, पर उसका डेटा सुरक्षित रहता है।",
-    "notInPlan": "प्लान में नहीं"
+    "notInPlan": "प्लान में नहीं",
+    "settlesTo": "ऑनलाइन फ़ीस किस खाते में",
+    "mainAccount": "स्कूल का मुख्य खाता",
+    "settlesToHelp": "हर शाखा Razorpay Route लिंक्ड अकाउंट से अपनी ऑनलाइन फ़ीस अपने बैंक खाते में ले सकती है।",
+    "linkedAccount": "Razorpay लिंक्ड अकाउंट आईडी",
+    "linkedAccountHint": "Razorpay Dashboard → Route → Linked accounts से। मुख्य खाते के लिए खाली छोड़ें।"
   },
   "modules": {
     "core": "मुख्य",
@@ -1181,7 +1187,8 @@
     "reportTabs": {
       "defaulters": "बकायेदार",
       "collection": "वसूली",
-      "outstanding": "कक्षा-वार बकाया"
+      "outstanding": "कक्षा-वार बकाया",
+      "settlement": "सेटलमेंट"
     },
     "buckets": {
       "0_30": "0–30 दिन",
@@ -1225,7 +1232,13 @@
     "openingCheckout": "सुरक्षित भुगतान पेज खुल रहा है…",
     "checkoutClosed": "भुगतान पूरा नहीं हुआ। आप फिर से कोशिश कर सकते हैं।",
     "reopenCheckout": "अभी भुगतान करें",
-    "checkoutError": "भुगतान पेज नहीं खुल सका। कृपया फिर से कोशिश करें।"
+    "checkoutError": "भुगतान पेज नहीं खुल सका। कृपया फिर से कोशिश करें।",
+    "settlement": {
+      "payments": "भुगतान",
+      "gross": "संग्रह",
+      "gatewayFees": "गेटवे शुल्क",
+      "net": "जमा"
+    }
   },
   "quickActions": {
     "markAttendance": "हाज़िरी लगाएँ",

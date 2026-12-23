@@ -5,7 +5,7 @@ import { RequirePermission } from '../../common/auth/access.decorators';
 import { CurrentPrincipal } from '../../common/auth/principal.decorator';
 import type { Principal } from '../../common/context/request-context';
 import { ApiZodBody, ZBody, ZQuery } from '../../common/validation/zod';
-import { zAcademicYearCreate, zBranchCreate, zBranchUpdate, zHolidayCreate, zHolidayQuery, zModuleToggle } from './tenancy.schemas';
+import { zAcademicYearCreate, zBranchCreate, zBranchUpdate, zHolidayCreate, zHolidayQuery, zModuleToggle, zPaymentAccount } from './tenancy.schemas';
 import { TenancyService } from './tenancy.service';
 
 import { Id } from '../../common/validation/uuid.pipe';
@@ -40,6 +40,13 @@ export class TenancyController {
   @ApiZodBody(zBranchUpdate)
   updateBranch(@CurrentPrincipal() p: Principal, @Param('id', Id) id: string, @ZBody(zBranchUpdate) body: z.infer<typeof zBranchUpdate>) {
     return this.svc.updateBranch(p, id, body);
+  }
+
+  @Put('branches/:id/payment-account')
+  @RequirePermission('org.settings.manage')
+  @ApiZodBody(zPaymentAccount)
+  paymentAccount(@CurrentPrincipal() p: Principal, @Param('id', Id) id: string, @ZBody(zPaymentAccount) body: z.infer<typeof zPaymentAccount>) {
+    return this.svc.setPaymentAccount(p, id, body);
   }
 
   @Post('branches/:id/archive')

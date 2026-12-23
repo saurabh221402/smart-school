@@ -14,7 +14,7 @@ import { useShellContext } from '@/lib/use-context';
 interface Year { id: string; name: string; startsOn: string; endsOn: string; isCurrent: boolean; status: 'planned' | 'open' | 'closed' }
 interface Holiday { id: string; date: string; name: string; type: 'holiday' | 'working_saturday' | 'event' }
 interface ModuleRow { key: string; optional: boolean; release: string; entitled: boolean; enabled: boolean }
-interface Branch { id: string; code: string; name: string; board: string; archivedAt: string | null }
+interface Branch { id: string; code: string; name: string; board: string; archivedAt: string | null; paymentAccountId: string | null }
 
 const ddmmyyyy = (iso: string) => iso.slice(0, 10).split('-').reverse().join('-');
 
@@ -55,7 +55,13 @@ function BranchesCard() {
   const errorMessage = useErrorMessage();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ code: '', name: '', board: 'CBSE' });
+  const [account, setAccount] = useState<{ id: string; value: string } | null>(null);
   const q = useQuery({ queryKey: key('branches'), queryFn: () => api<Branch[]>('/branches') });
+  const saveAccount = useMutation({
+    mutationFn: () => api(`/branches/${account!.id}/payment-account`, { method: 'PUT', body: { accountId: account!.value.trim() || null } }),
+    onSuccess: () => { setAccount(null); toast.success(t('common.saved')); void qc.invalidateQueries({ queryKey: key('branches') }); },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
   const create = useMutation({
     mutationFn: () => api<Branch>('/branches', { method: 'POST', body: form }),
     onSuccess: () => {
@@ -78,10 +84,20 @@ function BranchesCard() {
               { key: 'name', header: t('school.branchName'), cell: (b) => b.name },
               { key: 'code', header: t('school.branchCode'), cell: (b) => <span className="font-mono text-xs">{b.code}</span> },
               { key: 'board', header: t('school.board'), cell: (b) => b.board },
+              {
+                key: 'account', header: t('school.settlesTo'),
+                cell: (b) => <button type="button" className="text-left text-xs underline-offset-2 hover:underline" onClick={() => setAccount({ id: b.id, value: b.paymentAccountId ?? '' })}>{b.paymentAccountId ?? t('school.mainAccount')}</button>,
+              },
             ]}
           />
         </QueryState>
       </CardBody>
+      {account ? (
+        <Dialog open onOpenChange={(o) => !o && setAccount(null)} title={t('school.settlesTo')} description={t('school.settlesToHelp')} closeLabel={t('common.close')}
+          footer={<Button onClick={() => saveAccount.mutate()} loading={saveAccount.isPending}>{t('common.save')}</Button>}>
+          <Field label={t('school.linkedAccount')} hint={t('school.linkedAccountHint')}><Input value={account.value} onChange={(e) => setAccount({ ...account, value: e.target.value })} placeholder="acc_XXXXXXXXXXXXXX" /></Field>
+        </Dialog>
+      ) : null}
       <Dialog
         open={open}
         onOpenChange={setOpen}

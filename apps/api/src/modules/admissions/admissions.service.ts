@@ -217,7 +217,7 @@ export class AdmissionsService {
       });
       let checkoutUrl: string | null = null;
       if (rules.fee > 0) {
-        const order = await this.providers.payments.createOrder({ amountPaise: rules.fee, currency: 'INR', receipt: app.id, notes: { applicationId: app.id, organizationId } });
+        const order = await this.providers.payments.createOrder({ amountPaise: rules.fee, currency: 'INR', receipt: app.id, notes: { applicationId: app.id, organizationId, branchId }, linkedAccountId: branch.paymentAccountId ?? undefined });
         await tx.admissionApplication.update({ where: { id: app.id }, data: { gatewayOrderId: order.orderId } });
         checkoutUrl = this.checkout(order.orderId, app.fee, app.token);
       } else await this.received(tx, app.id);

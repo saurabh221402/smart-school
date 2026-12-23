@@ -26,3 +26,6 @@ export const zHolidayCreate = z.object({
 });
 export const zHolidayQuery = z.object({ from: zDate, to: zDate });
 export const zModuleToggle = z.object({ enabled: z.boolean() });
+
+/** FR-FEE-14 Razorpay Route linked account for the branch; null stops routing (school's main account). */
+export const zPaymentAccount = z.object({ accountId: z.string().trim().regex(/^acc_[A-Za-z0-9]{8,24}$/, 'errors.invalidLinkedAccount').nullable() });

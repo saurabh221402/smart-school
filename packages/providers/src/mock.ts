@@ -80,6 +80,8 @@ export class MockEmail implements EmailProvider {
 export class MockPaymentGateway implements PaymentGateway {
   readonly key = 'mock';
   private readonly payments = new Map<string, { amountPaise: number; at: Date }>();
+  /** Orders created, for tests and the dev console (FR-FEE-14 routing is visible here). */
+  readonly orders = new Map<string, CreateOrderInput>();
   constructor(private readonly secret: string, private readonly checkoutBaseUrl: string) {}
 
   checkoutUrl(orderId: string, amountPaise: number): string {
@@ -88,6 +90,7 @@ export class MockPaymentGateway implements PaymentGateway {
 
   async createOrder(input: CreateOrderInput): Promise<GatewayOrder> {
     const orderId = `order_mock_${randomUUID()}`;
+    this.orders.set(orderId, input);
     return { orderId, amountPaise: input.amountPaise, checkoutUrl: this.checkoutUrl(orderId, input.amountPaise) };
   }
 

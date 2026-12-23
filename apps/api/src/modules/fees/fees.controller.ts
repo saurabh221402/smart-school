@@ -138,6 +138,9 @@ export class FeesController {
   @Get('reports/collection') @RequirePermission('reports.view')
   collectionReport(@CurrentPrincipal() p: Principal, @ZQuery(zRange) q: z.infer<typeof zRange>) { return this.reports.collection(p, q.from, q.to); }
 
+  @Get('reports/settlement') @RequirePermission('fees.configure')
+  settlement(@CurrentPrincipal() p: Principal, @ZQuery(zRange) q: z.infer<typeof zRange>) { return this.reports.settlement(p, q.from, q.to); }
+
   @Get('reports/outstanding') @RequirePermission('reports.view')
   outstanding(@CurrentPrincipal() p: Principal) { return this.reports.outstanding(p); }
 

@@ -22,6 +22,21 @@ export class FeesReportsService {
     return p.branchId ? [p.branchId] : p.allowedBranchIds;
   }
 
+  /** FR-FEE-14 online collections per branch and where they settle (linked account or the school's main account). */
+  async settlement(p: Principal, from: string, to: string) {
+    const tx = this.db.tx;
+    const ids = this.branchIds(p);
+    const branches = await tx.branch.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, code: true, paymentAccountId: true }, orderBy: { name: 'asc' } });
+    const rows = await tx.payment.groupBy({ by: ['branchId'], where: { branchId: { in: ids }, mode: 'online', status: 'success', receivedOn: { gte: parseIsoDate(from), lte: parseIsoDate(to) } }, _sum: { amount: true, settlementFee: true }, _count: true });
+    const out = branches.map((b) => {
+      const r = rows.find((x) => x.branchId === b.id);
+      const gross = n(r?._sum.amount ?? 0n);
+      const fees = n(r?._sum.settlementFee ?? 0n);
+      return { branchId: b.id, branch: b.name, code: b.code, settlesTo: b.paymentAccountId ?? null, payments: r?._count ?? 0, gross, gatewayFees: fees, net: gross - fees };
+    });
+    return { from, to, branches: out, total: out.reduce((t, x) => t + x.gross, 0) };
+  }
+
   async collection(p: Principal, from: string, to: string) {
     const tx = this.db.tx;
     const range = { gte: parseIsoDate(from), lte: parseIsoDate(to) };

@@ -7,7 +7,7 @@ import { requireBranch } from '../../common/auth/principal.decorator';
 import type { Principal } from '../../common/context/request-context';
 import { Db } from '../../common/db/db.service';
 import { AppError, notFound } from '../../common/errors/app-error';
-import { zAcademicYearCreate, zBranchCreate, zBranchUpdate, zHolidayCreate } from './tenancy.schemas';
+import { zAcademicYearCreate, zBranchCreate, zBranchUpdate, zHolidayCreate, type zPaymentAccount } from './tenancy.schemas';
 
 const asDate = (s: string) => new Date(`${s}T00:00:00.000Z`);
 
@@ -62,6 +62,15 @@ export class TenancyService {
     const after = await this.db.tx.branch.update({ where: { id }, data: input });
     await this.audit.record({ action: 'branch.update', entityType: 'branch', entityId: id, before, after, branchId: id });
     return after;
+  }
+
+  /** FR-FEE-14: online fee collections of this branch settle to its own linked account. Owner only, audited. */
+  async setPaymentAccount(p: Principal, id: string, input: z.infer<typeof zPaymentAccount>) {
+    const before = await this.branchInScope(p, id, 'org.settings.manage');
+    if (before.archivedAt) throw new AppError('BRANCH_ARCHIVED');
+    const after = await this.db.tx.branch.update({ where: { id }, data: { paymentAccountId: input.accountId } });
+    await this.audit.record({ action: 'branch.payment_account', entityType: 'branch', entityId: id, before: { paymentAccountId: before.paymentAccountId }, after: { paymentAccountId: after.paymentAccountId }, branchId: id });
+    return { id, paymentAccountId: after.paymentAccountId };
   }
 
   async archiveBranch(p: Principal, id: string) {

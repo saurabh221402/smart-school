@@ -177,7 +177,8 @@ export class FeesCollectionService {
     const payment = await tx.payment.create({
       data: { organizationId: student.organizationId, branchId: student.branchId, studentId, amount: BigInt(amount), mode: 'online', status: 'pending', idempotencyKey, gateway: this.providers.payments.key, payerUserId: p.userId, intendedInvoiceIds: invoices.map((i) => i.id) },
     });
-    const order = await this.providers.payments.createOrder({ amountPaise: amount, currency: 'INR', receipt: payment.id, notes: { paymentId: payment.id, organizationId: student.organizationId } });
+    const branch = await tx.branch.findUniqueOrThrow({ where: { id: student.branchId }, select: { paymentAccountId: true } });
+    const order = await this.providers.payments.createOrder({ amountPaise: amount, currency: 'INR', receipt: payment.id, notes: { paymentId: payment.id, organizationId: student.organizationId, branchId: student.branchId }, linkedAccountId: branch.paymentAccountId ?? undefined });
     await tx.payment.update({ where: { id: payment.id }, data: { gatewayOrderId: order.orderId } });
     await this.audit.record({ action: 'fee.online_start', entityType: 'payment', entityId: payment.id, after: { amount, invoices: invoices.length } });
     return { paymentId: payment.id, amount, checkoutUrl: order.checkoutUrl };

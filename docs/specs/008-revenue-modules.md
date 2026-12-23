@@ -1,6 +1,6 @@
 # 008 — Revenue modules (M8)
 
-Requirements: FR-TRN-01..03, FR-PAY-01..03, FR-LIB-01, FR-ADM-02/03, FR-ATT-00 (UI), FR-TTB-02, FR-FEE-13. Payroll, library, admissions CRM and the rest of M8 follow in later sections.
+Requirements: FR-TRN-01..03, FR-PAY-01..03, FR-LIB-01, FR-ADM-02/03, FR-ATT-00 (UI), FR-TTB-02, FR-FEE-13, FR-FEE-14. Payroll, library, admissions CRM and the rest of M8 follow in later sections.
 Decisions: [ADR 0014](../decisions/0014-revenue-modules.md).
 
 ## Transport (FR-TRN-01..03)
@@ -100,3 +100,10 @@ Tests: `packages/contracts/src/timetable.test.ts`, `apps/api/test/timetable-gene
 API (module `tally`, `tally.export`): `GET|PUT /tally/settings`, `GET /tally/summary`, `GET /tally/vouchers.xml?from&to`,
 `GET /tally/masters.xml`. Web: `/tally` with ledger mapping, date range, totals, downloads and import steps.
 Tests: `packages/contracts/src/tally.test.ts`, `apps/api/test/tally.test.ts`.
+
+## Payment split by branch (FR-FEE-14)
+
+`PUT /branches/:id/payment-account {accountId|null}` (`org.settings.manage`), `GET /fees/reports/settlement?from&to`
+(`fees.configure`). Orders pass `linkedAccountId`; the Razorpay adapter turns it into an order transfer. Web: "Online fees
+settle to" on the branches card, Settlement tab in fee reports. Test: `apps/api/test/payment-split.test.ts`.
+Operations: create each branch's linked account in Razorpay Dashboard → Route (KYC per account) before entering it.
