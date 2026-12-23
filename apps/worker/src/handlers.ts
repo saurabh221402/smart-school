@@ -9,6 +9,7 @@ import { billingDaily } from './jobs/billing';
 import { exportOrganization } from './jobs/export';
 import { dailyDigest, escalateTickets } from './jobs/engagement';
 import { transportHousekeeping } from './jobs/transport';
+import { libraryOverdue } from './jobs/library';
 import { renderPlatformInvoice } from './billing/invoice';
 import { computeMetrics } from './jobs/metrics';
 import { logger } from './logger';
@@ -110,6 +111,11 @@ export async function registerHandlers({ dispatcher, boss, prisma }: WorkerDeps)
   await boss.createQueue('transport-housekeeping');
   await boss.schedule('transport-housekeeping', '*/30 * * * *', null, { tz: 'Asia/Kolkata' });
   await boss.work('transport-housekeeping', async () => { const r = await transportHousekeeping(prisma); if (r.closed || r.purged) logger.info(r, 'transport housekeeping'); });
+
+  // FR-LIB-01: overdue library books, once and then weekly, at 10:00.
+  await boss.createQueue('library-overdue');
+  await boss.schedule('library-overdue', '0 10 * * *', null, { tz: 'Asia/Kolkata' });
+  await boss.work('library-overdue', async () => { const n = await libraryOverdue(prisma, appUrl); if (n) logger.info({ messages: n }, 'library overdue reminders'); });
 
   // FR-AUD-02: organization data export (zip of CSVs and files).
   await boss.createQueue('organization-export');

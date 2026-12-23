@@ -21,6 +21,7 @@ const zEnv = z.object({
   // Relative paths resolve from the repository root so the API and worker share one directory.
   STORAGE_LOCAL_DIR: z.string().default('.data/files').transform((d) => path.resolve(__dirname, '../../../..', d)),
   ANALYTICS_PROVIDER: z.string().default('noop'),
+  BOOK_LOOKUP_PROVIDER: z.enum(['mock', 'openlibrary', 'off']).default('mock'),
   PAYMENT_WEBHOOK_SECRET: z.string().default('mock-webhook-secret'),
   FILE_URL_SECRET: z.string().default('dev-file-secret'),
   VAPID_PUBLIC_KEY: z.string().optional(),

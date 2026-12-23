@@ -17,3 +17,4 @@ export * from './staff';
 export * from './billing';
 export * from './transport';
 export * from './payroll';
+export * from './library';

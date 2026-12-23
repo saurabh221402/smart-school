@@ -47,6 +47,7 @@ send **pre-approved templates**, so each key must be registered once per languag
 | bus_boarded | Utility | school, student, route, time |
 | bus_dropped | Utility | school, student, stop, time |
 | payslip_ready | Utility | school, month, amount, link |
+| library_overdue | Utility | school, title, student, due, link |
 
 ## SMS (DLT, MSG91)
 

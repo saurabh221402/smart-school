@@ -1,10 +1,11 @@
+import { MockBookLookup, NoBookLookup, OpenLibraryLookup } from './books';
 import { LocalFileStore, MockEmail, MockOutbox, MockPaymentGateway, MockSms, MockWhatsApp, NoopAnalytics } from './mock';
 import { Msg91Sms } from './msg91';
 import { MockPush, WebPushProvider } from './push';
 import { RazorpayGateway } from './razorpay';
 import { S3FileStore } from './s3';
 import { SmtpEmail } from './smtp';
-import type { Analytics, EmailProvider, FileStore, PaymentGateway, PushProvider, SmsProvider, WhatsAppProvider } from './types';
+import type { Analytics, BookLookup, EmailProvider, FileStore, PaymentGateway, PushProvider, SmsProvider, WhatsAppProvider } from './types';
 import { WhatsAppCloudProvider } from './whatsapp-cloud';
 
 export * from './types';
@@ -15,6 +16,7 @@ export * from './whatsapp-cloud';
 export * from './msg91';
 export * from './smtp';
 export * from './s3';
+export * from './books';
 
 export interface Providers {
   whatsapp: WhatsAppProvider;
@@ -24,6 +26,7 @@ export interface Providers {
   files: FileStore;
   analytics: Analytics;
   push: PushProvider;
+  books: BookLookup;
   /** Present when any mock messaging adapter is active (dev/test). */
   mockOutbox?: MockOutbox;
 }
@@ -36,6 +39,7 @@ export interface ProviderEnv {
   STORAGE_PROVIDER?: string;
   STORAGE_LOCAL_DIR?: string;
   ANALYTICS_PROVIDER?: string;
+  BOOK_LOOKUP_PROVIDER?: string;
   PAYMENT_WEBHOOK_SECRET?: string;
   FILE_URL_SECRET?: string;
   PUBLIC_API_URL?: string;
@@ -108,7 +112,9 @@ export function createProviders(env: ProviderEnv, log: (m: string) => void = () 
     env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY
       ? new WebPushProvider(env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY, env.VAPID_SUBJECT ?? 'mailto:support@smartschool.in')
       : new MockPush(outbox);
-  return { whatsapp, sms, email, payments, files, analytics, push, mockOutbox: outbox };
+  const bookKey = env.BOOK_LOOKUP_PROVIDER ?? 'mock';
+  const books: BookLookup = bookKey === 'mock' ? new MockBookLookup() : bookKey === 'openlibrary' ? new OpenLibraryLookup() : bookKey === 'off' ? new NoBookLookup() : unsupported('Book lookup', bookKey);
+  return { whatsapp, sms, email, payments, files, analytics, push, books, mockOutbox: outbox };
 }
 
 function parseJson(v: string | undefined): Record<string, string> {

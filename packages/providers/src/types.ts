@@ -133,3 +133,11 @@ export interface PushProvider {
   readonly publicKey: string | null;
   send(target: PushTarget, payload: PushPayload): Promise<'sent' | 'gone' | 'failed'>;
 }
+
+export interface BookInfo { title: string; authors: string[]; publisher: string | null; year: number | null; pages: number | null }
+
+/** FR-LIB-01 catalogue lookup by ISBN. Only the ISBN leaves the system. */
+export interface BookLookup {
+  readonly key: string;
+  lookup(isbn: string): Promise<BookInfo | null>;
+}

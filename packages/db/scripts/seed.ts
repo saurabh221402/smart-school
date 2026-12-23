@@ -342,6 +342,7 @@ async function addOns(prisma: ReturnType<typeof createPrismaClient>, orgId: stri
     await seedTimetable(prisma, orgId, b.id);
     if (b.code === 'MAIN') await seedTransport(prisma, orgId, b.id);
     if (b.code === 'MAIN') await seedPayroll(prisma, orgId, b.id);
+    if (b.code === 'MAIN') await seedLibrary(prisma, orgId, b.id);
     // Demo teacher (+916000000005) also teaches Maths and Science in their class, for marks entry.
     const teacher = await prisma.membership.findFirst({ where: { organizationId: orgId, branchId: b.id, user: { mobile: '+916000000005' }, role: { key: 'teacher' } } });
     if (teacher && (await prisma.teacherAssignment.count({ where: { membershipId: teacher.id, subjectId: { not: null } } })) === 0) {
@@ -362,6 +363,38 @@ async function addOns(prisma: ReturnType<typeof createPrismaClient>, orgId: stri
 }
 
 const code = (c: string) => c;
+
+/** M8 library add-on on the main campus: a small catalogue and a few loans (one overdue, for the demo parent's child). */
+async function seedLibrary(prisma: ReturnType<typeof createPrismaClient>, orgId: string, branchId: string) {
+  if (await prisma.book.count({ where: { branchId } })) return;
+  await prisma.branchModule.upsert({ where: { branchId_moduleKey: { branchId, moduleKey: 'library' } }, create: { organizationId: orgId, branchId, moduleKey: 'library', enabled: true, source: 'addon' }, update: { enabled: true, source: 'addon' } });
+  const titles = [
+    ['Wings of Fire', 'A. P. J. Abdul Kalam', '9788173711466', 'Biography'], ['Malgudi Days', 'R. K. Narayan', '9780143333623', 'Stories'], ['The Story of My Experiments with Truth', 'M. K. Gandhi', '9788172345105', 'Biography'],
+    ['Panchatantra', 'Vishnu Sharma', null, 'Stories'], ['Godan', 'Premchand', null, 'Hindi literature'], ['NCERT Mathematics Class 5', 'NCERT', null, 'Textbook'],
+    ['Ignited Minds', 'A. P. J. Abdul Kalam', '9780143029823', 'Non-fiction'], ['The Jungle Book', 'Rudyard Kipling', null, 'Stories'],
+  ] as const;
+  let n = 1;
+  const copyIds: string[] = [];
+  for (const [title, author, isbn, subject] of titles) {
+    const book = await prisma.book.create({
+      data: { organizationId: orgId, branchId, title, authors: [author], isbn, subject, rack: `R-${(n % 4) + 1}`, copies: { create: [0, 1, 2].map(() => ({ organizationId: orgId, branchId, accessionNo: `LIB-${String(n++).padStart(4, '0')}` })) } },
+      include: { copies: true },
+    });
+    copyIds.push(book.copies[0]!.id);
+  }
+  const issuer = (await prisma.membership.findFirstOrThrow({ where: { organizationId: orgId, branchId, role: { key: 'principal' } } })).id;
+  const parent = await prisma.guardian.findMany({ where: { organizationId: orgId, mobile: '+916000000007' }, select: { id: true } });
+  const kid = await prisma.studentGuardian.findFirst({ where: { guardianId: { in: parent.map((g) => g.id) }, student: { branchId } }, select: { studentId: true } });
+  const others = await prisma.student.findMany({ where: { branchId, status: 'active' }, select: { id: true }, take: 3, orderBy: { admissionNo: 'asc' } });
+  const today = new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()) + 'T00:00:00Z');
+  const day = (d: number) => new Date(today.getTime() + d * 864e5);
+  const loans = [kid?.studentId, ...others.map((o) => o.id)].filter((x): x is string => !!x).slice(0, 4).map((studentId, i) => ({ studentId, copyId: copyIds[i]!, issuedOn: day(i === 0 ? -20 : -3 - i), dueOn: day(i === 0 ? -6 : 11 - i) }));
+  for (const l of loans) {
+    await prisma.bookLoan.create({ data: { organizationId: orgId, branchId, issuedBy: issuer, ...l } });
+    await prisma.bookCopy.update({ where: { id: l.copyId }, data: { status: 'issued' } });
+  }
+  console.log(`  MAIN: library with ${titles.length} titles, ${loans.length} loans`);
+}
 
 /** M8 payroll add-on on the main campus: the standard structure and a salary for every staff member. */
 async function seedPayroll(prisma: ReturnType<typeof createPrismaClient>, orgId: string, branchId: string) {

@@ -1,6 +1,6 @@
 # 008 — Revenue modules (M8)
 
-Requirements: FR-TRN-01..03, FR-PAY-01..03. Payroll, library, admissions CRM and the rest of M8 follow in later sections.
+Requirements: FR-TRN-01..03, FR-PAY-01..03, FR-LIB-01. Payroll, library, admissions CRM and the rest of M8 follow in later sections.
 Decisions: [ADR 0014](../decisions/0014-revenue-modules.md).
 
 ## Transport (FR-TRN-01..03)
@@ -45,3 +45,19 @@ edit payslip LOP/note, lock, delete draft), `runs/:id/bank-file` (CSV, locked on
 **Web.** `/payroll` (runs with review table and lock dialog, salaries, structures editor), `/payslips` and printable `/payslips/[id]`.
 
 **Tests.** `apps/api/test/payroll.test.ts`, `packages/contracts/src/payroll.test.ts`.
+
+## Library (FR-LIB-01)
+
+**Data.** `books` (title, authors, ISBN, rack), `book_copies` (accession number unique per branch; available/issued/lost/withdrawn),
+`book_loans` (student or staff, due date, fine, fine status, invoice, reminder time). Settings: `library.loanDays` (14),
+`library.finePerDay` (₹1), `library.maxBooks` (student 2, staff 5).
+
+**API** (`/api/v1/library`, module `library`, `library.manage` unless noted): summary, books (search by title, author,
+ISBN, accession no.), `isbn/:isbn` lookup, add book with copies, add copies, withdraw copy, `borrower?code=`, `issue`,
+`return` (with `lost`), loans (open/overdue/returned), staff fine settle/waive, `students/:id` (`library.view`, S scope).
+
+**Worker.** `library-overdue` daily at 10:00: guardians (in-app and WhatsApp) or the staff member (in-app), then weekly.
+
+**Web.** `/library` (desk, catalogue with ISBN lookup, loans), library card on the student page.
+
+**Tests.** `apps/api/test/library.test.ts`, `apps/worker/src/library.test.ts`, `packages/contracts/src/library.test.ts`, Open Library adapter test.

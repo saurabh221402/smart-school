@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { OpenLibraryLookup } from './books';
 import { Msg91Sms } from './msg91';
 import { RazorpayGateway } from './razorpay';
 import { WhatsAppCloudProvider } from './whatsapp-cloud';
@@ -102,5 +103,16 @@ describe('Msg91Sms (PRD 15)', () => {
   it('fails without a registered DLT template instead of sending unregistered text', async () => {
     const s = new Msg91Sms({ authKey: 'k', sender: 'SMTSCL', templates: {} }, fakeFetch([]).fn);
     expect(await s.send({ to: '+919812345678', templateKey: 'notice', text: 'x' })).toMatchObject({ status: 'failed', error: 'no_dlt_template' });
+  });
+});
+
+describe('FR-LIB-01 Open Library lookup', () => {
+  it('maps the books API and returns null on failure', async () => {
+    const ok = new OpenLibraryLookup((async () => new Response(JSON.stringify({ 'ISBN:9780143333623': { title: 'Malgudi Days', authors: [{ name: 'R. K. Narayan' }], publishers: [{ name: 'Penguin' }], publish_date: 'March 2006', number_of_pages: 256 } }))) as typeof fetch);
+    expect(await ok.lookup('9780143333623')).toEqual({ title: 'Malgudi Days', authors: ['R. K. Narayan'], publisher: 'Penguin', year: 2006, pages: 256 });
+    const down = new OpenLibraryLookup((async () => { throw new Error('offline'); }) as typeof fetch);
+    expect(await down.lookup('9780143333623')).toBeNull();
+    const empty = new OpenLibraryLookup((async () => new Response('{}')) as typeof fetch);
+    expect(await empty.lookup('1')).toBeNull();
   });
 });

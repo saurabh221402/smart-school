@@ -79,7 +79,8 @@
     "bus": "बस ट्रिप",
     "transport": "परिवहन",
     "payroll": "वेतन",
-    "payslips": "मेरी वेतन पर्चियाँ"
+    "payslips": "मेरी वेतन पर्चियाँ",
+    "library": "पुस्तकालय"
   },
   "roles": {
     "platform_admin": "प्लेटफ़ॉर्म एडमिन",
@@ -329,6 +330,18 @@
     "transportWhatsappAlerts": {
       "label": "बस अलर्ट व्हाट्सऐप पर",
       "help": "\"बस पास है\" और बस में चढ़ने-उतरने के अलर्ट व्हाट्सऐप पर भी भेजें (क्रेडिट लगते हैं)। ऐप सूचनाएँ हमेशा भेजी जाती हैं।"
+    },
+    "libraryLoanDays": {
+      "label": "पुस्तकालय ऋण अवधि (दिन)",
+      "help": "जारी होने के इतने दिन बाद किताब लौटानी है।"
+    },
+    "libraryFinePerDay": {
+      "label": "देरी पर प्रतिदिन पुस्तकालय जुर्माना (₹)",
+      "help": "नियत तिथि के बाद हर दिन के लिए लौटाते समय लिया जाता है। 0 से जुर्माना बंद। छात्रों का जुर्माना उनकी फ़ीस में जुड़ता है।"
+    },
+    "libraryMaxBooks": {
+      "label": "एक व्यक्ति कितनी किताबें ले सकता है",
+      "help": "एक समय में छात्र या कर्मचारी के पास अधिकतम किताबें।"
     }
   },
   "messages": {
@@ -362,7 +375,8 @@
     "bus_boarded": "{school}: {student} {time} पर {route} की बस में सवार हुए।",
     "bus_dropped": "{school}: {student} {time} पर {stop} पर बस से उतर गए।",
     "daily_digest": "{school} · {date}: संग्रह {collected}; उपस्थिति {attendance} ({absent} अनुपस्थित); {pending} काम आपके इंतज़ार में। {link}",
-    "payslip_ready": "{school}: {month} की आपकी वेतन पर्ची तैयार है। शुद्ध वेतन {amount}। देखें: {link}"
+    "payslip_ready": "{school}: {month} की आपकी वेतन पर्ची तैयार है। शुद्ध वेतन {amount}। देखें: {link}",
+    "library_overdue": "{school}: {student} द्वारा ली गई पुस्तकालय की किताब \"{title}\" {due} को लौटानी थी। कृपया लौटा दें। {link}"
   },
   "shell": {
     "allBranches": "सभी शाखाएँ"
@@ -2069,5 +2083,80 @@
     "totalDeductions": "कुल कटौती",
     "netPay": "शुद्ध वेतन",
     "computerGenerated": "यह कंप्यूटर से बनी वेतन पर्ची है, इस पर हस्ताक्षर की ज़रूरत नहीं।"
+  },
+  "library": {
+    "title": "पुस्तकालय",
+    "description": "बारकोड स्कैनर से किताबें देना और लेना, सूची, देर वाली किताबें और जुर्माना।",
+    "stats": {
+      "titles": "शीर्षक",
+      "copies": "प्रतियाँ",
+      "issued": "अभी जारी",
+      "overdue": "देर से"
+    },
+    "tabs": {
+      "desk": "काउंटर",
+      "catalogue": "सूची",
+      "loans": "जारी किताबें"
+    },
+    "issue": "जारी करें",
+    "return": "वापस लें",
+    "issueHelp": "प्रवेश संख्या या कर्मचारी कोड स्कैन/टाइप करें, Enter दबाएँ, फिर हर किताब स्कैन करें।",
+    "returnHelp": "किताब का बारकोड स्कैन कर Enter दबाएँ। देर से लौटाने पर जुर्माना अपने-आप लगता है।",
+    "borrower": "प्रवेश संख्या या कर्मचारी कोड",
+    "borrowerPlaceholder": "जैसे MAIN/2026/0013",
+    "find": "खोजें",
+    "kind": {
+      "student": "छात्र",
+      "staff": "कर्मचारी"
+    },
+    "holding": "{limit} में से {count} किताबें",
+    "nextBorrower": "अगला व्यक्ति",
+    "dueOn": "{date} तक",
+    "bookBarcode": "किताब का बारकोड (परिग्रहण संख्या)",
+    "recent": "अभी-अभी",
+    "nothingYet": "जारी और वापसी यहाँ दिखेंगी।",
+    "issuedLine": "\"{title}\" {name} को जारी, {due} तक",
+    "returnedLine": "\"{title}\" {name} से वापस",
+    "returnedLate": "\"{title}\" {name} से: {days} दिन देर, जुर्माना {fine}",
+    "searchPlaceholder": "शीर्षक, लेखक, ISBN या परिग्रहण संख्या",
+    "addBook": "किताब जोड़ें",
+    "noBooks": "कोई किताब नहीं मिली",
+    "rackLine": "रैक {rack}",
+    "availableOf": "{total} में से {available} उपलब्ध",
+    "addCopies": "प्रतियाँ जोड़ें",
+    "notFound": "इस ISBN का विवरण नहीं मिला। स्वयं भरें।",
+    "isbn": "ISBN",
+    "lookup": "खोजें",
+    "bookTitle": "शीर्षक",
+    "authors": "लेखक",
+    "authorsHint": "अल्पविराम से अलग करें",
+    "publisher": "प्रकाशक",
+    "year": "वर्ष",
+    "subject": "विषय",
+    "rack": "रैक",
+    "copies": "परिग्रहण संख्याएँ",
+    "copiesHint": "हर प्रति के लिए एक, स्पेस या अल्पविराम से अलग, जैसे LIB-0001 LIB-0002",
+    "loanStatus": {
+      "overdue": "देर से",
+      "open": "लोगों के पास",
+      "returned": "वापस"
+    },
+    "noLoans": "यहाँ कुछ नहीं",
+    "issuedOn": "{date} को जारी",
+    "returnedOn": "{date} को वापस",
+    "daysOverdue": "{count, plural, one {# दिन देर} other {# दिन देर}}",
+    "lost": "खोई",
+    "fineStatus": {
+      "none": "कोई जुर्माना नहीं",
+      "invoiced": "फ़ीस में जोड़ा",
+      "owed": "बकाया",
+      "waived": "माफ़",
+      "settled": "भुगतान हुआ"
+    },
+    "settleFine": "जुर्माना निपटाएँ",
+    "waive": "माफ़ करें",
+    "markPaid": "भुगतान दर्ज करें",
+    "reason": "कारण",
+    "cardTitle": "पुस्तकालय की किताबें"
   }
 }

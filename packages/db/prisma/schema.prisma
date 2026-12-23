@@ -2674,3 +2674,79 @@ model PayAdjustment {
   @@index([branchId, month])
   @@map("pay_adjustments")
 }
+
+// ───────────────────────────── Library (M8, add-on) ─────────────────────────────
+
+model Book {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  organizationId String     @map("organization_id") @db.Uuid
+  branchId       String     @map("branch_id") @db.Uuid
+  title          String
+  authors        String[]   @default([])
+  isbn           String?
+  publisher      String?
+  year           Int?
+  subject        String?
+  rack           String?
+  archivedAt     DateTime?  @map("archived_at") @db.Timestamptz(3)
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  copies         BookCopy[]
+
+  @@index([organizationId])
+  @@index([branchId, isbn])
+  @@map("books")
+}
+
+enum BookCopyStatus {
+  available
+  issued
+  lost
+  withdrawn
+}
+
+model BookCopy {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  branchId       String         @map("branch_id") @db.Uuid
+  bookId         String         @map("book_id") @db.Uuid
+  accessionNo    String         @map("accession_no")
+  status         BookCopyStatus @default(available)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  book           Book           @relation(fields: [bookId], references: [id])
+
+  @@unique([branchId, accessionNo])
+  @@index([organizationId])
+  @@map("book_copies")
+}
+
+/// FR-LIB-01 one issue of one copy to a student or a staff member.
+model BookLoan {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  branchId       String    @map("branch_id") @db.Uuid
+  copyId         String    @map("copy_id") @db.Uuid
+  studentId      String?   @map("student_id") @db.Uuid
+  staffId        String?   @map("staff_id") @db.Uuid
+  issuedOn       DateTime  @map("issued_on") @db.Date
+  dueOn          DateTime  @map("due_on") @db.Date
+  returnedOn     DateTime? @map("returned_on") @db.Date
+  lost           Boolean   @default(false)
+  fine           BigInt    @default(0)
+  /// none | invoiced | waived | owed (staff)
+  fineStatus     String    @default("none") @map("fine_status")
+  invoiceId      String?   @map("invoice_id") @db.Uuid
+  remindedAt     DateTime? @map("reminded_at") @db.Timestamptz(3)
+  issuedBy       String    @map("issued_by") @db.Uuid
+  returnedBy     String?   @map("returned_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([copyId, returnedOn])
+  @@index([studentId, returnedOn])
+  @@index([staffId, returnedOn])
+  @@index([branchId, dueOn])
+  @@map("book_loans")
+}

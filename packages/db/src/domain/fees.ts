@@ -146,3 +146,30 @@ export async function queueFeeReminders(tx: Tx, o: ReminderOptions): Promise<num
   await tx.invoice.updateMany({ where: { id: { in: due.map((i) => i.id) } }, data: { lastReminderAt: new Date() } });
   return queued;
 }
+
+/**
+ * One-off charge (library fine, lost book, admission registration) as an ordinary invoice, so it is
+ * collected, receipted and reminded like any fee. Numbered from the branch's invoice sequence for the
+ * current academic year; the head must belong to the branch.
+ */
+export async function createChargeInvoice(
+  tx: Tx,
+  c: { organizationId: string; branchId: string; studentId: string; headId: string; title: string; lineName: string; amount: number; dueOn: Date; today: Date },
+): Promise<{ id: string; number: string }> {
+  if (!Number.isInteger(c.amount) || c.amount <= 0) throw new Error('charge amount must be positive paise');
+  const [branch, year, head] = await Promise.all([
+    tx.branch.findUniqueOrThrow({ where: { id: c.branchId } }),
+    tx.academicYear.findFirstOrThrow({ where: { branchId: c.branchId, isCurrent: true } }),
+    tx.feeHead.findFirstOrThrow({ where: { id: c.headId, branchId: c.branchId } }),
+  ]);
+  const seq = await nextSequence(tx, { organizationId: c.organizationId, branchId: c.branchId, key: 'invoice', period: year.name });
+  const inv = await tx.invoice.create({
+    data: {
+      organizationId: c.organizationId, branchId: c.branchId, academicYearId: year.id, studentId: c.studentId,
+      number: `INV/${branch.code}/${year.name}/${String(seq).padStart(6, '0')}`, title: c.title, dueOn: c.dueOn,
+      subtotal: BigInt(c.amount), total: BigInt(c.amount), balance: BigInt(c.amount), status: c.dueOn < c.today ? 'overdue' : 'due',
+      lines: { create: [{ organizationId: c.organizationId, headId: head.id, name: c.lineName, amount: BigInt(c.amount), gstRateBp: head.gstRateBp }] },
+    },
+  });
+  return { id: inv.id, number: inv.number };
+}

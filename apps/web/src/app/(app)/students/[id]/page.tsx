@@ -15,6 +15,7 @@ import { can } from '@/lib/nav';
 import { useAction, useScopedQuery } from '@/lib/query';
 import { useShellContext } from '@/lib/use-context';
 import { BusCard } from '@/components/bus-card';
+import { LibraryCard } from '@/components/library-card';
 import { CertificateRequestsCard, ProgressCard, StudentLoginCard } from '@/components/student-progress';
 
 interface Doc { id: string; type: string; createdAt: string; mime?: string; size?: number; name?: string }
@@ -62,6 +63,7 @@ export default function StudentProfilePage() {
               {can(ctx.data, 'fees.view') ? <FeesCard s={s} /> : null}
               <AttendanceCard s={s} />
               {s.status === 'active' && can(ctx.data, 'transport.track') && ctx.data?.entitlements.includes('transport') && !ctx.data.disabledModules.includes('transport') ? <BusCard studentId={s.id} /> : null}
+              {can(ctx.data, 'library.view') && ctx.data?.entitlements.includes('library') && !ctx.data.disabledModules.includes('library') ? <LibraryCard studentId={s.id} /> : null}
               <EnrolmentCard s={s} />
               <DocumentsCard s={s} />
               {can(ctx.data, 'certificates.issue') ? <CertificatesCard s={s} /> : null}
