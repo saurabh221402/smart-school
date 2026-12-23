@@ -16,9 +16,9 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -27,6 +27,8 @@ jobs:
         run: psql postgresql://postgres:postgres@localhost:5432/postgres -f packages/db/sql/init-roles.sql
       - run: cp .env.example .env
       - run: pnpm --filter @smartschool/db gen
+      # Migrations load reference data through workspace packages (contracts), so build packages first.
+      - run: pnpm turbo run build --filter="./packages/*"
       - run: pnpm db:migrate
       - run: pnpm db:test:prepare
       - run: pnpm i18n:check
@@ -38,17 +40,28 @@ jobs:
   security:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
-          cache: pnpm
       - name: Dependency audit (production, high+)
         run: pnpm audit --prod --audit-level high
       - name: Secret scan
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # The production images (deploy/docker-compose.prod.yml) must build on every change to main.
+  docker:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build api, worker, web and migrate images
+        run: |
+          for target in migrate api worker web; do
+            docker build --target "$target" --tag "smartschool-$target:ci" .
+          done
