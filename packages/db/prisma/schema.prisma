@@ -2259,6 +2259,8 @@ model Coupon {
   maxUses    Int?      @map("max_uses")
   uses       Int       @default(0)
   active     Boolean   @default(true)
+  /// FR-BIL-09 the partner this code attributes new schools to.
+  partnerId  String?   @map("partner_id") @db.Uuid
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@map("coupons")
@@ -2831,4 +2833,52 @@ model TeacherUnavailability {
   @@unique([academicYearId, membershipId, day, periodId])
   @@index([organizationId])
   @@map("teacher_unavailability")
+}
+
+// ───────────────────────────── Partners and referrals (M8, platform) ─────────────────────────────
+
+/// FR-BIL-09 resellers and referring schools. Platform data: no organization_id (not in school exports).
+model Partner {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  name          String
+  kind          String    @default("reseller") // reseller | school
+  email         String?
+  mobile        String?
+  /// Commission on the pre-GST amount of paid subscription invoices, in basis points.
+  commissionBp  Int       @default(1000) @map("commission_bp")
+  /// The school's own organization when kind = school.
+  schoolOrgId   String?   @map("school_org_id") @db.Uuid
+  active        Boolean   @default(true)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("partners")
+}
+
+/// A school brought in by a partner (set at signup from a code, or by the first partner coupon used).
+model PartnerReferral {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  partnerId  String   @map("partner_id") @db.Uuid
+  orgId      String   @unique @map("org_id") @db.Uuid
+  code       String
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([partnerId])
+  @@map("partner_referrals")
+}
+
+model PartnerCommission {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  partnerId   String    @map("partner_id") @db.Uuid
+  orgId       String    @map("org_id") @db.Uuid
+  invoiceId   String    @unique @map("invoice_id") @db.Uuid
+  base        BigInt
+  amount      BigInt
+  status      String    @default("due") // due | paid
+  paidAt      DateTime? @map("paid_at") @db.Timestamptz(3)
+  payoutRef   String?   @map("payout_ref")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([partnerId, status])
+  @@map("partner_commissions")
 }

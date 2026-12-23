@@ -1,6 +1,6 @@
 # 008 — Revenue modules (M8)
 
-Requirements: FR-TRN-01..03, FR-PAY-01..03, FR-LIB-01, FR-ADM-02/03, FR-ATT-00 (UI), FR-TTB-02, FR-FEE-13, FR-FEE-14. Payroll, library, admissions CRM and the rest of M8 follow in later sections.
+Requirements: FR-TRN-01..03, FR-PAY-01..03, FR-LIB-01, FR-ADM-02/03, FR-ATT-00 (UI), FR-TTB-02, FR-FEE-13, FR-FEE-14, FR-BIL-09. Payroll, library, admissions CRM and the rest of M8 follow in later sections.
 Decisions: [ADR 0014](../decisions/0014-revenue-modules.md).
 
 ## Transport (FR-TRN-01..03)
@@ -107,3 +107,10 @@ Tests: `packages/contracts/src/tally.test.ts`, `apps/api/test/tally.test.ts`.
 (`fees.configure`). Orders pass `linkedAccountId`; the Razorpay adapter turns it into an order transfer. Web: "Online fees
 settle to" on the branches card, Settlement tab in fee reports. Test: `apps/api/test/payment-split.test.ts`.
 Operations: create each branch's linked account in Razorpay Dashboard → Route (KYC per account) before entering it.
+
+## Partners and referral codes (FR-BIL-09)
+
+Platform API (`platform.billing.manage`): `GET|POST /platform/billing/partners`, `PUT /platform/billing/partners/:id`,
+`GET /platform/billing/partners/:id/statement`, `POST /platform/billing/partners/:id/payout`; coupons accept `partnerId`;
+signup accepts `referralCode`. Web: Partners card with statement and payout on /platform, partner on coupons, referral
+field on /signup (pre-filled from `?ref=`). Test: `apps/api/test/partners.test.ts`.

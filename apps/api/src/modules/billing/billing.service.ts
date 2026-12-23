@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
-  annualQuote, isoDate, todayIn, trialStage,
-  type AddonPrice, type PlanPrice, type zAddonEdit, type zBillingProfile, type zCheckout, type zCouponEdit, type zPlanEdit,
+  annualQuote, commissionFor, isoDate, todayIn, trialStage,
+  type AddonPrice, type PlanPrice, type zAddonEdit, type zBillingProfile, type zCheckout, type zCouponEdit, type zPartner, type zPlanEdit,
 } from '@smartschool/contracts';
 import { createPlatformInvoice, type InvoiceEffect, sellerInfo, type Tx } from '@smartschool/db';
 import type { GatewayEvent, Providers } from '@smartschool/providers';
@@ -192,10 +192,84 @@ export class BillingService {
     if (pay.invoice.status === 'paid') return true;
     await tx.platformInvoice.update({ where: { id: pay.invoiceId }, data: { status: 'paid', paidAt: new Date() } });
     await this.applyEffect(tx, pay.organizationId, pay.invoice.effect as InvoiceEffect);
+    await this.partnerCommission(tx, pay.organizationId, pay.invoice);
     await tx.outbox.create({ data: { organizationId: pay.organizationId, eventType: 'platform_invoice.render', payload: { invoiceId: pay.invoiceId } } });
     await this.audit.record({ action: 'billing.paid', entityType: 'platform_invoice', entityId: pay.invoiceId, organizationId: pay.organizationId, after: { number: pay.invoice.number, total: n(pay.amount) } }, tx);
     this.iam.invalidate();
     return true;
+  }
+
+  /**
+   * FR-BIL-09: the first partner coupon a school pays with attributes it (if not already attributed);
+   * every paid subscription or renewal of an attributed school earns the partner its commission once.
+   */
+  private async partnerCommission(tx: Tx, organizationId: string, invoice: { id: string; kind: string; subtotal: bigint; discount: bigint; effect: unknown }) {
+    const e = invoice.effect as InvoiceEffect;
+    let referral = await tx.partnerReferral.findUnique({ where: { orgId: organizationId } });
+    if (!referral && e.coupon) {
+      const c = await tx.coupon.findUnique({ where: { code: e.coupon } });
+      if (c?.partnerId) referral = await tx.partnerReferral.create({ data: { partnerId: c.partnerId, orgId: organizationId, code: c.code } });
+    }
+    if (!referral || !['subscription', 'renewal'].includes(invoice.kind)) return;
+    const partner = await tx.partner.findUnique({ where: { id: referral.partnerId } });
+    if (!partner?.active || partner.commissionBp <= 0) return;
+    const amount = commissionFor(n(invoice.subtotal), n(invoice.discount), partner.commissionBp);
+    if (amount <= 0) return;
+    await tx.partnerCommission.createMany({ data: [{ partnerId: partner.id, orgId: organizationId, invoiceId: invoice.id, base: invoice.subtotal - invoice.discount, amount: BigInt(amount) }], skipDuplicates: true });
+  }
+
+  // ───────────── partners (FR-BIL-09) ─────────────
+
+  async partners() {
+    const tx = this.db.tx;
+    const [partners, referrals, commissions, coupons] = await Promise.all([
+      tx.partner.findMany({ orderBy: { name: 'asc' } }),
+      tx.partnerReferral.groupBy({ by: ['partnerId'], _count: { _all: true } }),
+      tx.partnerCommission.groupBy({ by: ['partnerId', 'status'], _sum: { amount: true }, _count: { _all: true } }),
+      tx.coupon.findMany({ where: { partnerId: { not: null } }, select: { code: true, partnerId: true, percentOff: true, active: true } }),
+    ]);
+    return partners.map((x) => ({
+      id: x.id, name: x.name, kind: x.kind, email: x.email, mobile: x.mobile, commissionBp: x.commissionBp, active: x.active,
+      codes: coupons.filter((c) => c.partnerId === x.id).map((c) => ({ code: c.code, percentOff: c.percentOff, active: c.active })),
+      schools: referrals.find((r) => r.partnerId === x.id)?._count._all ?? 0,
+      due: n(commissions.find((c) => c.partnerId === x.id && c.status === 'due')?._sum.amount ?? 0n),
+      paid: n(commissions.find((c) => c.partnerId === x.id && c.status === 'paid')?._sum.amount ?? 0n),
+    }));
+  }
+
+  async savePartner(id: string | null, input: z.infer<typeof zPartner>) {
+    const tx = this.db.tx;
+    const data = { name: input.name, kind: input.kind, email: input.email ?? null, mobile: input.mobile ?? null, commissionBp: input.commissionBp, active: input.active };
+    const saved = id ? await tx.partner.update({ where: { id }, data }) : await tx.partner.create({ data });
+    await this.audit.record({ action: 'platform.partner.save', entityType: 'partner', entityId: saved.id, after: { name: saved.name, commissionBp: saved.commissionBp, active: saved.active } });
+    return { id: saved.id };
+  }
+
+  /** Payout report: commissions per partner with the schools and invoices behind them. */
+  async partnerStatement(id: string) {
+    const tx = this.db.tx;
+    const partner = await tx.partner.findUnique({ where: { id } });
+    if (!partner) throw notFound('partner');
+    const rows = await tx.partnerCommission.findMany({ where: { partnerId: id }, orderBy: { createdAt: 'desc' }, take: 500 });
+    const [orgs, invoices] = await Promise.all([
+      tx.organization.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.orgId))] } }, select: { id: true, name: true } }),
+      tx.platformInvoice.findMany({ where: { id: { in: rows.map((r) => r.invoiceId) } }, select: { id: true, number: true, paidAt: true } }),
+    ]);
+    return {
+      partner: { id: partner.id, name: partner.name, commissionBp: partner.commissionBp },
+      rows: rows.map((r) => ({ id: r.id, school: orgs.find((o) => o.id === r.orgId)?.name ?? '', invoice: invoices.find((i) => i.id === r.invoiceId)?.number ?? '', paidOn: invoices.find((i) => i.id === r.invoiceId)?.paidAt ?? null, base: n(r.base), amount: n(r.amount), status: r.status, payoutRef: r.payoutRef })),
+    };
+  }
+
+  /** Marks every due commission of the partner as paid out with the bank reference (audited). */
+  async payPartner(id: string, reference: string) {
+    const tx = this.db.tx;
+    const due = await tx.partnerCommission.findMany({ where: { partnerId: id, status: 'due' } });
+    if (!due.length) throw new AppError('CONFLICT', { reason: 'nothing_due' });
+    await tx.partnerCommission.updateMany({ where: { id: { in: due.map((d) => d.id) } }, data: { status: 'paid', paidAt: new Date(), payoutRef: reference } });
+    const total = due.reduce((t, d) => t + n(d.amount), 0);
+    await this.audit.record({ action: 'platform.partner.payout', entityType: 'partner', entityId: id, after: { commissions: due.length, total, reference } });
+    return { paid: due.length, total };
   }
 
   private async applyEffect(tx: Tx, organizationId: string, e: InvoiceEffect) {
@@ -248,7 +322,7 @@ export class BillingService {
     return {
       plans: plans.map((x) => ({ key: x.key, name: x.name, pricePerStudent: n(x.pricePerStudent), minStudents: x.minStudents, maxStudents: x.maxStudents, includedCredits: x.includedCredits, entitlements: x.entitlements, active: x.active })),
       addons: addons.map((a) => ({ key: a.key, name: a.name, kind: a.kind, moduleKey: a.moduleKey, pricing: a.pricing, price: n(a.price), setupFee: n(a.setupFee), credits: a.credits, active: a.active })),
-      coupons: coupons.map((c) => ({ code: c.code, percentOff: c.percentOff, validUntil: c.validUntil ? isoDate(c.validUntil) : null, maxUses: c.maxUses, uses: c.uses, active: c.active })),
+      coupons: coupons.map((c) => ({ code: c.code, percentOff: c.percentOff, validUntil: c.validUntil ? isoDate(c.validUntil) : null, maxUses: c.maxUses, uses: c.uses, active: c.active, partnerId: c.partnerId })),
     };
   }
 
@@ -272,7 +346,8 @@ export class BillingService {
 
   async saveCoupon(input: z.infer<typeof zCouponEdit>) {
     const tx = this.db.tx;
-    const data = { percentOff: input.percentOff, validUntil: input.validUntil ? new Date(`${input.validUntil}T00:00:00Z`) : null, maxUses: input.maxUses ?? null, active: input.active };
+    if (input.partnerId && !(await tx.partner.findUnique({ where: { id: input.partnerId } }))) throw notFound('partner');
+    const data = { percentOff: input.percentOff, validUntil: input.validUntil ? new Date(`${input.validUntil}T00:00:00Z`) : null, maxUses: input.maxUses ?? null, active: input.active, ...(input.partnerId !== undefined ? { partnerId: input.partnerId } : {}) };
     await tx.coupon.upsert({ where: { code: input.code }, create: { code: input.code, ...data }, update: data });
     await this.audit.record({ action: 'platform.coupon.save', entityType: 'coupon', entityId: null, after: { code: input.code, percentOff: input.percentOff } });
     return { code: input.code };

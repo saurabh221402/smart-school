@@ -23,7 +23,7 @@ export default function SignupPage() {
   const errorMessage = useErrorMessage();
   const { signedIn } = useSession();
   const [step, setStep] = useState<'school' | 'verify'>('school');
-  const [f, setF] = useState({ schoolName: '', city: '', state: 'Delhi', board: 'CBSE', students: '300', adminName: '', mobile: '', password: '', code: '', website: '' });
+  const [f, setF] = useState(() => ({ schoolName: '', city: '', state: 'Delhi', board: 'CBSE', students: '300', adminName: '', mobile: '', password: '', code: '', website: '', referralCode: typeof window === 'undefined' ? '' : (new URLSearchParams(window.location.search).get('ref') ?? '').toUpperCase().slice(0, 40) }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -49,7 +49,7 @@ export default function SignupPage() {
   const create = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      const res = await api<AuthResponse>('/public/signup', { method: 'POST', body: { ...f, students: Number(f.students) || 1, website: f.website || undefined } });
+      const res = await api<AuthResponse>('/public/signup', { method: 'POST', body: { ...f, students: Number(f.students) || 1, website: f.website || undefined, referralCode: f.referralCode.trim() || undefined } });
       signedIn(res);
       router.replace('/setup');
     });
@@ -85,6 +85,7 @@ export default function SignupPage() {
               </div>
               <Field label={t('signup.yourName')}><Input value={f.adminName} onChange={set('adminName')} required minLength={2} autoComplete="name" /></Field>
               <Field label={t('signup.mobile')} hint={t('signup.mobileHint')}><Input type="tel" inputMode="tel" value={f.mobile} onChange={set('mobile')} required autoComplete="tel" /></Field>
+              <Field label={t('signup.referral')} optionalLabel={t('common.optional')}><Input value={f.referralCode} onChange={(e) => setF({ ...f, referralCode: e.target.value.toUpperCase() })} maxLength={40} autoComplete="off" /></Field>
               <input type="text" name="website" value={f.website} onChange={set('website')} tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
               {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
               <Button type="submit" size="lg" loading={busy}>{t('signup.sendOtp')}</Button>

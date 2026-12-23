@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { annualQuote, billableStudents, gst, monthsLeft, proration, trialStage } from './billing';
+import { commissionFor, annualQuote, billableStudents, gst, monthsLeft, proration, trialStage } from './billing';
 import { financialYear } from './fees';
 
 const growth = { key: 'growth', name: 'Growth', pricePerStudent: 17_900, minStudents: 150, maxStudents: null };
@@ -49,5 +49,13 @@ describe('FR-BIL-03/04 trial stages and numbering', () => {
   it('financial year runs April to March', () => {
     expect(financialYear('2027-03-31')).toBe('2026-27');
     expect(financialYear('2027-04-01')).toBe('2027-28');
+  });
+});
+
+describe('FR-BIL-09 partner commission', () => {
+  it('is a share of the pre-GST amount after discount, in whole paise', () => {
+    expect(commissionFor(100_000_00, 10_000_00, 1500)).toBe(13_500_00);
+    expect(commissionFor(999, 0, 1000)).toBe(99);
+    expect(commissionFor(1000, 2000, 1000)).toBe(0);
   });
 });

@@ -75,6 +75,17 @@ CREATE POLICY platform_all ON public.organizations USING (app.is_platform()) WIT
 CREATE POLICY member_read ON public.organizations FOR SELECT USING (
   id IN (SELECT m.organization_id FROM public.memberships m WHERE m.user_id = app.current_user_id()));
 
+-- FR-BIL-09 partner data is platform-only (no tenant may read commissions or referrals).
+DO $$
+DECLARE t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['partners', 'partner_referrals', 'partner_commissions'] LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('DROP POLICY IF EXISTS platform_all ON public.%I', t);
+    EXECUTE format('CREATE POLICY platform_all ON public.%I USING (app.is_platform()) WITH CHECK (app.is_platform())', t);
+  END LOOP;
+END $$;
+
 -- Runtime role privileges. Audit log is append-only at the grant level (FR-AUD-01).
 GRANT USAGE ON SCHEMA public, app TO __APP_ROLE__;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO __APP_ROLE__;

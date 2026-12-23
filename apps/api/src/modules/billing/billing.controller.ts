@@ -1,7 +1,7 @@
 import { Controller, Get, Headers, HttpCode, Param, Post, Put, Req, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { type AuthResponse, zAddonEdit, zBillingProfile, zCheckout, zCouponEdit, zPlanEdit, zSignup } from '@smartschool/contracts';
+import { type AuthResponse, zAddonEdit, zBillingProfile, zCheckout, zCouponEdit, zPartner, zPartnerPayout, zPlanEdit, zSignup } from '@smartschool/contracts';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { ENV, type Env } from '../../config/env';
@@ -85,6 +85,21 @@ export class PlatformBillingController {
 
   @Put('coupons') @PlatformOnly('platform.billing.manage') @ApiZodBody(zCouponEdit)
   coupon(@ZBody(zCouponEdit) b: z.infer<typeof zCouponEdit>) { return this.svc.saveCoupon(b); }
+
+  @Get('partners') @PlatformOnly('platform.billing.manage')
+  partners() { return this.svc.partners(); }
+
+  @Post('partners') @PlatformOnly('platform.billing.manage') @ApiZodBody(zPartner)
+  createPartner(@ZBody(zPartner) b: z.infer<typeof zPartner>) { return this.svc.savePartner(null, b); }
+
+  @Put('partners/:id') @PlatformOnly('platform.billing.manage') @ApiZodBody(zPartner)
+  updatePartner(@Param('id', Id) id: string, @ZBody(zPartner) b: z.infer<typeof zPartner>) { return this.svc.savePartner(id, b); }
+
+  @Get('partners/:id/statement') @PlatformOnly('platform.billing.manage')
+  statement(@Param('id', Id) id: string) { return this.svc.partnerStatement(id); }
+
+  @Post('partners/:id/payout') @PlatformOnly('platform.billing.manage') @HttpCode(200) @ApiZodBody(zPartnerPayout)
+  payout(@Param('id', Id) id: string, @ZBody(zPartnerPayout) b: z.infer<typeof zPartnerPayout>) { return this.svc.payPartner(id, b.reference); }
 
   @Get('revenue') @PlatformOnly('platform.billing.manage')
   revenue() { return this.svc.revenue(); }

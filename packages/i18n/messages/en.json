@@ -1772,7 +1772,8 @@
     "password": "Create a password",
     "passwordHint": "At least 8 characters.",
     "create": "Create my school",
-    "haveAccount": "Already have an account?"
+    "haveAccount": "Already have an account?",
+    "referral": "Referral or partner code"
   },
   "account": {
     "title": "Account and security",
@@ -2395,5 +2396,30 @@
     },
     "headLedgers": "Income ledger for each fee head",
     "ledgerFor": "Ledger for {head}"
+  },
+  "partners": {
+    "title": "Partners and referrals",
+    "help": "Resellers and referring schools. Schools that sign up or pay with a partner's code are attributed to it; each paid subscription earns the partner its commission on the amount before GST.",
+    "name": "Name",
+    "codes": "Codes",
+    "rate": "Commission %",
+    "schools": "Schools",
+    "due": "Due",
+    "paid": "Paid",
+    "statement": "Statement",
+    "kind": "Type",
+    "kinds": {
+      "reseller": "Reseller",
+      "school": "School"
+    },
+    "add": "Add partner",
+    "dueTotal": "Due now: {amount}",
+    "payoutRef": "Payout reference",
+    "markPaid": "Mark paid",
+    "school": "School",
+    "invoice": "Invoice",
+    "commission": "Commission",
+    "partner": "Partner",
+    "none": "None"
   }
 }

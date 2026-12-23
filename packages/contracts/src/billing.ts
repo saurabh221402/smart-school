@@ -141,7 +141,25 @@ export const zCouponEdit = z.object({
   validUntil: z.iso.date().nullable().optional(),
   maxUses: z.number().int().min(1).max(100_000).nullable().optional(),
   active: z.boolean().default(true),
+  /** FR-BIL-09 attribute schools using this code to a partner. */
+  partnerId: z.uuid().nullable().optional(),
 });
+
+/** FR-BIL-09 resellers and referring schools. */
+export const zPartner = z.object({
+  name: z.string().trim().min(2).max(120),
+  kind: z.enum(['reseller', 'school']).default('reseller'),
+  email: z.email().nullable().optional(),
+  mobile: z.string().trim().regex(/^[6-9]\d{9}$/).nullable().optional(),
+  commissionBp: z.number().int().min(0).max(5000),
+  active: z.boolean().default(true),
+});
+export const zPartnerPayout = z.object({ reference: z.string().trim().min(3).max(120) });
+
+/** Commission on the pre-GST amount after discount; integer paise, rounded down. */
+export function commissionFor(subtotal: number, discount: number, bp: number): number {
+  return Math.floor((Math.max(0, subtotal - discount) * bp) / 10_000);
+}
 
 /** FR-ONB-01 self-serve signup (with the OTP sent to the admin mobile). */
 export const zSignup = z.object({
@@ -154,5 +172,7 @@ export const zSignup = z.object({
   mobile: z.string().trim().min(10).max(16),
   code: z.string().trim().regex(/^\d{6}$/),
   password: z.string().min(8).max(200),
+  /** FR-BIL-09 partner or referral code (a partner coupon); the discount applies at the first payment. */
+  referralCode: z.string().trim().toUpperCase().max(40).optional(),
   website: z.string().max(0).optional(), // honeypot
 });

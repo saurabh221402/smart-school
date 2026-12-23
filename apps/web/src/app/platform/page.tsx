@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useDeferredValue, useEffect, useState } from 'react';
 import { BrandMark } from '@/components/brand';
+import { PartnersCard, usePartners } from '@/components/platform-partners';
 import { QueryState, useErrorMessage } from '@/components/query-state';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -69,6 +70,7 @@ export default function PlatformPage() {
           />
         </QueryState>
         <Pricing />
+        <PartnersCard />
       </main>
     </div>
   );
@@ -101,7 +103,8 @@ function Pricing() {
   const errorMessage = useErrorMessage();
   const q = useQuery({ queryKey: ['platform-catalogue'], queryFn: () => api<Catalogue>('/platform/billing/catalogue') });
   const [prices, setPrices] = useState<Record<string, string>>({});
-  const [coupon, setCoupon] = useState({ code: '', percentOff: '20', maxUses: '' });
+  const [coupon, setCoupon] = useState({ code: '', percentOff: '20', maxUses: '', partnerId: '' });
+  const partners = usePartners();
   const run = async (fn: () => Promise<unknown>) => {
     try {
       await fn();
@@ -131,7 +134,8 @@ function Pricing() {
         <Field label={t('billing.coupon')}><Input value={coupon.code} onChange={(e) => setCoupon({ ...coupon, code: e.target.value.toUpperCase() })} /></Field>
         <Field label={t('platformPage.percentOff')}><Input className="w-24" inputMode="numeric" value={coupon.percentOff} onChange={(e) => setCoupon({ ...coupon, percentOff: e.target.value })} /></Field>
         <Field label={t('platformPage.maxUses')} optionalLabel={t('common.optional')}><Input className="w-24" inputMode="numeric" value={coupon.maxUses} onChange={(e) => setCoupon({ ...coupon, maxUses: e.target.value })} /></Field>
-        <Button disabled={coupon.code.length < 3} onClick={() => void run(() => api('/platform/billing/coupons', { method: 'PUT', body: { code: coupon.code, percentOff: Number(coupon.percentOff), maxUses: coupon.maxUses ? Number(coupon.maxUses) : null } }))}>{t('common.save')}</Button>
+        <Field label={t('partners.partner')} optionalLabel={t('common.optional')}><Select value={coupon.partnerId} onChange={(e) => setCoupon({ ...coupon, partnerId: e.target.value })}><option value="">{t('partners.none')}</option>{(partners.data ?? []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
+        <Button disabled={coupon.code.length < 3} onClick={() => void run(() => api('/platform/billing/coupons', { method: 'PUT', body: { code: coupon.code, percentOff: Number(coupon.percentOff), maxUses: coupon.maxUses ? Number(coupon.maxUses) : null, partnerId: coupon.partnerId || null } }))}>{t('common.save')}</Button>
       </div>
     </Card>
   );

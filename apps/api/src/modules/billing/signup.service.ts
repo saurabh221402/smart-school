@@ -37,6 +37,12 @@ export class SignupService {
       const branch = await tx.branch.create({ data: { organizationId: org.id, code: 'MAIN', name: input.schoolName, board: input.board, address: { city: input.city, state: input.state } } });
       const role = await tx.role.findFirstOrThrow({ where: { key: 'owner', organizationId: null } });
       await tx.membership.create({ data: { userId: user.id, organizationId: org.id, branchId: null, roleId: role.id } });
+      // FR-BIL-09: a partner/referral code attributes the school; its discount applies at the first payment.
+      if (input.referralCode) {
+        const code = await tx.coupon.findUnique({ where: { code: input.referralCode } });
+        if (!code?.active || !code.partnerId) throw new AppError('VALIDATION_FAILED', { fields: [{ path: 'referralCode', message: 'invalid_coupon' }] });
+        await tx.partnerReferral.create({ data: { partnerId: code.partnerId, orgId: org.id, code: code.code } });
+      }
       const credits = resolveSetting('platform.billing.trialCredits', await settingLayers(tx, NIL, null)) as number;
       if (credits > 0) await tx.creditLedger.create({ data: { organizationId: org.id, branchId: branch.id, delta: credits, reason: 'allowance', ref: 'trial' } });
       await this.audit.record({ action: 'onboarding.signup', entityType: 'organization', entityId: org.id, organizationId: org.id, actorUserId: user.id, after: { plan: 'growth', trialEndsOn: trialEndsOn.toISOString().slice(0, 10), students: input.students, city: input.city } }, tx);
