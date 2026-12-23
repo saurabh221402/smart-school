@@ -69,7 +69,8 @@
     "marks": "अंक",
     "results": "परिणाम",
     "timetable": "टाइमटेबल",
-    "homework": "गृहकार्य"
+    "homework": "गृहकार्य",
+    "staffDesk": "स्टाफ़ डेस्क"
   },
   "roles": {
     "platform_admin": "प्लेटफ़ॉर्म एडमिन",
@@ -144,7 +145,10 @@
       "low_credits": "मैसेजिंग क्रेडिट कम हैं ({balance} बचे)",
       "concession": "{student} के लिए रियायत",
       "reconciliation_mismatch": "भुगतान की जाँच ज़रूरी",
-      "test": "परीक्षण"
+      "test": "परीक्षण",
+      "staff_leave": "छुट्टी अनुरोध: {name} ({type}, {days} दिन)",
+      "needs_substitute": "सब्स्टिट्यूट चाहिए: {name}, {date} ({periods} पीरियड)",
+      "checkin_outside": "{name} ने स्कूल से दूर चेक-इन किया"
     },
     "dismiss": "हटाएँ"
   },
@@ -1393,5 +1397,62 @@
     "check": "जाँचा",
     "redo": "दोबारा करने को कहें",
     "notSubmitted": "जमा नहीं"
+  },
+  "staffDesk": {
+    "title": "स्टाफ़ उपस्थिति और छुट्टी",
+    "description": "चेक-इन करें, छुट्टी के लिए आवेदन करें, स्टाफ़ रजिस्टर रखें और अनुपस्थित शिक्षकों की कक्षाएँ भरें।",
+    "tabs": {
+      "me": "मेरा दिन",
+      "register": "रजिस्टर",
+      "requests": "छुट्टी अनुरोध",
+      "substitutes": "सब्स्टिट्यूट"
+    },
+    "noRecord": "आपका खाता इस शाखा के किसी स्टाफ़ रिकॉर्ड से जुड़ा नहीं है।",
+    "today": "आज",
+    "inAt": "{time} पर आए",
+    "outAt": "{time} पर गए",
+    "notIn": "चेक-इन नहीं किया",
+    "outside": "स्कूल क्षेत्र से बाहर",
+    "outsideBy": "स्कूल से {m} मी",
+    "checkIn": "चेक-इन",
+    "checkOut": "चेक-आउट",
+    "checkedIn": "चेक-इन हो गया।",
+    "checkedInFlagged": "चेक-इन हो गया। आपकी लोकेशन स्कूल क्षेत्र से बाहर है, प्रधानाचार्य को सूचना दिखेगी।",
+    "checkedOut": "चेक-आउट हो गया।",
+    "status": {
+      "present": "उपस्थित",
+      "absent": "अनुपस्थित",
+      "half_day": "आधा दिन",
+      "on_leave": "छुट्टी पर"
+    },
+    "myLeave": "मेरी छुट्टियाँ",
+    "apply": "छुट्टी के लिए आवेदन",
+    "balanceLine": "{used} ली गईं · {pending} लंबित",
+    "days": "{days, plural, one {# दिन} other {# दिन}}",
+    "leaveStatus": {
+      "pending": "लंबित",
+      "approved": "स्वीकृत",
+      "rejected": "अस्वीकृत",
+      "cancelled": "रद्द"
+    },
+    "applied": "छुट्टी का अनुरोध भेजा गया।",
+    "send": "भेजें",
+    "type": "छुट्टी का प्रकार",
+    "halfDay": "आधा दिन",
+    "reason": "कारण",
+    "restPresent": "बाकी सभी उपस्थित",
+    "importCsv": "डिवाइस CSV आयात",
+    "setLocation": "स्कूल की लोकेशन यहाँ सेट करें",
+    "noLocation": "इस डिवाइस पर लोकेशन उपलब्ध नहीं है।",
+    "locationSaved": "चेक-इन के लिए स्कूल की लोकेशन सहेजी गई।",
+    "imported": "{imported} पंक्तियाँ आयात, {errors} छोड़ी गईं।",
+    "saveCount": "{count} बदलाव सहेजें",
+    "assigned": "सब्स्टिट्यूट तय और सूचित किया गया।",
+    "allCovered": "किसी पीरियड में सब्स्टिट्यूट की ज़रूरत नहीं",
+    "absentList": "अनुपस्थित: {names}",
+    "insteadOf": "{name} की जगह",
+    "candidate": "{name} ({load} पीरियड)",
+    "assign": "तय करें",
+    "noneFree": "कोई शिक्षक खाली नहीं"
   }
 }

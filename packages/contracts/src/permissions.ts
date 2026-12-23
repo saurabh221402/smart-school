@@ -86,6 +86,7 @@ export const PERMISSION_MATRIX = {
   'staff.manage': M('O', 'B', 'B', '-', '-', '-', '-', '-'),
   'staff.view': M('O', 'B', 'B', 'B', '-', '-', '-', '-'),
   'leave.staff.apply': M('-', 'B', 'B', 'B', 'S', 'S', '-', '-'),
+  'staff.checkin': M('-', 'S', 'S', 'S', 'S', 'S', '-', '-'),
   'leave.staff.approve': M('O', 'B', '-', '-', '-', '-', '-', '-'),
   'payroll.manage': M('O', '-', '-', 'B', '-', '-', '-', '-'),
   'payslips.view': M('O', 'B', '-', 'B', 'S', 'S', '-', '-'),

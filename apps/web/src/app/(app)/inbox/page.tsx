@@ -18,6 +18,7 @@ export default function InboxPage() {
   const opts = { invalidate: ['inbox', 'inbox-count', 'attendance-sections'] };
   const decide = useAction((v: { id: string; decision: 'approve' | 'reject' }) => ({ path: `/attendance/leave-requests/${v.id}/decision`, method: 'POST', body: { decision: v.decision } }), { ...opts, success: t('settingsPage.saved') });
   const decideConcession = useAction((v: { id: string; decision: 'approve' | 'reject' }) => ({ path: `/fees/concessions/${v.id}/decision`, method: 'POST', body: { decision: v.decision } }), { ...opts, success: t('settingsPage.saved') });
+  const decideStaff = useAction((v: { id: string; decision: 'approve' | 'reject' }) => ({ path: `/leave/requests/${v.id}/decision`, method: 'POST', body: { decision: v.decision } }), { ...opts, success: t('settingsPage.saved') });
   const dismiss = useAction((id: string) => ({ path: `/inbox/${id}/dismiss`, method: 'POST' }), opts);
 
   return (
@@ -55,6 +56,15 @@ export default function InboxPage() {
                     <Button size="sm" asChild variant="secondary"><Link href="/fees/day">{t('fees.today')}</Link></Button>
                   ) : item.type === 'attendance_not_marked' ? (
                     <Button size="sm" asChild><Link href={`/attendance/${item.entityId}`}>{t('attendance.markNow')}</Link></Button>
+                  ) : item.type === 'staff_leave' ? (
+                    <>
+                      <Button size="sm" onClick={() => decideStaff.mutate({ id: item.entityId, decision: 'approve' })}><Check />{t('common.approve')}</Button>
+                      <Button size="sm" variant="secondary" onClick={() => decideStaff.mutate({ id: item.entityId, decision: 'reject' })}><X />{t('common.reject')}</Button>
+                    </>
+                  ) : item.type === 'needs_substitute' ? (
+                    <Button size="sm" asChild><Link href={`/staff-desk?tab=substitutes&date=${String(item.payload.date)}`}>{t('staffDesk.tabs.substitutes')}</Link></Button>
+                  ) : item.type === 'checkin_outside' ? (
+                    <Button size="sm" asChild variant="secondary"><Link href="/staff-desk?tab=register">{t('staffDesk.tabs.register')}</Link></Button>
                   ) : item.type === 'low_credits' ? (
                     <Button size="sm" asChild variant="secondary"><Link href="/settings">{t('nav.settings')}</Link></Button>
                   ) : null}

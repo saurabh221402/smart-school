@@ -69,7 +69,8 @@
     "marks": "Marks",
     "results": "Results",
     "timetable": "Timetable",
-    "homework": "Homework"
+    "homework": "Homework",
+    "staffDesk": "Staff desk"
   },
   "roles": {
     "platform_admin": "Platform admin",
@@ -144,7 +145,10 @@
       "low_credits": "Messaging credits are low ({balance} left)",
       "concession": "Concession for {student}",
       "reconciliation_mismatch": "Payment needs checking",
-      "test": "Test item"
+      "test": "Test item",
+      "staff_leave": "Leave request: {name} ({type}, {days} days)",
+      "needs_substitute": "Substitute needed: {name} on {date} ({periods} periods)",
+      "checkin_outside": "{name} checked in away from school"
     },
     "dismiss": "Dismiss"
   },
@@ -1393,5 +1397,62 @@
     "check": "Checked",
     "redo": "Ask to redo",
     "notSubmitted": "Not submitted"
+  },
+  "staffDesk": {
+    "title": "Staff attendance & leave",
+    "description": "Check in, apply for leave, keep the staff register and cover absent teachers.",
+    "tabs": {
+      "me": "My day",
+      "register": "Register",
+      "requests": "Leave requests",
+      "substitutes": "Substitutes"
+    },
+    "noRecord": "Your account is not linked to a staff record in this branch.",
+    "today": "Today",
+    "inAt": "In at {time}",
+    "outAt": "Out at {time}",
+    "notIn": "Not checked in",
+    "outside": "Outside school area",
+    "outsideBy": "{m} m from school",
+    "checkIn": "Check in",
+    "checkOut": "Check out",
+    "checkedIn": "Checked in.",
+    "checkedInFlagged": "Checked in. Your location is outside the school area, so the principal will see a note.",
+    "checkedOut": "Checked out.",
+    "status": {
+      "present": "Present",
+      "absent": "Absent",
+      "half_day": "Half day",
+      "on_leave": "On leave"
+    },
+    "myLeave": "My leave",
+    "apply": "Apply for leave",
+    "balanceLine": "{used} used · {pending} pending",
+    "days": "{days, plural, one {# day} other {# days}}",
+    "leaveStatus": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
+    },
+    "applied": "Leave request sent.",
+    "send": "Send",
+    "type": "Leave type",
+    "halfDay": "Half day",
+    "reason": "Reason",
+    "restPresent": "Mark the rest present",
+    "importCsv": "Import device CSV",
+    "setLocation": "Set school location here",
+    "noLocation": "Location is not available on this device.",
+    "locationSaved": "School location saved for check-ins.",
+    "imported": "{imported} rows imported, {errors} skipped.",
+    "saveCount": "Save {count} changes",
+    "assigned": "Substitute assigned and notified.",
+    "allCovered": "No periods need a substitute",
+    "absentList": "Absent: {names}",
+    "insteadOf": "Instead of {name}",
+    "candidate": "{name} ({load} periods)",
+    "assign": "Assign",
+    "noneFree": "No teacher free"
   }
 }

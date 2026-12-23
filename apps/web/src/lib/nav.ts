@@ -1,8 +1,8 @@
-import { Award, BookOpen, BookOpenCheck, CalendarClock, ClipboardList, PenLine, CalendarDays, CreditCard, Globe, UserPlus, Wallet, ClipboardCheck, FileSpreadsheet, GraduationCap, Home, Inbox, ListChecks, Megaphone, ScrollText, Settings, Users, type LucideIcon } from 'lucide-react';
+import { Award, UserRoundCheck, BookOpen, BookOpenCheck, CalendarClock, ClipboardList, PenLine, CalendarDays, CreditCard, Globe, UserPlus, Wallet, ClipboardCheck, FileSpreadsheet, GraduationCap, Home, Inbox, ListChecks, Megaphone, ScrollText, Settings, Users, type LucideIcon } from 'lucide-react';
 import type { ShellContext } from './types';
 
 export interface NavItem {
-  key: 'home' | 'inbox' | 'attendance' | 'exams' | 'marks' | 'results' | 'timetable' | 'homework' | 'fees' | 'payFees' | 'students' | 'website' | 'enquiries' | 'notices' | 'calendar' | 'staff' | 'academics' | 'imports' | 'setup' | 'settings' | 'audit';
+  key: 'home' | 'inbox' | 'attendance' | 'exams' | 'marks' | 'results' | 'timetable' | 'homework' | 'staffDesk' | 'fees' | 'payFees' | 'students' | 'website' | 'enquiries' | 'notices' | 'calendar' | 'staff' | 'academics' | 'imports' | 'setup' | 'settings' | 'audit';
   href: string;
   icon: LucideIcon;
   /** Shown when the membership has any of these permissions. */
@@ -32,6 +32,7 @@ export const NAV: NavItem[] = [
   { key: 'calendar', href: '/calendar', icon: CalendarDays, anyPermission: ['dashboard.view'] },
   { key: 'enquiries', href: '/enquiries', icon: UserPlus, anyPermission: ['website.manage'], module: 'website' },
   { key: 'website', href: '/website', icon: Globe, anyPermission: ['website.manage'], module: 'website' },
+  { key: 'staffDesk', href: '/staff-desk', icon: UserRoundCheck, anyPermission: ['staff.checkin', 'staff.manage', 'leave.staff.approve'] },
   { key: 'staff', href: '/staff', icon: Users, anyPermission: ['staff.view'] },
   { key: 'academics', href: '/academics', icon: BookOpen, anyPermission: ['academics.manage'] },
   { key: 'imports', href: '/imports', icon: FileSpreadsheet, anyPermission: ['students.manage'] },

@@ -15,6 +15,7 @@ import { AttendanceModule } from './modules/attendance/attendance.module';
 import { ExamsModule } from './modules/exams/exams.module';
 import { HomeworkModule } from './modules/homework/homework.module';
 import { TimetableModule } from './modules/timetable/timetable.module';
+import { StaffOpsModule } from './modules/staff-ops/staff-ops.module';
 import { CommunicationModule } from './modules/communication/communication.module';
 import { CertificatesModule } from './modules/certificates/certificates.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
@@ -50,6 +51,7 @@ export function buildAppModule(env: Env) {
       ExamsModule,
       TimetableModule,
       HomeworkModule,
+      StaffOpsModule,
       CommunicationModule,
       FeesModule,
       CertificatesModule,
