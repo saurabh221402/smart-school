@@ -1948,6 +1948,8 @@ model TimetableSlot {
   updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@unique([sectionId, day, periodId])
+  /// FR-TTB-01: a teacher is never in two sections in the same period (NULL teachers are distinct).
+  @@unique([academicYearId, teacherMembershipId, day, periodId])
   @@index([organizationId])
   @@index([teacherMembershipId, day, periodId])
   @@index([branchId, academicYearId])

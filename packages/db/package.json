@@ -13,7 +13,7 @@
     "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "migrate:dev": "prisma migrate dev",
-    "migrate": "prisma migrate deploy && tsx scripts/post-migrate.ts",
+    "migrate": "prisma migrate deploy && tsx scripts/post-migrate.ts && tsx scripts/reference.ts",
     "reset": "prisma migrate reset --force --skip-seed && tsx scripts/post-migrate.ts",
     "seed": "tsx scripts/seed.ts",
     "test:prepare": "tsx scripts/test-prepare.ts",

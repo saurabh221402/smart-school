@@ -339,6 +339,7 @@ async function addOns(prisma: ReturnType<typeof createPrismaClient>, orgId: stri
     await seedFees(prisma, orgId, b.id, b.code);
     await seedSite(prisma, orgId, b.id, b.code, b.name);
     await seedExams(prisma, orgId, b.id, b.code);
+    await seedTimetable(prisma, orgId, b.id);
     // Demo teacher (+916000000005) also teaches Maths and Science in their class, for marks entry.
     const teacher = await prisma.membership.findFirst({ where: { organizationId: orgId, branchId: b.id, user: { mobile: '+916000000005' }, role: { key: 'teacher' } } });
     if (teacher && (await prisma.teacherAssignment.count({ where: { membershipId: teacher.id, subjectId: { not: null } } })) === 0) {
@@ -539,4 +540,33 @@ async function seedExams(prisma: ReturnType<typeof createPrismaClient>, orgId: s
     }
   }
   console.log(`  ${code}: exam schemes and ${marksCount} Term 1 marks`);
+}
+
+/** FR-TTB-01 demo: a 10-period day (Mon–Sat) and a timetable for every section, without teacher clashes. */
+async function seedTimetable(prisma: ReturnType<typeof createPrismaClient>, orgId: string, branchId: string) {
+  const year = await prisma.academicYear.findFirstOrThrow({ where: { branchId, isCurrent: true } });
+  if (await prisma.bellSchedule.count({ where: { academicYearId: year.id } })) return;
+  const schedule = await prisma.bellSchedule.create({ data: { organizationId: orgId, branchId, academicYearId: year.id, name: 'Regular', days: [1, 2, 3, 4, 5, 6] } });
+  const defs: Array<[string, string, string, boolean]> = [['P1', '08:00', '08:40', false], ['P2', '08:40', '09:20', false], ['P3', '09:20', '10:00', false], ['Break', '10:00', '10:20', true], ['P4', '10:20', '11:00', false], ['P5', '11:00', '11:40', false], ['P6', '11:40', '12:20', false], ['Lunch', '12:20', '12:50', true], ['P7', '12:50', '13:30', false], ['P8', '13:30', '14:10', false]];
+  const periods = [];
+  for (const [i, [name, startTime, endTime, isBreak]] of defs.entries()) periods.push(await prisma.period.create({ data: { organizationId: orgId, branchId, scheduleId: schedule.id, order: i + 1, name, startTime, endTime, isBreak } }));
+  const teaching = periods.filter((p) => !p.isBreak);
+  const sections = await prisma.section.findMany({ where: { academicYearId: year.id }, include: { class: { include: { subjects: { include: { subject: true } } } }, assignments: true } });
+  const busy = new Set<string>();
+  const rows: Prisma.TimetableSlotCreateManyInput[] = [];
+  for (const [si, sec] of sections.entries()) {
+    const subjects = sec.class.subjects.map((cs) => cs.subject).sort((a, b) => a.code.localeCompare(b.code));
+    if (!subjects.length) continue;
+    for (const day of [1, 2, 3, 4, 5, 6]) {
+      for (const [pi, period] of teaching.entries()) {
+        const sub = subjects[(pi + day + si) % subjects.length]!;
+        const teacher = sec.assignments.find((a) => a.subjectId === sub.id)?.membershipId ?? null;
+        const key = teacher ? `${teacher}:${day}:${period.id}` : '';
+        const free = teacher && !busy.has(key);
+        if (free) busy.add(key);
+        rows.push({ organizationId: orgId, branchId, academicYearId: year.id, sectionId: sec.id, day, periodId: period.id, subjectId: sub.id, teacherMembershipId: free ? teacher : null, room: sec.room });
+      }
+    }
+  }
+  for (const part of chunk(rows, 5000)) await prisma.timetableSlot.createMany({ data: part });
 }

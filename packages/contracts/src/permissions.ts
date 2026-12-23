@@ -79,6 +79,7 @@ export const PERMISSION_MATRIX = {
   'timetable.manage': M('-', 'B', 'B', '-', '-', '-', '-', '-'),
   'homework.manage': M('-', 'B', '-', '-', 'A', '-', '-', '-'),
   'homework.view': M('-', 'B', 'B', '-', 'A', '-', 'S', 'S'),
+  'homework.submit': M('-', '-', '-', '-', '-', '-', 'S', 'S'),
   'notices.send': M('O', 'B', 'B', '-', 'A', '-', '-', '-'),
   'notices.view': M('O', 'B', 'B', 'B', 'A', 'S', 'S', 'S'),
   'messages.parent_teacher': M('-', 'B', '-', '-', 'A', '-', 'S', '-'),

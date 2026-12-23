@@ -41,4 +41,4 @@ CMD ["node", "node_modules/next/dist/bin/next", "start", "--port", "3000"]
 
 FROM runtime AS migrate
 WORKDIR /repo/packages/db
-CMD ["sh", "-c", "pnpm exec prisma migrate deploy && pnpm exec tsx scripts/post-migrate.ts"]
+CMD ["sh", "-c", "pnpm exec prisma migrate deploy && pnpm exec tsx scripts/post-migrate.ts && pnpm exec tsx scripts/reference.ts"]

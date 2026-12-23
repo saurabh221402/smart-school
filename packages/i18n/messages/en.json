@@ -67,7 +67,9 @@
     "enquiries": "Enquiries",
     "exams": "Exams",
     "marks": "Marks",
-    "results": "Results"
+    "results": "Results",
+    "timetable": "Timetable",
+    "homework": "Homework"
   },
   "roles": {
     "platform_admin": "Platform admin",
@@ -1319,5 +1321,77 @@
     "highest": "Highest",
     "gradeDistribution": "Grade distribution",
     "toppers": "Top performers"
+  },
+  "timetable": {
+    "myTitle": "My timetable",
+    "period": "Period",
+    "days": {
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat",
+      "7": "Sun"
+    },
+    "break": "Break",
+    "substitutionsToday": "Your substitutions today",
+    "notReady": "Timetable not set up yet",
+    "description": "Bell schedule and weekly timetable for every section. Teachers get their own timetable automatically.",
+    "tabs": {
+      "sections": "Sections",
+      "bells": "Bell schedule",
+      "mine": "My timetable"
+    },
+    "defaultHint": "A typical day is filled in. Change it and save.",
+    "workingDays": "Working days",
+    "end": "End",
+    "addPeriod": "Add period",
+    "createSchedule": "Create bell schedule",
+    "section": "Section",
+    "noBells": "Set up the bell schedule first",
+    "noBellsBody": "Periods and working days come from the bell schedule tab.",
+    "editHint": "Tap a cell to set the subject, teacher and room. On a computer you can drag a lesson to another cell.",
+    "clear": "Clear",
+    "teacher": "Teacher",
+    "subjectTeachers": "Teaches this subject",
+    "allTeachers": "All teachers",
+    "room": "Room"
+  },
+  "homework": {
+    "title": "Homework",
+    "description": "Post homework with attachments. Parents get one message a day.",
+    "new": "New homework",
+    "empty": "No homework yet",
+    "due": "Due {date}",
+    "attachments": "{count, plural, one {# attachment} other {# attachments}}",
+    "submittedCount": "{submitted} of {students} submitted",
+    "posted": "Homework posted.",
+    "digestHint": "Parents receive all of today’s homework in one evening message.",
+    "post": "Post",
+    "noOptions": "You are not assigned to any section yet.",
+    "titleLabel": "Title",
+    "details": "Details",
+    "dueOn": "Due date",
+    "attach": "Attachments",
+    "attachHint": "PDF or photos, up to 5 files of 10 MB.",
+    "familyDescription": "Homework for the last 30 days and what is due.",
+    "status": {
+      "submitted": "Submitted",
+      "checked": "Checked",
+      "redo": "Redo"
+    },
+    "overdue": "Not submitted",
+    "teacherSays": "Teacher: {remark}",
+    "resubmit": "Submit again",
+    "submit": "Submit",
+    "submittedToast": "Homework submitted.",
+    "submitHint": "Take photos of the work or attach a PDF.",
+    "photos": "Photos or PDF",
+    "note": "Note for the teacher",
+    "late": "Late",
+    "check": "Checked",
+    "redo": "Ask to redo",
+    "notSubmitted": "Not submitted"
   }
 }

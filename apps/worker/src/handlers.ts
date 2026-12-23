@@ -3,6 +3,7 @@ import { deliverNotice, type PrismaClient } from '@smartschool/db';
 import type { PgBoss } from 'pg-boss';
 import { attendanceNotMarked } from './jobs/attendance-not-marked';
 import { applyFines, reconcileSettlements, sendFeeReminders } from './jobs/fees';
+import { homeworkDigest } from './jobs/homework';
 import { computeMetrics } from './jobs/metrics';
 import { logger } from './logger';
 import { generateReportCards } from './report-cards/generate';
@@ -67,6 +68,14 @@ export async function registerHandlers({ dispatcher, boss, prisma }: WorkerDeps)
   });
   await boss.work('messages-fallback', async () => {
     await messages.fallback();
+  });
+
+  // FR-HW-01: daily homework digest at each branch's chosen time.
+  await boss.createQueue('homework-digest');
+  await boss.schedule('homework-digest', '*/15 * * * *', null, { tz: 'Asia/Kolkata' });
+  await boss.work('homework-digest', async () => {
+    const n = await homeworkDigest(prisma, appUrl);
+    if (n) logger.info({ messages: n }, 'homework digest queued');
   });
 
   // FR-EXM-05: report card PDFs run outside the outbox transaction (Chromium can take seconds).

@@ -13,6 +13,8 @@ import { AcademicsModule } from './modules/academics/academics.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AttendanceModule } from './modules/attendance/attendance.module';
 import { ExamsModule } from './modules/exams/exams.module';
+import { HomeworkModule } from './modules/homework/homework.module';
+import { TimetableModule } from './modules/timetable/timetable.module';
 import { CommunicationModule } from './modules/communication/communication.module';
 import { CertificatesModule } from './modules/certificates/certificates.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
@@ -46,6 +48,8 @@ export function buildAppModule(env: Env) {
       ImportsModule,
       AttendanceModule,
       ExamsModule,
+      TimetableModule,
+      HomeworkModule,
       CommunicationModule,
       FeesModule,
       CertificatesModule,
