@@ -15,7 +15,7 @@
     "@smartschool/db": "workspace:*",
     "@smartschool/i18n": "workspace:*",
     "@smartschool/providers": "workspace:*",
-    "dotenv": "^17.2.3",
+    "dotenv": "^18.0.10",
     "jszip": "^3.10.2",
     "pg-boss": "^12.43.0",
     "pino": "^10.4.0",
