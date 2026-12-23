@@ -22,6 +22,11 @@ const zEnv = z.object({
   STORAGE_LOCAL_DIR: z.string().default('.data/files').transform((d) => path.resolve(__dirname, '../../../..', d)),
   ANALYTICS_PROVIDER: z.string().default('noop'),
   BOOK_LOOKUP_PROVIDER: z.enum(['mock', 'openlibrary', 'off']).default('mock'),
+  /** Upload virus scanning (PRD 10.3 #7): clamd sidecar in production; mock (EICAR only) in development. */
+  VIRUS_SCANNER: z.enum(['mock', 'clamd', 'off']).default('mock'),
+  CLAMAV_HOST: z.string().default('clamav'),
+  CLAMAV_PORT: z.string().default('3310'),
+  ALLOW_UNSCANNED_UPLOADS: z.enum(['true', 'false']).default('false'),
   /** M9 AI (PRD 11.1 AiProvider): mock in development, anthropic with a key, or off. */
   AI_PROVIDER: z.enum(['mock', 'anthropic', 'off']).default('mock'),
   ANTHROPIC_API_KEY: z.string().optional(),
@@ -81,7 +86,9 @@ export function assertProductionSafe(env: Env): void {
   if (!env.WEB_ORIGIN.startsWith('https://')) problems.push('WEB_ORIGIN (https required)');
   if (env.AI_PROVIDER === 'anthropic' && !env.ANTHROPIC_API_KEY) problems.push('ANTHROPIC_API_KEY (AI_PROVIDER=anthropic)');
   if (env.AI_PROVIDER === 'mock' && env.ALLOW_MOCK_PROVIDERS !== 'true') problems.push('AI_PROVIDER=mock (use anthropic or off)');
+  if (env.VIRUS_SCANNER === 'off' && env.ALLOW_UNSCANNED_UPLOADS !== 'true') problems.push('VIRUS_SCANNER=off (run the clamav sidecar, or set ALLOW_UNSCANNED_UPLOADS=true)');
   if (env.ALLOW_MOCK_PROVIDERS !== 'true') {
+    if (env.VIRUS_SCANNER === 'mock') problems.push('VIRUS_SCANNER=mock (use clamd)');
     for (const k of ['PAYMENT_PROVIDER', 'WHATSAPP_PROVIDER', 'SMS_PROVIDER', 'EMAIL_PROVIDER'] as const) {
       if (env[k] === 'mock') problems.push(`${k}=mock (set ALLOW_MOCK_PROVIDERS=true for a demo deployment)`);
     }

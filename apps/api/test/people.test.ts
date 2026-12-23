@@ -1,6 +1,8 @@
 import ExcelJS from 'exceljs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { EICAR, type Providers } from '@smartschool/providers';
 import { IdentityService } from '../src/modules/people/identity.service';
+import { PROVIDERS } from '../src/modules/providers/providers.module';
 import { as, buildWorld, fakeMobile, login, startApp, type TestApp, type World } from './harness';
 
 let t: TestApp;
@@ -195,6 +197,22 @@ describe('FR-STU-05 documents', () => {
     await api('principal').post(`/api/v1/students/${s.body.id}/documents?type=other`).attach('file', Buffer.from('MZ fake exe'), 'x.pdf').expect(400);
     const big = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(10 * 1024 * 1024 + 10)]);
     await api('principal').post(`/api/v1/students/${s.body.id}/documents?type=other`).attach('file', big, 'big.pdf').expect((r) => expect([400, 413]).toContain(r.status));
+  });
+
+  it('PRD-10.3-7 scans uploads: a virus is refused, a clean file is recorded clean, and uploads stop when the scanner is down', async () => {
+    const s = await admit(s5A).expect(201);
+    const infected = await api('principal').post(`/api/v1/students/${s.body.id}/documents?type=other`).attach('file', Buffer.from(`%PDF-1.4\n${EICAR}\n`), 'x.pdf').expect(400);
+    expect(infected.body.error.details.fields[0]).toMatchObject({ path: 'file', message: 'errors.fileInfected' });
+    const ok = await api('principal').post(`/api/v1/students/${s.body.id}/documents?type=other`).attach('file', png, 'ok.png').expect(201);
+    expect((await t.owner.file.findUniqueOrThrow({ where: { id: ok.body.fileId } })).scanStatus).toBe('clean');
+    const providers = t.app.get<Providers>(PROVIDERS);
+    const real = providers.scanner;
+    providers.scanner = { key: 'clamd', scan: () => Promise.reject(new Error('down')) };
+    try {
+      await api('principal').post(`/api/v1/students/${s.body.id}/documents?type=other`).attach('file', png, 'ok.png').expect(503);
+    } finally {
+      providers.scanner = real;
+    }
   });
 });
 

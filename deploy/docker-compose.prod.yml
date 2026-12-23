@@ -27,6 +27,15 @@ services:
       retries: 10
     shm_size: 256mb
 
+  # Upload virus scanning (PRD 10.3 #7). clamd needs ~1.5 GB RAM and a few minutes to load signatures on first start;
+  # until then uploads answer 503 (the API fails closed). Signatures update themselves (freshclam inside the image).
+  clamav:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    volumes:
+      - clamdb:/var/lib/clamav
+    logging: { driver: json-file, options: { max-size: 20m, max-file: "3" } }
+
   migrate:
     <<: *app
     build: { context: .., target: migrate }
@@ -40,6 +49,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
+      clamav: { condition: service_started }
 
   worker:
     <<: *app
@@ -79,6 +89,7 @@ services:
 
 volumes:
   pgdata:
+  clamdb:
   files:
   caddy_data:
   backups:

@@ -40,7 +40,7 @@ export class HomeworkService {
   private async attachments(tx: Tx, p: Principal, files: UploadedFile[] | undefined, prefix: string) {
     if ((files?.length ?? 0) > MAX_FILES) throw new AppError('VALIDATION_FAILED', { fields: [{ path: 'files', message: 'too_many_files' }] });
     const out: string[] = [];
-    for (const f of files ?? []) out.push((await storeUpload(tx, this.providers.files, p, f, prefix)).id);
+    for (const f of files ?? []) out.push((await storeUpload(tx, this.providers, p, f, prefix)).id);
     return out;
   }
 

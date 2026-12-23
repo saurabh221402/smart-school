@@ -1,5 +1,6 @@
 import { ClaudeAi, MockAi, NoAi, type AiProvider } from './ai';
 import { MockBookLookup, NoBookLookup, OpenLibraryLookup } from './books';
+import { ClamdScanner, MockScanner, NoScanner, type VirusScanner } from './scanner';
 import { LocalFileStore, MockEmail, MockOutbox, MockPaymentGateway, MockSms, MockWhatsApp, NoopAnalytics } from './mock';
 import { Msg91Sms } from './msg91';
 import { MockPush, WebPushProvider } from './push';
@@ -18,6 +19,7 @@ export * from './msg91';
 export * from './smtp';
 export * from './s3';
 export * from './books';
+export * from './scanner';
 export * from './ai';
 
 export interface Providers {
@@ -29,6 +31,7 @@ export interface Providers {
   analytics: Analytics;
   push: PushProvider;
   books: BookLookup;
+  scanner: VirusScanner;
   ai: AiProvider;
   /** Present when any mock messaging adapter is active (dev/test). */
   mockOutbox?: MockOutbox;
@@ -43,6 +46,9 @@ export interface ProviderEnv {
   STORAGE_LOCAL_DIR?: string;
   ANALYTICS_PROVIDER?: string;
   BOOK_LOOKUP_PROVIDER?: string;
+  VIRUS_SCANNER?: string;
+  CLAMAV_HOST?: string;
+  CLAMAV_PORT?: string;
   AI_PROVIDER?: string;
   ANTHROPIC_API_KEY?: string;
   AI_MODEL?: string;
@@ -122,7 +128,9 @@ export function createProviders(env: ProviderEnv, log: (m: string) => void = () 
   const books: BookLookup = bookKey === 'mock' ? new MockBookLookup() : bookKey === 'openlibrary' ? new OpenLibraryLookup() : bookKey === 'off' ? new NoBookLookup() : unsupported('Book lookup', bookKey);
   const aiKey = env.AI_PROVIDER ?? 'mock';
   const ai: AiProvider = aiKey === 'mock' ? new MockAi() : aiKey === 'off' ? new NoAi() : aiKey === 'anthropic' ? new ClaudeAi(env.ANTHROPIC_API_KEY ?? '', env.AI_MODEL || 'claude-opus-5-5') : unsupported('AI', aiKey);
-  return { whatsapp, sms, email, payments, files, analytics, push, books, ai, mockOutbox: outbox };
+  const scanKey = env.VIRUS_SCANNER ?? 'mock';
+  const scanner: VirusScanner = scanKey === 'mock' ? new MockScanner() : scanKey === 'off' ? new NoScanner() : scanKey === 'clamd' ? new ClamdScanner(env.CLAMAV_HOST ?? 'clamav', Number(env.CLAMAV_PORT ?? 3310)) : unsupported('Virus scanner', scanKey);
+  return { whatsapp, sms, email, payments, files, analytics, push, books, ai, scanner, mockOutbox: outbox };
 }
 
 function parseJson(v: string | undefined): Record<string, string> {

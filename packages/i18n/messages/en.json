@@ -220,7 +220,9 @@
     "UNPUBLISH_WINDOW_CLOSED": "Results can only be unpublished within 24 hours.",
     "TIMETABLE_CLASH": "This teacher or room is already busy in that period.",
     "LEAVE_BALANCE_EXCEEDED": "Not enough leave balance for this request.",
-    "invalidLinkedAccount": "Enter the linked account id from Razorpay, like acc_ABCdef1234XYZ0."
+    "invalidLinkedAccount": "Enter the linked account id from Razorpay, like acc_ABCdef1234XYZ0.",
+    "fileInfected": "This file looks unsafe (virus found) and was not uploaded.",
+    "UPLOAD_SCAN_UNAVAILABLE": "Files cannot be checked for viruses right now, so uploads are paused. Please try again in a few minutes."
   },
   "settings": {
     "title": "Settings",

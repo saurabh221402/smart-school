@@ -133,7 +133,7 @@ export class WebsiteService {
     const tx = this.db.tx;
     const site = await this.mySite(p);
     if (site.galleryFileIds.length >= 24) throw new AppError('VALIDATION_FAILED', { reason: 'gallery_full' });
-    const stored = await storeUpload(tx, this.providers.files, p, file, 'website');
+    const stored = await storeUpload(tx, this.providers, p, file, 'website');
     if (stored.mime === 'application/pdf') throw new AppError('VALIDATION_FAILED', { fields: [{ path: 'file', message: 'errors.fileType' }] });
     await tx.websiteSite.update({ where: { id: site.id }, data: { galleryFileIds: [...site.galleryFileIds, stored.id] } });
     await this.audit.record({ action: 'website.gallery.add', entityType: 'website_site', entityId: site.id, after: { fileId: stored.id } });

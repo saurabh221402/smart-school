@@ -66,6 +66,11 @@ docker compose -f docker-compose.prod.yml run --rm \
 
 (`-e PLATFORM_ADMIN_PASSWORD` with no value takes it from your shell: `read -s PLATFORM_ADMIN_PASSWORD; export PLATFORM_ADMIN_PASSWORD`.)
 
+Virus scanning: the `clamav` container loads its signatures for a few minutes after the first start; uploads answer
+"scanning unavailable" (503) until it is ready. Check with
+`docker compose -f docker-compose.prod.yml logs clamav | grep -i "listening"`, then upload the EICAR test file
+(https://www.eicar.org) as a student document: it must be refused.
+
 Then sign in at `https://app.<domain>/login`, open `/platform` and click **New school**. The owner
 gets a WhatsApp invitation, sets a password, and the setup wizard walks them through classes,
 staff, students and fees. Do **not** run the demo seed on production.

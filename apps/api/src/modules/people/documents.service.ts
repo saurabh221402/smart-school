@@ -6,19 +6,12 @@ import { ScopeService } from '../../common/auth/scope.service';
 import type { Principal } from '../../common/context/request-context';
 import { Db } from '../../common/db/db.service';
 import { AppError, notFound } from '../../common/errors/app-error';
+import { scanUpload, sniffMime } from '../../common/files/uploads';
 import { PROVIDERS } from '../providers/providers.module';
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024; // FR-STU-05
 export const DOCUMENT_TYPES = ['birth_certificate', 'transfer_certificate', 'photo', 'aadhaar', 'report_card', 'other'] as const;
 const URL_TTL_SEC = 600; // signed URLs expire in 10 minutes
-
-/** Detect type from magic bytes, never from the client-supplied name or mime (PRD 10.3 #7). */
-export function sniffMime(buf: Buffer): 'application/pdf' | 'image/jpeg' | 'image/png' | null {
-  if (buf.subarray(0, 5).toString('latin1') === '%PDF-') return 'application/pdf';
-  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
-  if (buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
-  return null;
-}
 
 @Injectable()
 export class DocumentsService {
@@ -39,9 +32,9 @@ export class DocumentsService {
 
     const tx = this.db.tx;
     await this.scope.assertStudent(tx, p, studentId, 'students.manage');
+    const scanStatus = await scanUpload(this.providers.scanner, file.buffer);
     const key = `${p.organizationId}/students/${studentId}/${randomUUID()}`;
     await this.providers.files.put(key, file.buffer, mime);
-    // Virus scanning runs through the storage adapter in production (ADR 0008); local dev marks clean.
     const stored = await tx.file.create({
       data: {
         organizationId: p.organizationId,
@@ -51,7 +44,7 @@ export class DocumentsService {
         checksum: createHash('sha256').update(file.buffer).digest('hex'),
         originalName: file.originalname.slice(0, 200),
         uploadedBy: p.userId,
-        scanStatus: this.providers.files.key === 'local' ? 'clean' : 'pending',
+        scanStatus,
       },
     });
     const doc = await tx.studentDocument.create({ data: { organizationId: p.organizationId, studentId, type, fileId: stored.id, uploadedBy: p.userId } });

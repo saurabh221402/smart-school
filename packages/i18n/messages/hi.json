@@ -220,7 +220,9 @@
     "UNPUBLISH_WINDOW_CLOSED": "परिणाम केवल 24 घंटे के भीतर वापस लिए जा सकते हैं।",
     "TIMETABLE_CLASH": "यह शिक्षक या कमरा उस पीरियड में पहले से व्यस्त है।",
     "LEAVE_BALANCE_EXCEEDED": "इस अनुरोध के लिए पर्याप्त छुट्टी शेष नहीं है।",
-    "invalidLinkedAccount": "Razorpay से लिंक्ड अकाउंट आईडी डालें, जैसे acc_ABCdef1234XYZ0।"
+    "invalidLinkedAccount": "Razorpay से लिंक्ड अकाउंट आईडी डालें, जैसे acc_ABCdef1234XYZ0।",
+    "fileInfected": "यह फ़ाइल असुरक्षित लगती है (वायरस मिला), इसलिए अपलोड नहीं हुई।",
+    "UPLOAD_SCAN_UNAVAILABLE": "अभी फ़ाइलों की वायरस जाँच नहीं हो पा रही है, इसलिए अपलोड रुके हैं। कुछ मिनट बाद फिर कोशिश करें।"
   },
   "settings": {
     "title": "सेटिंग्स",

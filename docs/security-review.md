@@ -12,7 +12,7 @@ Scope: PRD 10.3 items 1–10 and 10.4, checked against the code at the M5 commit
 | 4 | Encryption | partial | TLS via Caddy (auto HTTPS, TLS 1.2+); AES-256-GCM field encryption for bank details / medical notes (`FieldCrypto`). **Gap:** stage-1 VM disk encryption depends on the host (enable encrypted volumes at the cloud provider); S3 adapter sets SSE-AES256. |
 | 5 | Secrets | done | Only in `deploy/.env.production` (chmod 600, git-ignored). The API refuses to boot in production with development secrets, an `http://` origin, or mock providers without `ALLOW_MOCK_PROVIDERS=true` (`assertProductionSafe`, tested in `apps/api/test/env.test.ts`). Move to a secrets manager at stage 2. |
 | 6 | Log redaction | done | pino redaction of tokens, OTPs, passwords, cookies, mobile, email (`apps/api/src/common/logging.ts`, `apps/worker/src/logger.ts`); audit payloads redact the same keys; logs carry ids, not names. |
-| 7 | Files | partial | Private storage, signed URLs (10 min), magic-byte type sniffing, 10 MB limit, keys scoped by organization. **Gap:** virus scanning is not wired (ADR 0008 places it in the storage adapter). Before opening uploads to parents (M7), add ClamAV as a sidecar and scan in `FileStore.put`. Uploads are staff-only in R1. |
+| 7 | Files | done | Private storage, signed URLs (10 min), magic-byte type sniffing, 10 MB limit, keys scoped by organization. Every upload (student documents, homework, website images) is scanned by ClamAV (`clamd` sidecar, `VirusScanner` adapter) before it is stored; infected files are refused, and uploads fail closed (503) while the scanner is down. Production refuses `VIRUS_SCANNER=off` unless `ALLOW_UNSCANNED_UPLOADS=true`. Tests: `packages/providers/src/scanner.test.ts`, `apps/api/test/people.test.ts`, `apps/api/test/env.test.ts`. |
 | 8 | Payments | done | Server-computed amounts; Razorpay `x-razorpay-signature` HMAC over the raw body (constant-time compare); raw events stored, unique per event; amount mismatch → failed; a failed attempt never blocks a later capture on the same order. Mock checkout is disabled in production unless explicitly allowed. |
 | 9 | Staff least privilege | done | Platform users reach tenant data only through audited platform routes; support sessions (impersonation) need a reason, last 15 minutes, show a banner and stamp every audit row with the admin's id; platform admins always use 2FA. |
 | 10 | Penetration test | planned | Scope and must-test list in docs/runbooks/pen-test.md; book before the first paid school. |
@@ -39,7 +39,7 @@ Scope: PRD 10.3 items 1–10 and 10.4, checked against the code at the M5 commit
 
 ## Follow-ups (tracked)
 
-1. ClamAV scanning in the storage adapter before parent uploads (M7).
+1. ~~ClamAV scanning before parent uploads~~ done (row 7).
 2. Sentry/OpenTelemetry wiring (PRD 10.6) — adapter + DSN by configuration (M7, stage 2).
 3. Move secrets to a managed secrets store and enable disk encryption at stage 2.
 4. Third-party penetration test (M7).
