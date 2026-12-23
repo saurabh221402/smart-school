@@ -1,6 +1,6 @@
 import { Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { zDecision, zLeaveRequest, zMarkAttendance } from '@smartschool/contracts';
+import { zAttendanceSlot, zDecision, zLeaveRequest, zMarkAttendance } from '@smartschool/contracts';
 import { z } from 'zod';
 import { RequirePermission } from '../../common/auth/access.decorators';
 import { CurrentPrincipal } from '../../common/auth/principal.decorator';
@@ -8,13 +8,22 @@ import type { Principal } from '../../common/context/request-context';
 import { Id } from '../../common/validation/uuid.pipe';
 import { ApiZodBody, ZBody, ZQuery } from '../../common/validation/zod';
 import { AttendanceService } from './attendance.service';
+import { PeriodAttendanceService } from './period-attendance.service';
 
 const zDateQ = z.object({ date: z.iso.date().optional() });
+const zSlotQ = zDateQ.extend({ slot: zAttendanceSlot.optional() });
 
 @ApiTags('attendance')
 @Controller('attendance')
 export class AttendanceController {
-  constructor(private readonly svc: AttendanceService) {}
+  constructor(private readonly svc: AttendanceService, private readonly periods: PeriodAttendanceService) {}
+
+  /** FR-ATT-00 period-wise: the periods this teacher marks today. */
+  @Get('my-periods')
+  @RequirePermission('attendance.mark')
+  myPeriods(@CurrentPrincipal() p: Principal, @ZQuery(zDateQ) q: z.infer<typeof zDateQ>) {
+    return this.periods.myPeriods(p, q.date);
+  }
 
   @Get('sections')
   @RequirePermission('attendance.view')
@@ -24,15 +33,15 @@ export class AttendanceController {
 
   @Get('sections/:sectionId')
   @RequirePermission('attendance.view')
-  roster(@CurrentPrincipal() p: Principal, @Param('sectionId', Id) sectionId: string, @ZQuery(zDateQ) q: z.infer<typeof zDateQ>) {
-    return this.svc.roster(p, sectionId, q.date);
+  roster(@CurrentPrincipal() p: Principal, @Param('sectionId', Id) sectionId: string, @ZQuery(zSlotQ) q: z.infer<typeof zSlotQ>) {
+    return q.slot && q.slot !== 'day' ? this.periods.roster(p, sectionId, q.date, q.slot) : this.svc.roster(p, sectionId, q.date);
   }
 
   @Put('sections/:sectionId')
   @RequirePermission('attendance.mark')
   @ApiZodBody(zMarkAttendance)
-  mark(@CurrentPrincipal() p: Principal, @Param('sectionId', Id) sectionId: string, @ZQuery(zDateQ) q: z.infer<typeof zDateQ>, @ZBody(zMarkAttendance) body: z.infer<typeof zMarkAttendance>) {
-    return this.svc.mark(p, sectionId, q.date, body);
+  mark(@CurrentPrincipal() p: Principal, @Param('sectionId', Id) sectionId: string, @ZQuery(zSlotQ) q: z.infer<typeof zSlotQ>, @ZBody(zMarkAttendance) body: z.infer<typeof zMarkAttendance>) {
+    return q.slot && q.slot !== 'day' ? this.periods.mark(p, sectionId, q.date, q.slot, body) : this.svc.mark(p, sectionId, q.date, body);
   }
 
   @Get('reports/daily')

@@ -22,6 +22,11 @@ interface Roster {
   holiday: string | null;
   editable: boolean;
   session: { markedAt: string; markedBy: string | null } | null;
+  /** FR-ATT-00: twice-daily / period-wise parts of the day (the day itself is derived). */
+  mode?: 'daily' | 'twice_daily' | 'period_wise';
+  parts?: Array<{ slot: string; label: string; time: string | null; subject: string | null; marked: boolean; canMark: boolean }>;
+  slotLabel?: string;
+  subject?: string | null;
   students: Array<{ id: string; rollNo: number | null; name: string; status: Status; approvedLeave: boolean }>;
 }
 
@@ -51,19 +56,23 @@ function Mark() {
   const qc = useQueryClient();
   const errorMessage = useErrorMessage();
   const { sectionId } = useParams<{ sectionId: string }>();
-  const date = useSearchParams().get('date') ?? todayIso();
-  const q = useScopedQuery<Roster>(['roster', sectionId, date], `/attendance/sections/${sectionId}?date=${date}`);
+  const sp = useSearchParams();
+  const date = sp.get('date') ?? todayIso();
+  const slot = sp.get('slot') ?? 'day';
+  const path = `/attendance/sections/${sectionId}?date=${date}${slot !== 'day' ? `&slot=${slot}` : ''}`;
+  const q = useScopedQuery<Roster>(['roster', sectionId, date, slot], path);
   const [overrides, setOverrides] = useState<Record<string, Status>>({});
   const [mode, setMode] = useState<Exclude<Status, 'present'>>('absent');
   const [saving, setSaving] = useState(false);
   const offline = q.error instanceof ApiError && q.error.code === 'NETWORK';
   // FR-ATT-02: the last roster loaded on this phone works without a network.
-  const [cached] = useState(() => (typeof window === 'undefined' ? null : cachedRoster<Roster>(sectionId, date)));
+  const [cached] = useState(() => (typeof window === 'undefined' ? null : cachedRoster<Roster>(sectionId, date, slot)));
   const r = q.data ?? (offline ? cached ?? undefined : undefined);
   useEffect(() => {
-    if (q.data) cacheRoster(sectionId, date, q.data);
-  }, [q.data, sectionId, date]);
+    if (q.data) cacheRoster(sectionId, date, q.data, slot);
+  }, [q.data, sectionId, date, slot]);
 
+  const partName = (label: string) => (label === 'am' || label === 'pm' ? t(`attendance.half.${label}`) : label);
   const status = (id: string, base: Status): Status => overrides[id] ?? base;
   const counts = useMemo(() => {
     const c: Record<Status, number> = { present: 0, absent: 0, late: 0, half_day: 0, on_leave: 0 };
@@ -87,7 +96,7 @@ function Mark() {
     }
     setSaving(true);
     const queueIt = () => {
-      queueMark({ sectionId, date, body, clientMarkedAt: new Date().toISOString() });
+      queueMark({ sectionId, date, slot, body, clientMarkedAt: new Date().toISOString() });
       toast.success(t('attendance.savedOffline'));
       router.push('/attendance');
     };
@@ -97,7 +106,7 @@ function Mark() {
       return;
     }
     try {
-      const res = await api<{ notified: number }>(`/attendance/sections/${sectionId}?date=${date}`, { method: 'PUT', body });
+      const res = await api<{ notified: number }>(path, { method: 'PUT', body });
       toast.success(res.notified ? t('attendance.savedNotified', { n: res.notified }) : t('attendance.saved'));
       void qc.invalidateQueries({ queryKey: ['attendance-sections'] });
       void qc.invalidateQueries({ queryKey: ['roster'] });
@@ -123,6 +132,7 @@ function Mark() {
                 <h1 className="text-2xl font-semibold tracking-tight">{t('attendance.markSection', { section: r.section.label })}</h1>
                 <p className="text-sm text-muted">
                   {ddmmyyyy(r.date)}
+                  {r.slotLabel ? ` · ${partName(r.slotLabel)}${r.subject ? ` · ${r.subject}` : ''}` : ''}
                   {r.session ? ` · ${t('attendance.lastSaved', { name: r.session.markedBy ?? '' })}` : ''}
                 </p>
               </div>
@@ -137,8 +147,27 @@ function Mark() {
               ) : null}
             </div>
 
+            {r.parts?.length && slot === 'day' ? (
+              <div className="mb-4 grid gap-2">
+                <p className="text-sm text-muted">{t('attendance.partsHelp')}</p>
+                <ul className="flex flex-wrap gap-2">
+                  {r.parts.map((part) => (
+                    <li key={part.slot}>
+                      {part.canMark ? (
+                        <Link href={`/attendance/${sectionId}?date=${date}&slot=${part.slot}`} className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm ${part.marked ? 'border-success bg-success-soft text-success' : 'border-warning bg-warning-soft text-warning'}`}>
+                          <span className="font-medium">{partName(part.label)}</span>
+                          {part.subject ? <span className="text-xs opacity-80">{part.subject}</span> : null}
+                        </Link>
+                      ) : (
+                        <span className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm ${part.marked ? 'border-success text-success' : 'border-border text-muted'}`}>{`${partName(part.label)}${part.subject ? ` · ${part.subject}` : ''}`}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             {!r.workingDay ? <EmptyState icon={<CalendarOff />} title={r.holiday ? t('attendance.holidayNamed', { name: r.holiday }) : t('attendance.notWorkingDay')} /> : null}
-            {r.workingDay && !r.editable ? <p className="mb-3 flex items-center gap-2 rounded-md bg-surface-2 px-3 py-2 text-sm text-muted"><Lock className="size-4" />{t('attendance.readOnly')}</p> : null}
+            {r.workingDay && !r.editable && !(r.parts?.length && slot === 'day') ? <p className="mb-3 flex items-center gap-2 rounded-md bg-surface-2 px-3 py-2 text-sm text-muted"><Lock className="size-4" />{t('attendance.readOnly')}</p> : null}
 
             {r.workingDay ? (
               <>

@@ -27,3 +27,19 @@ describe('FR-TEN-06 settings resolution', () => {
     expect(validateSetting('attendance.mode', 'twice_daily', 'branch').ok).toBe(true);
   });
 });
+
+describe('FR-ATT-00 attendance modes', () => {
+  it('derives the day from periods and applies a mode from its start date', async () => {
+    const { attendanceModeOn, deriveDailyStatus } = await import('./attendance');
+    expect(deriveDailyStatus(['present', 'absent', 'present', 'absent'], 50)).toBe('present');
+    expect(deriveDailyStatus(['present', 'absent', 'absent', 'absent'], 50)).toBe('half_day');
+    expect(deriveDailyStatus(['absent', 'absent'], 50)).toBe('absent');
+    expect(deriveDailyStatus(['on_leave', 'on_leave'], 50)).toBe('on_leave');
+    expect(deriveDailyStatus(['on_leave', 'present'], 50)).toBe('present');
+    expect(deriveDailyStatus(['present', 'absent'], 100)).toBe('half_day');
+    expect(deriveDailyStatus(['late', 'late'], 100)).toBe('late');
+    expect(deriveDailyStatus([], 50)).toBeNull();
+    expect(attendanceModeOn('period_wise', '2027-01-01', '2026-12-31')).toBe('daily');
+    expect(attendanceModeOn('period_wise', '2027-01-01', '2027-01-01')).toBe('period_wise');
+  });
+});

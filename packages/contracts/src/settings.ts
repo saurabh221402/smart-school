@@ -57,6 +57,25 @@ export const SETTINGS = {
     options: ['daily', 'twice_daily', 'period_wise'],
     i18nKey: 'settings.attendanceMode',
   }),
+  /** FR-ATT-00: the mode applies from this date; earlier records are never rewritten. */
+  'attendance.modeFrom': def({
+    key: 'attendance.modeFrom',
+    group: 'attendance',
+    schema: z.iso.date(),
+    default: '2000-01-01',
+    scopes: ['organization', 'branch'],
+    control: 'text',
+    i18nKey: 'settings.attendanceModeFrom',
+  }),
+  'attendance.periodPresentPct': def({
+    key: 'attendance.periodPresentPct',
+    group: 'attendance',
+    schema: z.number().int().min(1).max(100),
+    default: 50,
+    scopes: ['organization', 'branch'],
+    control: 'number',
+    i18nKey: 'settings.attendancePeriodPresentPct',
+  }),
   'attendance.weeklyOffDays': def({
     key: 'attendance.weeklyOffDays',
     group: 'attendance',

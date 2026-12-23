@@ -18,7 +18,9 @@ export default function AttendancePage() {
   const t = useTranslations();
   const ctx = useShellContext();
   const [date, setDate] = useState(todayIso());
-  const q = useScopedQuery<{ date: string; sections: SectionStatus[] }>(['attendance-sections', date], ctx.data?.branchId ? `/attendance/sections?date=${date}` : null);
+  const q = useScopedQuery<{ date: string; mode?: string; sections: SectionStatus[] }>(['attendance-sections', date], ctx.data?.branchId ? `/attendance/sections?date=${date}` : null);
+  // FR-ATT-00 period-wise: a teacher's own periods for the day come first.
+  const mine = useScopedQuery<{ periods: Array<{ sectionId: string; section: string; slot: string; period: string; time: string; subject: string | null; cover: boolean; marked: boolean }> }>(['my-periods', date], q.data?.mode === 'period_wise' && can(ctx.data, 'attendance.mark') ? `/attendance/my-periods?date=${date}` : null);
   const sections = q.data?.sections ?? [];
   const pending = sections.filter((s) => !s.marked).length;
 
@@ -35,6 +37,25 @@ export default function AttendancePage() {
         }
       />
       {!ctx.data?.branchId && !ctx.isLoading ? <EmptyState title={t('school.pickBranch')} /> : null}
+      {mine.data?.periods.length ? (
+        <section className="mb-5">
+          <h2 className="mb-2 text-sm font-semibold">{t('attendance.myPeriods')}</h2>
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {mine.data.periods.map((x) => (
+              <li key={`${x.sectionId}${x.slot}`}>
+                <Link href={`/attendance/${x.sectionId}?date=${date}&slot=${x.slot}`} className={`flex items-center gap-3 rounded-lg border bg-surface p-3 hover:border-brand/50 ${x.marked ? 'border-border' : 'border-warning/50'}`}>
+                  <span className={`grid size-10 place-items-center rounded-xl text-xs font-semibold ${x.marked ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning'}`}>{x.period}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{`${x.section}${x.subject ? ` · ${x.subject}` : ''}`}</span>
+                    <span className="block text-xs text-muted">{`${x.time}${x.cover ? ` · ${t('attendance.cover')}` : ''}`}</span>
+                  </span>
+                  {x.marked ? <CheckCircle2 className="size-4 text-success" /> : <ChevronRight className="size-4 text-muted" />}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <QueryState isLoading={q.isLoading} error={q.error} retry={() => void q.refetch()} skeleton={<Skeleton className="h-64" />}>
         {ctx.data?.branchId && sections.length === 0 ? <EmptyState icon={<ClipboardCheck />} title={t('attendance.noSections')} /> : null}
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

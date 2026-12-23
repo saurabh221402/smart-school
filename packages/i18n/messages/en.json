@@ -354,6 +354,14 @@
     "admissionsRegistrationFee": {
       "label": "Registration fee (₹)",
       "help": "Paid online with the application. 0 means no fee. It is added to the student's fee account when the application is approved."
+    },
+    "attendanceModeFrom": {
+      "label": "New attendance mode applies from",
+      "help": "Date (YYYY-MM-DD) from which the chosen mode is used. Days before it keep their daily records."
+    },
+    "attendancePeriodPresentPct": {
+      "label": "Present for the day if present in at least (% of periods)",
+      "help": "Period-wise mode: a student counts present for the day at or above this share of periods; below it, half day; none, absent."
     }
   },
   "messages": {
@@ -925,7 +933,14 @@
     "savedOffline": "No connection. Saved on this phone — it will be sent automatically.",
     "offlineRoster": "You are offline. Showing the list saved on this phone; your save will be sent when you are back online.",
     "syncedOffline": "Attendance saved offline has been sent ({n}).",
-    "offlineConflict": "{n} offline save was older than a later change and was not applied."
+    "offlineConflict": "{n} offline save was older than a later change and was not applied.",
+    "partsHelp": "This school marks attendance by part of the day. Open a part to mark it; the day is worked out from the parts.",
+    "half": {
+      "am": "Morning",
+      "pm": "Afternoon"
+    },
+    "myPeriods": "My periods today",
+    "cover": "Covering"
   },
   "notices": {
     "emergency": "Emergency alert",

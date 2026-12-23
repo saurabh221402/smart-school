@@ -7,6 +7,7 @@ import { ScopeService } from '../../common/auth/scope.service';
 import type { Principal } from '../../common/context/request-context';
 import { Db } from '../../common/db/db.service';
 import { AppError, notFound } from '../../common/errors/app-error';
+import { PeriodAttendanceService } from './period-attendance.service';
 
 type Counts = Record<AttendanceStatus, number>;
 const zeroCounts = (): Counts => ({ present: 0, absent: 0, late: 0, half_day: 0, on_leave: 0 });
@@ -14,7 +15,7 @@ const zeroCounts = (): Counts => ({ present: 0, absent: 0, late: 0, half_day: 0,
 /** Daily attendance (FR-ATT-00..07). Data model supports slots; the UI ships daily mode. */
 @Injectable()
 export class AttendanceService {
-  constructor(private readonly db: Db, private readonly scope: ScopeService, private readonly audit: AuditService) {}
+  constructor(private readonly db: Db, private readonly scope: ScopeService, private readonly audit: AuditService, private readonly periods: PeriodAttendanceService) {}
 
   private async branchCtx(tx: Tx, p: Principal) {
     const branchId = requireBranch(p);
@@ -45,7 +46,13 @@ export class AttendanceService {
     const date = dateStr ? parseIsoDate(dateStr) : today;
     const year = await tx.academicYear.findFirst({ where: { branchId: branch.id, isCurrent: true } });
     if (!year) return { date: isoDate(date), sections: [] };
-    const allowed = p.permissions.has('attendance.mark') ? await this.markableSectionIds(tx, p, year.id) : await this.viewableSectionIds(tx, p);
+    const { mode } = await this.periods.modeFor(tx, p.organizationId, branch.id, date);
+    let allowed = p.permissions.has('attendance.mark') ? await this.markableSectionIds(tx, p, year.id) : await this.viewableSectionIds(tx, p);
+    if (allowed && mode === 'period_wise') {
+      // FR-ATT-00: subject teachers also see the sections they teach that day.
+      const mine = await this.periods.myPeriods(p, isoDate(date));
+      allowed = [...new Set([...allowed, ...mine.periods.map((x) => x.sectionId)])];
+    }
     const sections = await tx.section.findMany({
       where: { academicYearId: year.id, ...(allowed ? { id: { in: allowed } } : {}) },
       include: { class: true, _count: { select: { enrolments: { where: { status: 'active' } } } } },
@@ -58,6 +65,7 @@ export class AttendanceService {
     const bySection = new Map(sessions.map((s) => [s.sectionId, s]));
     return {
       date: isoDate(date),
+      mode,
       sections: sections.map((s) => {
         const session = bySection.get(s.id);
         const counts = zeroCounts();
@@ -105,12 +113,17 @@ export class AttendanceService {
     });
     const onLeave = new Set(leaves.map((l) => l.studentId));
     const markedBy = session ? await tx.membership.findUnique({ where: { id: session.markedBy }, include: { user: { select: { name: true } } } }) : null;
+    const { mode } = await this.periods.modeFor(tx, p.organizationId, branch.id, date);
+    const parts = mode === 'daily' ? [] : await this.periods.overview(tx, p, section, date, mode);
     return {
       date: isoDate(date),
+      mode,
+      parts,
       section: { id: section.id, label: `${section.class.name}-${section.name}` },
       workingDay: working,
       holiday: holiday?.name ?? null,
-      editable: canMark && working && this.canEdit(p, date, today, !!session),
+      // In twice-daily and period-wise modes the day is derived from its parts and not marked directly.
+      editable: mode === 'daily' && canMark && working && this.canEdit(p, date, today, !!session),
       session: session ? { markedAt: session.updatedAt, markedBy: markedBy?.user.name ?? null } : null,
       students: enrolments.map((e) => ({
         id: e.studentId,
@@ -140,6 +153,7 @@ export class AttendanceService {
     if (date < year.startsOn || date > year.endsOn) throw new AppError('VALIDATION_FAILED', { reason: 'outside_academic_year' });
     if (!(await isWorkingDay(tx, branch.id, date, resolveSetting('attendance.weeklyOffDays', layers)))) throw new AppError('HOLIDAY_NO_ATTENDANCE');
     if (date > today) throw new AppError('VALIDATION_FAILED', { reason: 'future_date' });
+    if ((await this.periods.modeFor(tx, p.organizationId, branch.id, date)).mode !== 'daily') throw new AppError('CONFLICT', { reason: 'mark_by_period' });
     const existing = await tx.attendanceSession.findUnique({ where: { sectionId_date_slot: { sectionId, date, slot: 'day' } }, include: { marks: true } });
     // FR-ATT-02 offline sync: a save made on the day (on the phone) may arrive later.
     const clientAt = body.clientMarkedAt ? new Date(body.clientMarkedAt) : null;

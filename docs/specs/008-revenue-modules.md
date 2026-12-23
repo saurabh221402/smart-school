@@ -1,6 +1,6 @@
 # 008 — Revenue modules (M8)
 
-Requirements: FR-TRN-01..03, FR-PAY-01..03, FR-LIB-01, FR-ADM-02/03. Payroll, library, admissions CRM and the rest of M8 follow in later sections.
+Requirements: FR-TRN-01..03, FR-PAY-01..03, FR-LIB-01, FR-ADM-02/03, FR-ATT-00 (UI). Payroll, library, admissions CRM and the rest of M8 follow in later sections.
 Decisions: [ADR 0014](../decisions/0014-revenue-modules.md).
 
 ## Transport (FR-TRN-01..03)
@@ -79,3 +79,10 @@ Settings: `admissions.onlineApplications`, `admissions.registrationFee` (₹).
 report), public `/s/[slug]/apply` and `/apply/[token]`, "Apply online" on the school site, inbox labels and links.
 
 **Tests.** `apps/api/test/admissions.test.ts`, `apps/worker/src/admissions.test.ts`, `packages/contracts/src/admissions.test.ts`.
+
+## Attendance modes (FR-ATT-00 UI)
+
+Settings `attendance.mode`, `attendance.modeFrom`, `attendance.periodPresentPct`. API: `GET /attendance/my-periods`,
+`GET|PUT /attendance/sections/:id?slot=am|pm|p:<periodId>`; the day roster returns `mode` and `parts` and is read-only in
+non-daily modes (PUT without a slot answers 409 `mark_by_period`). Web: "My periods today" on /attendance, part chips on
+the section page, offline queue keyed by section, date and part. Tests: `apps/api/test/period-attendance.test.ts`.
