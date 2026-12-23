@@ -70,7 +70,8 @@
     "results": "परिणाम",
     "timetable": "टाइमटेबल",
     "homework": "गृहकार्य",
-    "staffDesk": "स्टाफ़ डेस्क"
+    "staffDesk": "स्टाफ़ डेस्क",
+    "analytics": "विश्लेषण"
   },
   "roles": {
     "platform_admin": "प्लेटफ़ॉर्म एडमिन",
@@ -1454,5 +1455,90 @@
     "candidate": "{name} ({load} पीरियड)",
     "assign": "तय करें",
     "noneFree": "कोई शिक्षक खाली नहीं"
+  },
+  "analytics": {
+    "title": "विश्लेषण",
+    "description": "हफ़्तों और महीनों के रुझान, शाखाओं की तुलना और जिन छात्रों पर ध्यान देना है।",
+    "tabs": {
+      "trends": "रुझान",
+      "branches": "शाखाएँ",
+      "risk": "जोखिम वाले छात्र"
+    },
+    "period": {
+      "weeks": "हफ़्ते",
+      "months": "महीने"
+    },
+    "collection": "फ़ीस संग्रह",
+    "attendance": "उपस्थिति %",
+    "admissions": "प्रवेश",
+    "overdue": "बकाया",
+    "ageing": "बकाये की अवधि",
+    "buckets": {
+      "0_30": "0–30 दिन",
+      "31_60": "31–60 दिन",
+      "61_90": "61–90 दिन",
+      "90_plus": "90+ दिन"
+    },
+    "seeList": "सूची देखें",
+    "funnel": "प्रवेश फ़नल (12 महीने)",
+    "resultsByClass": "कक्षावार परिणाम (नवीनतम सत्र)",
+    "resultsBySubject": "विषयवार परिणाम",
+    "teachers": "शिक्षकों की गतिविधि",
+    "teachersHint": "पिछले 30 दिन",
+    "marked": "उपस्थिति लगाई",
+    "onTime": "समय पर",
+    "sheets": "अंक शीट",
+    "cols": {
+      "collected": "संग्रह",
+      "collectionRate": "संग्रह दर",
+      "attendance": "उपस्थिति",
+      "admissions": "प्रवेश",
+      "results": "परिणाम",
+      "staffAbsence": "स्टाफ़ अनुपस्थिति"
+    },
+    "noRisk": "इस सेक्शन में किसी छात्र पर विशेष ध्यान की ज़रूरत नहीं",
+    "flagShort": {
+      "attendance_low": "उपस्थिति",
+      "marks_falling": "अंक गिरे",
+      "fees_overdue": "फ़ीस बकाया",
+      "homework_missing": "गृहकार्य"
+    }
+  },
+  "progress": {
+    "title": "प्रगति",
+    "noFlags": "कोई चेतावनी नहीं।",
+    "flags": {
+      "attendance_low": "उपस्थिति {pct}% है, स्कूल के {threshold}% से कम।",
+      "marks_falling": "पिछली परीक्षा में अंक {from}% से {to}% हो गए।",
+      "fees_overdue": "{amount} फ़ीस बकाया।",
+      "homework_missing": "केवल {rate}% गृहकार्य जमा।"
+    },
+    "attendance": "उपस्थिति",
+    "absentDays": "{n} दिन अनुपस्थित",
+    "lastExam": "पिछली परीक्षा",
+    "classAvg": "कक्षा {pct}",
+    "homework": "गृहकार्य",
+    "homeworkSub": "{due} में से {submitted} जमा",
+    "overdue": "बकाया",
+    "dueTotal": "कुल {amount} देय",
+    "examsVsClass": "परीक्षाएँ: छात्र बनाम कक्षा औसत",
+    "legend": "नीला: छात्र · स्लेटी: कक्षा औसत"
+  },
+  "studentLogin": {
+    "title": "छात्र लॉगिन",
+    "off": "इस कक्षा के लिए छात्र लॉगिन बंद है। सेटिंग्स → छात्र में चालू करें।",
+    "username": "यूज़रनेम: {username}",
+    "mobile": "मोबाइल {mobile} से लॉगिन",
+    "lastLogin": "पिछला लॉगिन {when}",
+    "never": "अभी तक लॉगिन नहीं किया",
+    "remove": "पहुँच हटाएँ",
+    "create": "छात्र लॉगिन बनाएँ",
+    "createHint": "छात्र के अपने मोबाइल से वे OTP से लॉगिन करेंगे। मोबाइल न हो तो हम यूज़रनेम और पासवर्ड बनाएँगे जो आप छात्र को देंगे।",
+    "ownMobile": "छात्र का अपना मोबाइल",
+    "ownMobileHint": "अभिभावक का नंबर नहीं।",
+    "useMobile": "यह मोबाइल उपयोग करें",
+    "makeUsername": "यूज़रनेम बनाएँ",
+    "created": "छात्र लॉगिन बन गया।",
+    "shareOnce": "ये अभी छात्र को दें। पासवर्ड दोबारा नहीं दिखेगा।"
   }
 }

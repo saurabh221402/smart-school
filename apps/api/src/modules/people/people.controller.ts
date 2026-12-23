@@ -10,13 +10,36 @@ import { Db } from '../../common/db/db.service';
 import { Id } from '../../common/validation/uuid.pipe';
 import { ApiZodBody, ZBody, ZQuery } from '../../common/validation/zod';
 import { DocumentsService, MAX_FILE_BYTES } from './documents.service';
+import { StudentLoginService } from './student-login.service';
+
+const zStudentLogin = z.object({ mobile: z.string().trim().min(10).max(16).optional(), password: z.string().min(8).max(100).optional() });
 import { StaffService } from './staff.service';
 import { StudentsService } from './students.service';
 
 @ApiTags('students')
 @Controller('students')
 export class StudentsController {
-  constructor(private readonly svc: StudentsService, private readonly docs: DocumentsService) {}
+  constructor(private readonly svc: StudentsService, private readonly docs: DocumentsService, private readonly login: StudentLoginService) {}
+
+  @Get(':id/login')
+  @RequirePermission('students.view')
+  loginStatus(@CurrentPrincipal() p: Principal, @Param('id', Id) id: string) {
+    return this.login.status(p, id);
+  }
+
+  @Post(':id/login')
+  @RequirePermission('students.manage')
+  @ApiZodBody(zStudentLogin)
+  createLogin(@CurrentPrincipal() p: Principal, @Param('id', Id) id: string, @ZBody(zStudentLogin) body: z.infer<typeof zStudentLogin>) {
+    return this.login.create(p, id, body);
+  }
+
+  @Delete(':id/login')
+  @RequirePermission('students.manage')
+  @HttpCode(200)
+  removeLogin(@CurrentPrincipal() p: Principal, @Param('id', Id) id: string) {
+    return this.login.remove(p, id);
+  }
 
   @Get()
   @RequirePermission('students.view')

@@ -194,6 +194,8 @@ model User {
   id                String     @id @default(uuid(7)) @db.Uuid
   mobile            String?    @unique // E.164
   email             String?    @unique // lower-cased
+  /// FR-AUTH-08 school-created student accounts without a mobile number (lower-cased).
+  username          String?    @unique
   name              String
   passwordHash      String?    @map("password_hash")
   preferredLanguage Language   @default(en) @map("preferred_language")

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { MODULES, type ModuleKey, type Scope } from '@smartschool/contracts';
+import { MODULES, type ModuleKey, resolveSetting, type Scope } from '@smartschool/contracts';
+import { settingLayers } from '@smartschool/db';
 import { AppError } from '../errors/app-error';
 import type { Principal } from '../context/request-context';
 import { Db } from '../db/db.service';
@@ -69,6 +70,16 @@ export class IamService {
             if (s.source === 'addon' && s.enabled) entitlements.add(s.moduleKey);
             const optional = MODULES[s.moduleKey as ModuleKey]?.optional ?? false;
             if (!s.enabled && optional) disabledModules.add(s.moduleKey);
+          }
+        }
+
+        // FR-AUTH-08: student sign-in only while the school allows it for the student's class.
+        if ((role.baseRoleKey ?? role.key) === 'student' && branchId) {
+          const layers = await settingLayers(tx, org.id, branchId);
+          const enrolment = await tx.enrolment.findFirst({ where: { student: { userId }, status: 'active' }, include: { section: { include: { class: true } } }, orderBy: { createdAt: 'desc' } });
+          const classes = resolveSetting('students.login.classes', layers) as string[];
+          if (!resolveSetting('students.login.enabled', layers) || !enrolment || !classes.includes(enrolment.section.class.name)) {
+            throw new AppError('FORBIDDEN', { reason: 'student_login_disabled' });
           }
         }
 

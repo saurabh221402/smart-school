@@ -26,7 +26,7 @@ Sign in as `owner.org@demo.smartschool.in` / `Demo@School2026` (other roles: see
 | packages/ui | Design system |
 
 ## Status
-M0 (foundation), M1 (tenancy, identity, access), M2 (setup and people), M3 (attendance and communication), M4 (fees and certificates) and M5 (dashboards, school website, PWA push, real provider adapters, stage-1 hosting) are complete — **R1 is ready for a pilot school**. Specs in docs/specs, decisions in docs/decisions.
+M0 (foundation), M1 (tenancy, identity, access), M2 (setup and people), M3 (attendance and communication), M4 (fees and certificates) M5 (dashboards, school website, PWA push, real provider adapters, stage-1 hosting) and M6 (exams and report cards, timetable, homework, staff attendance/leave/substitutes, analytics, student login) are complete — **R1 is ready for a pilot school**. Specs in docs/specs, decisions in docs/decisions.
 
 ## Going live
 - Deploy: [docs/runbooks/deploy.md](docs/runbooks/deploy.md) (one VM, Docker Compose, automatic HTTPS).

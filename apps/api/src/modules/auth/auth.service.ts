@@ -41,9 +41,13 @@ export class AuthService {
 
   /** FR-AUTH-02 staff login by mobile/email + password. */
   async loginWithPassword(identifier: string, password: string, client: ClientInfo): Promise<IssuedSession> {
-    const where = identifier.includes('@')
-      ? { email: identifier.trim().toLowerCase() }
-      : { mobile: this.normalizeMobile(identifier) };
+    const id = identifier.trim();
+    // FR-AUTH-08: school-created student usernames are letters/digits with at least one letter.
+    const where = id.includes('@')
+      ? { email: id.toLowerCase() }
+      : /^[a-z][a-z0-9._-]{3,39}$/i.test(id)
+        ? { username: id.toLowerCase() }
+        : { mobile: this.normalizeMobile(id) };
     const user = await this.db.client.user.findFirst({ where });
     const ok = user?.passwordHash && user.status !== 'disabled'
       ? await verifyPassword(user.passwordHash, password)

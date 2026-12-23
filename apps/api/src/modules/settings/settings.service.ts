@@ -1,3 +1,4 @@
+import { IamService } from '../../common/auth/iam.service';
 import { Injectable } from '@nestjs/common';
 import {
   resolveSetting,
@@ -31,7 +32,7 @@ export const zFieldConfig = z.object({
 /** Settings framework service (FR-TEN-06) and field configuration (FR-TEN-07). */
 @Injectable()
 export class SettingsService {
-  constructor(private readonly db: Db, private readonly audit: AuditService) {}
+  constructor(private readonly db: Db, private readonly audit: AuditService, private readonly iam: IamService) {}
 
   async layers(tx: Tx, organizationId: string, branchId: string | null): Promise<SettingLayers> {
     const rows = await tx.setting.findMany({
@@ -93,6 +94,7 @@ export class SettingsService {
       { action: 'setting.update', entityType: 'setting', entityId: saved.id, before: existing?.value ?? null, after: { key, scope, value: saved.value, version: saved.version }, organizationId, branchId },
       tx,
     );
+    if (key.startsWith('students.login')) this.iam.invalidate(); // FR-AUTH-08 takes effect at once
     return saved;
   }
 
@@ -103,6 +105,7 @@ export class SettingsService {
     if (!existing) return;
     await this.db.tx.setting.delete({ where: { id: existing.id } });
     await this.audit.record({ action: 'setting.reset', entityType: 'setting', entityId: existing.id, before: existing.value });
+    if (key.startsWith('students.login')) this.iam.invalidate();
   }
 
   // ─────────── Field configuration (FR-TEN-07) ───────────

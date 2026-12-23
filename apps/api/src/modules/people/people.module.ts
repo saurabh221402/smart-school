@@ -3,6 +3,7 @@ import { AuthModule } from '../auth/auth.module';
 import { DocumentsService } from './documents.service';
 import { FilesController } from './files.controller';
 import { IdentityService } from './identity.service';
+import { StudentLoginService } from './student-login.service';
 import { InvitationsController } from './invitations.controller';
 import { StaffController, StudentsController } from './people.controller';
 import { SearchController } from './search.controller';
@@ -12,7 +13,7 @@ import { StudentsService } from './students.service';
 @Module({
   imports: [AuthModule],
   controllers: [StudentsController, StaffController, SearchController, InvitationsController, FilesController],
-  providers: [IdentityService, StudentsService, StaffService, DocumentsService],
+  providers: [IdentityService, StudentsService, StaffService, DocumentsService, StudentLoginService],
   exports: [IdentityService, StudentsService, StaffService],
 })
 export class PeopleModule {}
