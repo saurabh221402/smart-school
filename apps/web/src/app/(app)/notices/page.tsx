@@ -5,7 +5,8 @@ import { AlertTriangle, Megaphone, Plus, Send } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { QueryState } from '@/components/query-state';
-import { can, scopeOf } from '@/lib/nav';
+import { AiNoticeDraft } from '@/components/ai-notice-draft';
+import { aiOn, can, scopeOf } from '@/lib/nav';
 import { type ClassesResponse, ddmmyyyy, sectionLabel } from '@/lib/people-types';
 import { useAction, useScopedQuery } from '@/lib/query';
 import { useShellContext } from '@/lib/use-context';
@@ -143,6 +144,7 @@ function Compose({ onClose, teacher }: { onClose: () => void; teacher: boolean }
             </Select>
           </Field>
         ) : null}
+        {aiOn(ctx.data, 'ai.notices') ? <AiNoticeDraft onDraft={(d) => setF((cur) => ({ ...cur, title: d.title, body: d.body }))} /> : null}
         <Field label={t('notices.title')}><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} required minLength={2} maxLength={150} /></Field>
         <Field label={t('notices.body')}><Textarea value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} required minLength={2} maxLength={4000} /></Field>
         {showHi ? (

@@ -108,6 +108,7 @@ export const PERMISSION_MATRIX = {
   'ai.fee_risk': M('O', 'B', '-', 'B', '-', '-', '-', '-'),
   'ai.remarks': M('-', 'B', '-', '-', 'A', '-', '-', '-'),
   'ai.papers': M('-', 'B', 'B', '-', 'A', '-', '-', '-'),
+  'ai.notices': M('O', 'B', 'B', '-', 'A', '-', '-', '-'),
 } as const satisfies Record<string, Row>;
 
 export type PermissionKey = keyof typeof PERMISSION_MATRIX;

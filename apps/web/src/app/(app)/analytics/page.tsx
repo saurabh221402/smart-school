@@ -8,7 +8,8 @@ import { useState } from 'react';
 import { QueryState, useErrorMessage } from '@/components/query-state';
 import { apiDownload } from '@/lib/api';
 import { inr, inrCompact } from '@/lib/fees';
-import { scopeOf } from '@/lib/nav';
+import { AiInsights } from '@/components/ai-insights';
+import { aiOn, scopeOf } from '@/lib/nav';
 import type { ClassesResponse } from '@/lib/people-types';
 import { todayIso } from '@/lib/people-types';
 import { useScopedQuery } from '@/lib/query';
@@ -74,11 +75,13 @@ function Bars({ data, label, format, href, fixedMax }: { data: Array<{ key: stri
 
 function Trends() {
   const t = useTranslations();
+  const ctx = useShellContext().data;
   const [period, setPeriod] = useState<'weeks' | 'months'>('months');
   const q = useScopedQuery<Chairman>(['analytics-chairman', period], `/analytics/chairman?period=${period}`);
   const d = q.data;
   return (
     <div className="grid gap-4">
+      {aiOn(ctx, 'ai.ask') ? <AiInsights /> : null}
       <div className="flex gap-2">{(['weeks', 'months'] as const).map((k) => <Button key={k} size="sm" variant={period === k ? 'primary' : 'secondary'} onClick={() => setPeriod(k)}>{t(`analytics.period.${k}`)}</Button>)}</div>
       <QueryState isLoading={q.isLoading} error={q.error} skeleton={<Skeleton className="h-96" />}>
         {d ? (

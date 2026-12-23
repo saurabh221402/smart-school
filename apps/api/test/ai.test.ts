@@ -121,3 +121,27 @@ describe('FR-AI-05 question papers', () => {
     expect(other.map((x: { id: string }) => x.id)).toContain(d.id);
   });
 });
+
+describe('R4 AI analytics and drafting', () => {
+  it('AI-INSIGHTS explains the analytics numbers without names, for branch-level viewers only', async () => {
+    const r = (await api('principal').post('/api/v1/ai/insights').send({ language: 'en' }).expect(200)).body;
+    expect(r.insights.length).toBeGreaterThan(0);
+    expect(r.insights[0]).toMatchObject({ area: expect.stringMatching(/attendance|fees|admissions|results/), tone: expect.stringMatching(/good|watch|act/) });
+    const req = ai.requests.at(-1)!;
+    expect(req.purpose).toBe('insights');
+    const sent = JSON.stringify(req.messages);
+    expect(sent).toContain('series');
+    expect(sent).not.toContain('teachers');
+    expect(sent).not.toContain('Kid0');
+    await api('teacher').post('/api/v1/ai/insights').send({}).expect(403);
+  });
+
+  it('AI-NOTICE drafts an editable notice from a brief, with contacts removed', async () => {
+    const r = (await api('principal').post('/api/v1/ai/notice-draft').send({ brief: 'School closed on Friday for Holi. Call 9876543210 for queries.', language: 'en' }).expect(200)).body;
+    expect(r.title).toBeTruthy();
+    expect(r.body).toContain('Holi');
+    expect(JSON.stringify(ai.requests.at(-1)!.messages)).not.toContain('9876543210');
+    expect(await t.owner.notice.count({ where: { organizationId: w.orgId } })).toBe(0);
+    await api('parent').post('/api/v1/ai/notice-draft').send({ brief: 'Holiday on Friday' }).expect(403);
+  });
+});

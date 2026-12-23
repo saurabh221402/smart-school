@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { isoDate, redactContacts, resolveSetting, todayIn, type zAsk, type zPaperDraft, type zPaperSave, type zRemarkDrafts } from '@smartschool/contracts';
+import { INSIGHT_AREAS, INSIGHT_TONES, type Insight, isoDate, redactContacts, resolveSetting, todayIn, type zAsk, type zNoticeDraft, type zPaperDraft, type zPaperSave, type zRemarkDrafts } from '@smartschool/contracts';
 import { type Tx, settingLayers, termResults } from '@smartschool/db';
 import type { AiMessage, AiPurpose, AiResponse, AiToolResult, Providers } from '@smartschool/providers';
 import type { z } from 'zod';
@@ -9,6 +9,7 @@ import type { Principal } from '../../common/context/request-context';
 import { Db } from '../../common/db/db.service';
 import { AppError, notFound } from '../../common/errors/app-error';
 import { PROVIDERS } from '../providers/providers.module';
+import { AnalyticsService } from '../analytics/analytics.service';
 import { AiTools, type ToolTable } from './ai-tools';
 
 const MAX_ROUNDS = 5;
@@ -30,6 +31,12 @@ Each remark: two sentences, at most 45 words, warm and specific, based only on t
 const PAPER_SYSTEM = `You draft question papers for Indian schools (CBSE/state boards) for a teacher to edit before use.
 Follow the blueprint exactly: one section per blueprint row, in order, with exactly that many questions and those marks. Questions must cover only the listed chapters, suit the class level and difficulty, and be clear and unambiguous. MCQs include four options (a)-(d) inside the question text. Give a concise model answer for every question. Write in the requested language.`;
 
+const INSIGHTS_SYSTEM = `You help the owner or principal of an Indian school read their weekly analytics.
+From the data given (weekly attendance %, fee collection and overdue, fee ageing buckets, admissions funnel, latest exam results by class and subject), write 3 to 5 short observations a busy owner should know.
+Rules: every number must come from the data; compare the latest week with earlier weeks; prefer what changed or needs action; no generic advice. Headline under 12 words, detail one or two sentences with the figures and a concrete next step when tone is "act". Use Indian rupee formatting (₹1,25,000). tone: good (improving), watch (slipping), act (needs action now). Write in the requested language.`;
+
+const NOTICE_SYSTEM = `You draft school notices for Indian schools from a short brief by the office. Output a clear title (under 12 words) and a body of at most 120 words: polite, plain, with the date, time, place and what parents must do if the brief gives them. Never invent facts (dates, fees, names) that are not in the brief. Write in the requested language. The school will review and edit before sending.`;
+
 /** M9 AI features over the AiProvider: Ask (FR-AI-01), remark drafts (FR-EXM-08), question papers (FR-AI-05). */
 @Injectable()
 export class AiService {
@@ -39,16 +46,17 @@ export class AiService {
     private readonly db: Db,
     private readonly audit: AuditService,
     private readonly tools: AiTools,
+    private readonly analytics: AnalyticsService,
     @Inject(PROVIDERS) private readonly providers: Providers,
   ) {}
 
-  /** Daily per-branch cap (setting ai.dailyLimit); 0 means AI is off for the branch. */
+  /** Daily cap (setting ai.dailyLimit) per branch, or for the organization when working across all branches; 0 means off. */
   private async checkLimit(tx: Tx, p: Principal) {
-    const branchId = requireBranch(p);
+    const branchId = p.branchId ?? null;
     if (this.providers.ai.key === 'off') throw new AppError('CONFLICT', { reason: 'ai_not_configured' });
     const limit = resolveSetting('ai.dailyLimit', await settingLayers(tx, p.organizationId, branchId)) as number;
     const since = new Date(`${isoDate(todayIn())}T00:00:00+05:30`);
-    const used = await tx.aiUsage.count({ where: { branchId, createdAt: { gte: since }, outcome: { not: 'limit' } } });
+    const used = await tx.aiUsage.count({ where: { organizationId: p.organizationId, branchId, createdAt: { gte: since }, outcome: { not: 'limit' } } });
     if (used >= limit) throw new AppError('RATE_LIMITED', { reason: 'ai_daily_limit', limit });
   }
 
@@ -179,6 +187,51 @@ export class AiService {
     const enrolled = await tx.enrolment.findMany({ where: { sectionId, status: 'active' }, select: { studentId: true } });
     const rows = await tx.aiRemarkDraft.findMany({ where: { termId, studentId: { in: enrolled.map((e) => e.studentId) } } });
     return rows.map((r) => ({ studentId: r.studentId, text: r.text, updatedAt: r.updatedAt }));
+  }
+
+  // ───────────── R4 AI analytics: insights over the chairman view ─────────────
+
+  /** Three to five plain-language observations from the same numbers the analytics page shows (no names leave). */
+  async insights(p: Principal, language: string): Promise<{ insights: Insight[] }> {
+    const tx = this.db.tx;
+    await this.checkLimit(tx, p);
+    const view = await this.analytics.chairman(p, 'weeks');
+    const data = { period: view.period, series: view.series, ageing: view.ageing, funnel: view.funnel, results: view.results };
+    const res = await this.call({
+      purpose: 'insights', system: INSIGHTS_SYSTEM, maxTokens: 6000, effort: 'medium',
+      messages: [{ role: 'user', content: `Language: ${language === 'hi' ? 'Hindi' : 'English'}. Money is in paise (divide by 100 for rupees).\nData: ${JSON.stringify(data)}` }],
+      jsonSchema: {
+        type: 'object', additionalProperties: false, required: ['insights'],
+        properties: { insights: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['headline', 'detail', 'tone', 'area'], properties: { headline: { type: 'string' }, detail: { type: 'string' }, tone: { type: 'string', enum: [...INSIGHT_TONES] }, area: { type: 'string', enum: [...INSIGHT_AREAS] } } } } },
+      },
+    });
+    await this.record(tx, p, 'insights', { ...res.usage, model: res.model }, { outcome: res.stopReason === 'refusal' ? 'refused' : 'ok' });
+    try {
+      const parsed = JSON.parse(res.text) as { insights: Insight[] };
+      return { insights: parsed.insights.filter((i) => INSIGHT_AREAS.includes(i.area) && INSIGHT_TONES.includes(i.tone)).slice(0, 5).map((i) => ({ ...i, headline: i.headline.slice(0, 140), detail: i.detail.slice(0, 400) })) };
+    } catch {
+      throw new AppError('CONFLICT', { reason: 'ai_unavailable' });
+    }
+  }
+
+  // ───────────── R4 AI drafting: notices ─────────────
+
+  async draftNotice(p: Principal, input: z.infer<typeof zNoticeDraft>) {
+    const tx = this.db.tx;
+    await this.checkLimit(tx, p);
+    const brief = redactContacts(input.brief);
+    const res = await this.call({
+      purpose: 'notice', system: NOTICE_SYSTEM, maxTokens: 3000, effort: 'low',
+      messages: [{ role: 'user', content: `Language: ${input.language === 'hi' ? 'Hindi' : 'English'}.\n${JSON.stringify({ brief })}` }],
+      jsonSchema: { type: 'object', additionalProperties: false, required: ['title', 'body'], properties: { title: { type: 'string' }, body: { type: 'string' } } },
+    });
+    await this.record(tx, p, 'notice', { ...res.usage, model: res.model }, { question: brief, outcome: res.stopReason === 'refusal' ? 'refused' : 'ok' });
+    try {
+      const d = JSON.parse(res.text) as { title: string; body: string };
+      return { title: d.title.trim().slice(0, 150), body: d.body.trim().slice(0, 4000) };
+    } catch {
+      throw new AppError('CONFLICT', { reason: 'ai_unavailable' });
+    }
   }
 
   // ───────────── FR-AI-05 question papers ─────────────

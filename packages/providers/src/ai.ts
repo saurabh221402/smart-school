@@ -6,7 +6,7 @@ import Anthropic from '@anthropic-ai/sdk';
  * adapter maps them to the provider. `rawAssistant` is the provider's own assistant content and
  * must be sent back unchanged in the next request of a tool loop (it can carry thinking blocks).
  */
-export type AiPurpose = 'ask' | 'remarks' | 'paper' | 'parent';
+export type AiPurpose = 'ask' | 'remarks' | 'paper' | 'parent' | 'insights' | 'notice';
 export interface AiTool { name: string; description: string; input_schema: Record<string, unknown> }
 export interface AiToolResult { type: 'tool_result'; tool_use_id: string; content: string; is_error?: boolean }
 export type AiMessage =
@@ -132,6 +132,21 @@ export class MockAi implements AiProvider {
   private json(req: AiRequest): unknown {
     const input = typeof req.messages[0]?.content === 'string' ? req.messages[0].content : '';
     const data = (() => { try { return JSON.parse(input.slice(input.indexOf('{'))) as Record<string, unknown>; } catch { return {}; } })();
+    if (req.purpose === 'notice') {
+      const brief = String(data.brief ?? '').trim();
+      return { title: brief.split(/[.!?\n]/)[0]!.slice(0, 80) || 'Notice', body: `Dear parents,\n\n${brief}\n\nRegards,\nSchool office` };
+    }
+    if (req.purpose === 'insights') {
+      const series = (data.series as Array<{ key: string; attendance: number | null; collection: number | null; admissions: number }> | undefined) ?? [];
+      const last = series.at(-1);
+      const prev = series.at(-2);
+      const insights = [];
+      if (last?.attendance != null) insights.push({ headline: `Attendance was ${last.attendance}% in the latest period`, detail: prev?.attendance != null ? `Previous period: ${prev.attendance}%.` : 'No earlier period to compare.', tone: (prev?.attendance ?? 0) > last.attendance ? 'watch' : 'good', area: 'attendance' });
+      if (last?.collection != null) insights.push({ headline: 'Fee collection in the latest period', detail: `Collected ₹${(last.collection / 100).toLocaleString('en-IN')}.`, tone: 'good', area: 'fees' });
+      const enquiries = ((data.funnel as Array<{ count: number }> | undefined) ?? []).reduce((a, f) => a + f.count, 0);
+      insights.push({ headline: `${enquiries} admission enquiries in the funnel`, detail: 'Follow up the open ones this week.', tone: enquiries ? 'good' : 'watch', area: 'admissions' });
+      return { insights };
+    }
     if (req.purpose === 'remarks') {
       const students = (data.students as Array<{ id: string; name: string; percent: number | null; attendance: number | null }>) ?? [];
       return { remarks: students.map((s) => ({ studentId: s.id, remark: `${s.name.split(' ')[0]} scored ${s.percent ?? '–'}% with ${s.attendance ?? '–'}% attendance. Keep up regular practice.` })) };

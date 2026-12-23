@@ -2616,5 +2616,24 @@
       "call": "Suggest: call",
       "reminder": "Suggest: reminder"
     }
+  },
+  "aiInsights": {
+    "title": "AI insights",
+    "help": "What changed in recent weeks, read from the numbers on this page.",
+    "run": "Show insights",
+    "refresh": "Refresh",
+    "none": "Nothing stands out right now.",
+    "tone": {
+      "good": "Improving",
+      "watch": "Watch",
+      "act": "Act now"
+    }
+  },
+  "aiNotice": {
+    "open": "Draft with AI",
+    "brief": "What is the notice about?",
+    "placeholder": "e.g. School closed on Friday for Holi; classes resume Monday",
+    "draft": "Draft",
+    "review": "Draft filled in below. Check the details before sending."
   }
 }

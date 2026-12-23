@@ -1,6 +1,6 @@
 import { Controller, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { zAsk, zPaperDraft, zPaperSave, zRemarkDrafts } from '@smartschool/contracts';
+import { zAsk, zInsights, zNoticeDraft, zPaperDraft, zPaperSave, zRemarkDrafts } from '@smartschool/contracts';
 import type { z } from 'zod';
 import { RequirePermission } from '../../common/auth/access.decorators';
 import { CurrentPrincipal } from '../../common/auth/principal.decorator';
@@ -25,6 +25,12 @@ export class AiController {
 
   @Get('ask/history') @RequirePermission('ai.ask')
   history(@CurrentPrincipal() p: Principal) { return this.svc.history(p); }
+
+  @Post('insights') @RequirePermission('ai.ask', 'B') @HttpCode(200) @TxTimeout(150_000) @ApiZodBody(zInsights)
+  insights(@CurrentPrincipal() p: Principal, @ZBody(zInsights) b: B<typeof zInsights>) { return this.svc.insights(p, b.language); }
+
+  @Post('notice-draft') @RequirePermission('ai.notices') @HttpCode(200) @TxTimeout(60_000) @ApiZodBody(zNoticeDraft)
+  noticeDraft(@CurrentPrincipal() p: Principal, @ZBody(zNoticeDraft) b: B<typeof zNoticeDraft>) { return this.svc.draftNotice(p, b); }
 
   @Get('fee-risk') @RequirePermission('ai.fee_risk')
   feeRisk(@CurrentPrincipal() p: Principal, @Query('level') level?: string) { return this.risk.list(p, level === 'high' ? 'high' : 'medium'); }

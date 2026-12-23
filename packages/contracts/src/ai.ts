@@ -21,6 +21,15 @@ export const zPaperDraft = z.object({
   language: z.enum(LANGUAGES).default('en'),
   durationMinutes: z.number().int().min(15).max(240).default(60),
 });
+/** AI notice draft (R4 "AI drafting: notices"): a short brief in, an editable title and body out. */
+export const zNoticeDraft = z.object({ brief: z.string().trim().min(5).max(500), language: z.enum(LANGUAGES).default('en') });
+
+export const zInsights = z.object({ language: z.enum(LANGUAGES).default('en') });
+
+export const INSIGHT_AREAS = ['attendance', 'fees', 'admissions', 'results'] as const;
+export const INSIGHT_TONES = ['good', 'watch', 'act'] as const;
+export type Insight = { headline: string; detail: string; tone: (typeof INSIGHT_TONES)[number]; area: (typeof INSIGHT_AREAS)[number] };
+
 export const zPaperSave = z.object({
   title: z.string().trim().min(2).max(150),
   content: z.object({

@@ -71,4 +71,6 @@ export function primaryNav(ctx: ShellContext | undefined, items: NavItem[]): Nav
 }
 
 export const can = (ctx: ShellContext | undefined, permission: string) => !!ctx && permission in ctx.permissions;
+/** An AI feature is shown when the person holds its permission and the branch has the AI add-on switched on. */
+export const aiOn = (ctx: ShellContext | undefined, permission: string) => can(ctx, permission) && !!ctx?.entitlements.includes('ai') && !ctx.disabledModules.includes('ai');
 export const scopeOf = (ctx: ShellContext | undefined, permission: string) => ctx?.permissions[permission];
