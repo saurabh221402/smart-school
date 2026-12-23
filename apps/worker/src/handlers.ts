@@ -1,9 +1,12 @@
+import path from 'node:path';
 import { createProviders } from '@smartschool/providers';
 import { deliverNotice, type PrismaClient } from '@smartschool/db';
 import type { PgBoss } from 'pg-boss';
 import { attendanceNotMarked } from './jobs/attendance-not-marked';
 import { applyFines, reconcileSettlements, sendFeeReminders } from './jobs/fees';
 import { homeworkDigest } from './jobs/homework';
+import { billingDaily } from './jobs/billing';
+import { renderPlatformInvoice } from './billing/invoice';
 import { computeMetrics } from './jobs/metrics';
 import { logger } from './logger';
 import { generateReportCards } from './report-cards/generate';
@@ -26,7 +29,9 @@ export interface Loops {
  * Registers domain-event handlers and scheduled jobs. Each module adds its own as it ships.
  */
 export async function registerHandlers({ dispatcher, boss, prisma }: WorkerDeps): Promise<Loops> {
-  const providers = createProviders(process.env, (m) => logger.info({}, m));
+  // Same file root as the API (relative paths resolve from the repository root).
+  const storageDir = path.resolve(__dirname, '../../..', process.env.STORAGE_LOCAL_DIR ?? '.data/files');
+  const providers = createProviders({ ...process.env, STORAGE_LOCAL_DIR: storageDir }, (m) => logger.info({}, m));
   const appUrl = process.env.WEB_ORIGIN ?? 'http://localhost:3000';
 
   // FR-ONB-02 / FR-AUTH-07: parents are activated on first OTP login; this tells them how.
@@ -76,6 +81,19 @@ export async function registerHandlers({ dispatcher, boss, prisma }: WorkerDeps)
   await boss.work('homework-digest', async () => {
     const n = await homeworkDigest(prisma, appUrl);
     if (n) logger.info({ messages: n }, 'homework digest queued');
+  });
+
+  // FR-BIL-02..08: trials, renewals, grace, proration and revenue snapshot at 06:15 IST.
+  await boss.createQueue('billing-daily');
+  await boss.schedule('billing-daily', '15 6 * * *', null, { tz: 'Asia/Kolkata' });
+  await boss.work('billing-daily', async () => logger.info(await billingDaily(prisma, appUrl), 'billing daily'));
+  // FR-BIL-04: GST invoice PDF after payment.
+  await boss.createQueue('platform-invoice');
+  dispatcher.on('platform_invoice.render', async (event) => {
+    await boss.send('platform-invoice', event.payload as object, { singletonKey: (event.payload as { invoiceId: string }).invoiceId, retryLimit: 2 });
+  });
+  await boss.work<{ invoiceId: string }>('platform-invoice', async (jobs) => {
+    for (const job of jobs) await renderPlatformInvoice(prisma, providers.files, job.data.invoiceId, chromiumRenderer);
   });
 
   // FR-EXM-05: report card PDFs run outside the outbox transaction (Chromium can take seconds).

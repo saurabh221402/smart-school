@@ -17,7 +17,7 @@ export class OtpService {
     return createHmac('sha256', this.env.OTP_PEPPER).update(`${target}:${code}`).digest('hex');
   }
 
-  async issue(tx: Tx, target: string, purpose: 'login' | 'reset' | 'second_factor'): Promise<string> {
+  async issue(tx: Tx, target: string, purpose: 'login' | 'reset' | 'second_factor' | 'signup'): Promise<string> {
     const since = new Date(Date.now() - 60 * 60_000);
     const sent = await tx.otpChallenge.count({ where: { target, purpose, createdAt: { gte: since } } });
     if (sent >= MAX_SENDS_PER_HOUR) throw new AppError('RATE_LIMITED');
@@ -30,7 +30,7 @@ export class OtpService {
   }
 
   /** Verifies and consumes. Attempt counting is committed even when verification fails. */
-  async verify(tx: Tx, target: string, purpose: 'login' | 'reset' | 'second_factor', code: string): Promise<'ok' | 'invalid' | 'expired' | 'exceeded'> {
+  async verify(tx: Tx, target: string, purpose: 'login' | 'reset' | 'second_factor' | 'signup', code: string): Promise<'ok' | 'invalid' | 'expired' | 'exceeded'> {
     const challenge = await tx.otpChallenge.findFirst({
       where: { target, purpose, consumedAt: null },
       orderBy: { createdAt: 'desc' },

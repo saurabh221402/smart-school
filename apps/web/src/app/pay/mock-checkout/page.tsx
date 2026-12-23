@@ -23,7 +23,7 @@ function Checkout() {
     setBusy(true);
     try {
       await api('/webhooks/mock-gateway/simulate', { method: 'POST', body: { orderId: order, outcome } });
-      router.replace('/pay/return');
+      router.replace(sessionStorage.getItem('ss.payReturn') ?? '/pay/return');
     } catch {
       toast.error(t('errors.INTERNAL_ERROR'));
       setBusy(false);

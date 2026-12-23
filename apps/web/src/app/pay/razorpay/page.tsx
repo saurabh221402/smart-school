@@ -47,7 +47,7 @@ function Checkout() {
       name: t('app.name'),
       description: t('fees.schoolFees'),
       theme: { color: '#1f5fd1' },
-      handler: () => router.replace('/pay/return'),
+      handler: () => router.replace(sessionStorage.getItem('ss.payReturn') ?? '/pay/return'),
       modal: { ondismiss: () => setState('closed'), confirm_close: true },
     });
     rzp.open();

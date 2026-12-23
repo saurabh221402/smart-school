@@ -18,7 +18,8 @@ const zEnv = z.object({
   SMS_PROVIDER: z.string().default('mock'),
   EMAIL_PROVIDER: z.string().default('mock'),
   STORAGE_PROVIDER: z.string().default('local'),
-  STORAGE_LOCAL_DIR: z.string().default('.data/files'),
+  // Relative paths resolve from the repository root so the API and worker share one directory.
+  STORAGE_LOCAL_DIR: z.string().default('.data/files').transform((d) => path.resolve(__dirname, '../../../..', d)),
   ANALYTICS_PROVIDER: z.string().default('noop'),
   PAYMENT_WEBHOOK_SECRET: z.string().default('mock-webhook-secret'),
   FILE_URL_SECRET: z.string().default('dev-file-secret'),

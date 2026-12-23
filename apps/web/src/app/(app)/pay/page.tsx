@@ -43,6 +43,7 @@ function ChildDues({ studentId }: { studentId: string }) {
     try {
       const res = await api<{ paymentId: string; checkoutUrl: string }>('/fees/pay', { method: 'POST', idempotencyKey: key, body: { studentId, invoiceIds: open.map((i) => i.id) } });
       sessionStorage.setItem('ss.lastPayment', res.paymentId);
+      sessionStorage.setItem('ss.payReturn', '/pay/return');
       window.location.assign(res.checkoutUrl);
     } catch (e) {
       toast.error(errorMessage(e));

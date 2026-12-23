@@ -63,6 +63,11 @@ export class AccessGuard implements CanActivate {
     if (!principal.entitlements.has(module)) throw new AppError('MODULE_NOT_IN_PLAN', { module });
     if (principal.disabledModules.has(module)) throw new AppError('MODULE_DISABLED', { module });
 
+    // FR-BIL-03 read-only after the trial: reading and paying still work, changes do not.
+    if (principal.planStatus === 'read_only' && req.method !== 'GET' && !req.path.startsWith('/api/v1/billing')) {
+      throw new AppError('FORBIDDEN', { reason: 'read_only' });
+    }
+
     store.principal = principal;
     return true;
   }

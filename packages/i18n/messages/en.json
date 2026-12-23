@@ -71,7 +71,8 @@
     "timetable": "Timetable",
     "homework": "Homework",
     "staffDesk": "Staff desk",
-    "analytics": "Analytics"
+    "analytics": "Analytics",
+    "billing": "Plan and billing"
   },
   "roles": {
     "platform_admin": "Platform admin",
@@ -103,7 +104,8 @@
     "chooseContextHelp": "You have access to more than one school or role.",
     "noMemberships": "Your account is not linked to any school yet. Ask your school office to invite you.",
     "privacyNotice": "By signing in you agree to your school's use of your data for school operations, as described in the privacy notice.",
-    "heroBody": "Attendance, fees, notices and results for every role — on any phone, in English or Hindi."
+    "heroBody": "Attendance, fees, notices and results for every role — on any phone, in English or Hindi.",
+    "startTrial": "New school? Start a free trial"
   },
   "states": {
     "emptyTitle": "Nothing here yet",
@@ -296,6 +298,14 @@
     "studentsLoginClasses": {
       "label": "Classes with student login",
       "help": "Recommended from class 6. Students of other classes cannot sign in."
+    },
+    "platformBillingCompany": {
+      "label": "Our billing details",
+      "help": "Seller name, GSTIN, address and SAC printed on invoices."
+    },
+    "platformTrialCredits": {
+      "label": "Trial messaging credits",
+      "help": "Credits a new trial school gets."
     }
   },
   "messages": {
@@ -317,7 +327,9 @@
     "exam_schedule": "{school}: the date sheet for {exam} (class {cls}) is published. See it here: {link}",
     "homework_digest": "{school}: {student} has {count} new homework today. See details: {link}",
     "substitute_assigned": "Hello {name}, please take {section} in {period} on {date} (substitution).",
-    "staff_leave_decision": "Hello {name}, your leave from {from} to {to} is {status}. {comment}"
+    "staff_leave_decision": "Hello {name}, your leave from {from} to {to} is {status}. {comment}",
+    "trial_reminder": "{school}: your smartSchool trial ends in {days} days. Choose a plan to keep everything running: {link}",
+    "subscription_invoice": "{school}: smartSchool invoice {number} for {amount} is ready. Pay online: {link}"
   },
   "shell": {
     "allBranches": "All branches"
@@ -491,7 +503,21 @@
     "ownerMobile": "Owner mobile",
     "language": "Language",
     "created": "School created.",
-    "createdInvited": "School created. The owner has been invited."
+    "createdInvited": "School created. The owner has been invited.",
+    "mrr": "MRR",
+    "arr": "ARR {arr}",
+    "paying": "Paying schools",
+    "trialsLine": "{trials} on trial · {pastDue} payment due",
+    "conversion": "Trial conversion (90 days)",
+    "newLine": "{n} new in 30 days · {churned} churned",
+    "volume": "Online fee volume (30 days)",
+    "volumeLine": "{share}% online · {credits} credits sold",
+    "pricing": "Pricing (new subscriptions)",
+    "pricePerStudent": "Price per student (₹)",
+    "perStudent": "₹ per student per year",
+    "coupons": "Coupons",
+    "percentOff": "% off",
+    "maxUses": "Max uses"
   },
   "languagesShort": {
     "en": "EN",
@@ -1540,5 +1566,92 @@
     "makeUsername": "Create username",
     "created": "Student login created.",
     "shareOnce": "Share these with the student now. The password is not shown again."
+  },
+  "billing": {
+    "title": "Plan and billing",
+    "description": "Your smartSchool plan, invoices, messaging credits and add-ons.",
+    "currentPlan": "Current plan",
+    "trialLeft": "Free trial: {days} days left",
+    "readOnlyLeft": "Trial ended. Read-only for {days} more days.",
+    "paidUntil": "Paid until {date}",
+    "status": {
+      "trial": "Trial",
+      "active": "Active",
+      "past_due": "Payment due",
+      "read_only": "Read-only",
+      "cancelled": "Cancelled"
+    },
+    "plans": "Plans",
+    "plansHint": "Priced per student per year, billed yearly; you have {students} active students. GST extra.",
+    "perStudentYear": " / student / year",
+    "planFacts": "Minimum {min} students per branch · {credits} messaging credits per student",
+    "choose": "Choose",
+    "renew": "Renew",
+    "credits": "Messaging credits",
+    "creditsHint": "For WhatsApp and SMS beyond your plan’s allowance.",
+    "buy": "Buy",
+    "addons": "Add-ons",
+    "pricing": {
+      "per_student": "per student per year",
+      "per_branch": "per branch per year",
+      "flat": "one-time"
+    },
+    "invoices": "Invoices",
+    "noInvoices": "No invoices yet",
+    "kinds": {
+      "subscription": "Subscription",
+      "renewal": "Renewal",
+      "proration": "Added students",
+      "credits": "Credits",
+      "addon": "Add-on"
+    },
+    "invoiceStatus": {
+      "issued": "Unpaid",
+      "paid": "Paid",
+      "void": "Void"
+    },
+    "payNow": "Pay now",
+    "download": "Download PDF",
+    "checkout": "Review and pay",
+    "payAmount": "Pay {amount}",
+    "discount": "Discount",
+    "gst": "GST (18%)",
+    "total": "Total",
+    "period": "Covers {from} to {to}",
+    "coupon": "Coupon code",
+    "apply": "Apply",
+    "profile": "Billing details",
+    "profileHint": "Printed on your tax invoices. Add your GSTIN to claim input tax credit.",
+    "legalName": "Legal name",
+    "gstin": "GSTIN",
+    "paidThanks": "Payment of {amount} received. Thank you!",
+    "invoiceNo": "Invoice {number}",
+    "bannerTrial": "Your free trial ends in {days} days. Choose a plan to keep everything running.",
+    "bannerReadOnlyOwner": "Your plan has ended. The app is read-only for {days} more days — renew to continue.",
+    "bannerReadOnly": "The school’s plan has ended, so changes are paused. Please inform the school owner.",
+    "choosePlan": "Choose a plan"
+  },
+  "signup": {
+    "heroTitle": "Run your whole school from one simple app.",
+    "benefits": {
+      "b1": "Attendance with instant parent alerts",
+      "b2": "Fees online and at the counter, with receipts",
+      "b3": "Report cards, timetable and homework",
+      "b4": "A school website and admissions enquiries"
+    },
+    "trialNote": "30-day free trial of Growth. No card needed.",
+    "title": "Start your free trial",
+    "subtitle": "Set up your school in under 3 minutes.",
+    "schoolName": "School name",
+    "yourName": "Your name",
+    "mobile": "Your mobile number",
+    "mobileHint": "We send a one-time code to verify it.",
+    "sendOtp": "Continue",
+    "otpSent": "Enter the 6-digit code sent to {mobile}.",
+    "code": "Code",
+    "password": "Create a password",
+    "passwordHint": "At least 8 characters.",
+    "create": "Create my school",
+    "haveAccount": "Already have an account?"
   }
 }

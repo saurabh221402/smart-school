@@ -17,6 +17,7 @@ import { HomeworkModule } from './modules/homework/homework.module';
 import { TimetableModule } from './modules/timetable/timetable.module';
 import { StaffOpsModule } from './modules/staff-ops/staff-ops.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
+import { BillingModule } from './modules/billing/billing.module';
 import { CommunicationModule } from './modules/communication/communication.module';
 import { CertificatesModule } from './modules/certificates/certificates.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
@@ -54,6 +55,7 @@ export function buildAppModule(env: Env) {
       HomeworkModule,
       StaffOpsModule,
       AnalyticsModule,
+      BillingModule,
       CommunicationModule,
       FeesModule,
       CertificatesModule,

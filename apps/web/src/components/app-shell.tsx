@@ -19,6 +19,26 @@ import { enablePush, pushSupported, registerServiceWorker } from '@/lib/push';
 import { toast } from '@smartschool/ui';
 import { LanguageToggle } from './language-toggle';
 import { useTheme } from './theme';
+import { todayIsoIn, trialStage } from '@smartschool/contracts';
+import { can } from '@/lib/nav';
+
+/** FR-BIL-03: trial countdown for the owner; read-only notice for everyone. */
+function PlanBanner() {
+  const t = useTranslations();
+  const ctx = useShellContext().data;
+  if (!ctx) return null;
+  const stage = trialStage(ctx.organization.planStatus, ctx.organization.trialEndsOn?.slice(0, 10) ?? null, todayIsoIn());
+  const owner = can(ctx, 'billing.manage');
+  if (stage.kind === 'trial' && (!owner || stage.daysLeft > 10)) return null;
+  if (stage.kind === 'active' || stage.kind === 'cancelled') return null;
+  const text = stage.kind === 'trial' ? t('billing.bannerTrial', { days: stage.daysLeft }) : owner ? t('billing.bannerReadOnlyOwner', { days: stage.daysLeft }) : t('billing.bannerReadOnly');
+  return (
+    <div role="status" className={cn('mb-4 flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm', stage.kind === 'trial' ? 'border-brand/40 bg-brand-soft text-brand' : 'border-danger/40 bg-danger-soft text-danger')}>
+      <span className="flex-1">{text}</span>
+      {owner ? <Link href="/billing" className="font-medium underline-offset-4 hover:underline">{t('billing.choosePlan')}</Link> : null}
+    </div>
+  );
+}
 
 /**
  * Responsive shell (PRD 14): left sidebar on tablet/desktop; bottom tab bar on phones with
@@ -35,6 +55,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (session.status === 'authenticated') void registerServiceWorker();
   }, [session.status]);
+
+  // An organization-wide owner of a single-branch school works in that branch by default.
+  const onlyBranch = ctx.data && !ctx.data.branchId && ctx.data.branches.length === 1 ? ctx.data.branches[0]!.id : null;
+  useEffect(() => {
+    if (onlyBranch && !session.branchId) session.selectBranch(onlyBranch);
+  }, [onlyBranch, session]);
 
   useEffect(() => {
     if (session.status === 'anonymous') router.replace('/login');
@@ -119,6 +145,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <CommandPalette />
         <QuickActions />
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-5 sm:px-6 md:pb-10">
+          <PlanBanner />
           {children}
         </main>
       </div>

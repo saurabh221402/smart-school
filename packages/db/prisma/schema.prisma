@@ -169,6 +169,9 @@ model Plan {
   minStudents     Int      @default(150) @map("min_students")
   entitlements    Json     @default("[]") // ModuleKey[]
   includedCredits Int      @default(0) @map("included_credits") // per student per year
+  /// Free tier ceiling (PRD 5.2: up to 100 students); null = no limit.
+  maxStudents     Int?     @map("max_students")
+  sortOrder       Int      @default(0) @map("sort_order")
   active          Boolean  @default(true)
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -235,6 +238,7 @@ enum OtpPurpose {
   login
   reset
   second_factor
+  signup
 }
 
 model OtpChallenge {
@@ -2110,4 +2114,157 @@ model Substitution {
   @@index([organizationId])
   @@index([branchId, date])
   @@map("substitutions")
+}
+
+// ───────────────────────────── Billing (ours, M7) ─────────────────────────────
+
+/// FR-BIL-01 catalogue items beside plans: paid modules, credit packs and services. Data, not code.
+model Addon {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  key       String   @unique
+  name      String
+  kind      String // module | credit_pack | service
+  moduleKey String?  @map("module_key")
+  /// per_student (per year) | per_branch (per year) | flat (one-off)
+  pricing   String
+  price     BigInt // paise
+  setupFee  BigInt   @default(0) @map("setup_fee")
+  credits   Int?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("addons")
+}
+
+/// FR-BIL-02 one subscription per organization; status lives on organizations.plan_status.
+model Subscription {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @unique @map("organization_id") @db.Uuid
+  planKey        String    @map("plan_key")
+  periodStart    DateTime? @map("period_start") @db.Date
+  periodEnd      DateTime? @map("period_end") @db.Date
+  billedStudents Int       @default(0) @map("billed_students")
+  discountPct    Int       @default(0) @map("discount_pct")
+  couponCode     String?   @map("coupon_code")
+  graceUntil     DateTime? @map("grace_until") @db.Date
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  items SubscriptionItem[]
+
+  @@index([organizationId])
+  @@map("subscriptions")
+}
+
+model SubscriptionItem {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  subscriptionId String       @map("subscription_id") @db.Uuid
+  branchId       String?      @map("branch_id") @db.Uuid
+  kind           String // plan | addon
+  key            String
+  quantity       Int
+  unitPrice      BigInt       @map("unit_price")
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([subscriptionId])
+  @@map("subscription_items")
+}
+
+enum PlatformInvoiceStatus {
+  issued
+  paid
+  void
+}
+
+/// FR-BIL-04 tax invoice from smartSchool to the school; numbered per financial year (SS/2026-27/0001).
+model PlatformInvoice {
+  id             String                @id @default(uuid(7)) @db.Uuid
+  organizationId String                @map("organization_id") @db.Uuid
+  number         String                @unique
+  kind           String // subscription | renewal | proration | credits | addon
+  status         PlatformInvoiceStatus @default(issued)
+  buyerName      String                @map("buyer_name")
+  buyerGstin     String?               @map("buyer_gstin")
+  buyerState     String?               @map("buyer_state")
+  lines          Json
+  subtotal       BigInt
+  discount       BigInt                @default(0)
+  cgst           BigInt                @default(0)
+  sgst           BigInt                @default(0)
+  igst           BigInt                @default(0)
+  total          BigInt
+  periodStart    DateTime?             @map("period_start") @db.Date
+  periodEnd      DateTime?             @map("period_end") @db.Date
+  dueOn          DateTime              @map("due_on") @db.Date
+  issuedAt       DateTime              @default(now()) @map("issued_at") @db.Timestamptz(3)
+  paidAt         DateTime?             @map("paid_at") @db.Timestamptz(3)
+  fileId         String?               @map("file_id") @db.Uuid
+  /// What paying this invoice does: { plan, students, credits, addon, branchId }.
+  effect         Json                  @default("{}")
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  payments PlatformPayment[]
+
+  @@index([organizationId])
+  @@index([status, dueOn])
+  @@map("platform_invoices")
+}
+
+/// FR-BIL-05 payment against a platform invoice; confirmed only by a verified webhook.
+model PlatformPayment {
+  id               String          @id @default(uuid(7)) @db.Uuid
+  organizationId   String          @map("organization_id") @db.Uuid
+  invoiceId        String          @map("invoice_id") @db.Uuid
+  amount           BigInt
+  status           PaymentStatus   @default(pending)
+  gateway          String
+  gatewayOrderId   String?         @unique @map("gateway_order_id")
+  gatewayPaymentId String?         @unique @map("gateway_payment_id")
+  idempotencyKey   String          @map("idempotency_key")
+  createdBy        String          @map("created_by") @db.Uuid
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  invoice          PlatformInvoice @relation(fields: [invoiceId], references: [id])
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId])
+  @@map("platform_payments")
+}
+
+/// PRD 5.2 discounts: founding customers, group, prepay. Data, not code.
+model Coupon {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  code       String    @unique
+  percentOff Int       @map("percent_off")
+  validUntil DateTime? @map("valid_until") @db.Date
+  maxUses    Int?      @map("max_uses")
+  uses       Int       @default(0)
+  active     Boolean   @default(true)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("coupons")
+}
+
+/// FR-BIL-08 daily revenue snapshot (platform-wide, no tenant data beyond counts).
+model PlatformMetric {
+  id    String   @id @default(uuid(7)) @db.Uuid
+  date  DateTime @db.Date
+  key   String
+  value Float
+
+  @@unique([date, key])
+  @@map("platform_metrics")
+}
+
+/// Platform-wide counters (no tenant column, so no RLS): gap-free invoice numbers across schools.
+model PlatformCounter {
+  key   String @id
+  value Int
+
+  @@map("platform_counters")
 }

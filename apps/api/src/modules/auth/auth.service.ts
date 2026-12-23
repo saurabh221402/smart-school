@@ -70,6 +70,22 @@ export class AuthService {
     if (this.providers.mockOutbox) this.devOtps.set(mobile, code);
   }
 
+  /** FR-ONB-01: verify the admin mobile before a school signs up. Refuses numbers that already have an account. */
+  async requestSignupOtp(mobileInput: string): Promise<void> {
+    const mobile = this.normalizeMobile(mobileInput);
+    if (await this.db.client.user.findUnique({ where: { mobile } })) throw new AppError('CONFLICT', { reason: 'account_exists' });
+    const code = await this.db.run({ kind: 'platform' }, (tx) => this.otp.issue(tx, mobile, 'signup'));
+    await this.providers.sms.send({ to: mobile, templateKey: 'otp', text: t('en', 'messages.otp', { code }) });
+    if (this.providers.mockOutbox) this.devOtps.set(mobile, code);
+  }
+
+  async verifySignupOtp(mobileInput: string, code: string): Promise<string> {
+    const mobile = this.normalizeMobile(mobileInput);
+    const result = await this.db.run({ kind: 'platform' }, (tx) => this.otp.verify(tx, mobile, 'signup', code));
+    this.throwOtpResult(result);
+    return mobile;
+  }
+
   /** Dev/test only: last OTP per mobile when the mock SMS adapter is active. */
   readonly devOtps = new Map<string, string>();
 

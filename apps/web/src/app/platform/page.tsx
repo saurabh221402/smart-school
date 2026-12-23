@@ -1,6 +1,6 @@
 'use client';
 
-import { Badge, Button, Card, DataList, Dialog, EmptyState, Field, Input, PageHeader, Select, Skeleton, Spinner, toast } from '@smartschool/ui';
+import { Badge, Button, Card, DataList, Dialog, EmptyState, Field, Input, PageHeader, Select, Skeleton, Spinner, StatTile, toast } from '@smartschool/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Building, Plus } from 'lucide-react';
 import Link from 'next/link';
@@ -11,6 +11,7 @@ import { BrandMark } from '@/components/brand';
 import { QueryState, useErrorMessage } from '@/components/query-state';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
+import { inrCompact } from '@/lib/fees';
 
 interface OrgRow { id: string; name: string; planKey: string; planStatus: string; trialEndsOn: string | null; isDemo: boolean; branches: number; members: number; createdAt: string }
 
@@ -45,6 +46,7 @@ export default function PlatformPage() {
       <main className="mx-auto max-w-6xl px-4 py-6">
         <PageHeader title={t('platformPage.title')} description={t('platformPage.description')} actions={<Button onClick={() => setCreating(true)}><Plus />{t('platformPage.newSchool')}</Button>} />
         {creating ? <NewSchool onClose={() => setCreating(false)} /> : null}
+        <Revenue />
         <Card className="mb-4 p-3">
           <Input type="search" placeholder={t('platformPage.search')} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={t('common.search')} />
         </Card>
@@ -62,8 +64,72 @@ export default function PlatformPage() {
             ]}
           />
         </QueryState>
+        <Pricing />
       </main>
     </div>
+  );
+}
+
+interface RevenueData { arr: number; mrr: number; active: number; trials: number; pastDue: number; churned: number; conversionPct: number | null; new30: number; expansion30: number; creditsSold30: number; onlineShare30: number | null; paymentVolume30: number }
+
+/** FR-BIL-08 revenue dashboard. */
+function Revenue() {
+  const t = useTranslations();
+  const q = useQuery({ queryKey: ['platform-revenue'], queryFn: () => api<RevenueData>('/platform/billing/revenue') });
+  const r = q.data;
+  if (!r) return null;
+  return (
+    <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <StatTile label={t('platformPage.mrr')} value={inrCompact(r.mrr)} sub={t('platformPage.arr', { arr: inrCompact(r.arr) })} />
+      <StatTile label={t('platformPage.paying')} value={String(r.active)} sub={t('platformPage.trialsLine', { trials: r.trials, pastDue: r.pastDue })} />
+      <StatTile label={t('platformPage.conversion')} value={r.conversionPct === null ? '–' : `${r.conversionPct}%`} sub={t('platformPage.newLine', { n: r.new30, churned: r.churned })} />
+      <StatTile label={t('platformPage.volume')} value={inrCompact(r.paymentVolume30)} sub={t('platformPage.volumeLine', { share: r.onlineShare30 ?? 0, credits: r.creditsSold30.toLocaleString('en-IN') })} />
+    </div>
+  );
+}
+
+interface Catalogue { plans: Array<{ key: string; name: string; pricePerStudent: number; minStudents: number; maxStudents: number | null; includedCredits: number; entitlements: string[]; active: boolean }>; coupons: Array<{ code: string; percentOff: number; validUntil: string | null; maxUses: number | null; uses: number; active: boolean }> }
+
+/** FR-BIL-01 prices are data: change them here without a deploy (new subscriptions only). */
+function Pricing() {
+  const t = useTranslations();
+  const qc = useQueryClient();
+  const errorMessage = useErrorMessage();
+  const q = useQuery({ queryKey: ['platform-catalogue'], queryFn: () => api<Catalogue>('/platform/billing/catalogue') });
+  const [prices, setPrices] = useState<Record<string, string>>({});
+  const [coupon, setCoupon] = useState({ code: '', percentOff: '20', maxUses: '' });
+  const run = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+      toast.success(t('common.saved'));
+      await qc.invalidateQueries({ queryKey: ['platform-catalogue'] });
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  };
+  if (!q.data) return null;
+  return (
+    <Card className="mt-6 p-4">
+      <h2 className="mb-3 font-semibold">{t('platformPage.pricing')}</h2>
+      <div className="grid gap-2">
+        {q.data.plans.map((p) => (
+          <div key={p.key} className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="w-40 font-medium">{p.name}</span>
+            <Input aria-label={t('platformPage.pricePerStudent')} className="w-32" inputMode="decimal" value={prices[p.key] ?? String(p.pricePerStudent / 100)} onChange={(e) => setPrices({ ...prices, [p.key]: e.target.value })} />
+            <span className="text-muted">{t('platformPage.perStudent')}</span>
+            <Button size="sm" variant="secondary" disabled={prices[p.key] === undefined} onClick={() => void run(() => api(`/platform/billing/plans/${p.key}`, { method: 'PUT', body: { name: p.name, pricePerStudent: Math.round(Number(prices[p.key]) * 100), minStudents: p.minStudents, maxStudents: p.maxStudents, includedCredits: p.includedCredits, entitlements: p.entitlements, active: p.active } }))}>{t('common.save')}</Button>
+          </div>
+        ))}
+      </div>
+      <h3 className="mb-2 mt-5 text-sm font-semibold">{t('platformPage.coupons')}</h3>
+      <ul className="mb-3 flex flex-wrap gap-2 text-xs">{q.data.coupons.map((c) => <li key={c.code}><Badge tone={c.active ? 'brand' : undefined}>{`${c.code} · ${c.percentOff}% · ${c.uses}${c.maxUses ? `/${c.maxUses}` : ''}`}</Badge></li>)}</ul>
+      <div className="flex flex-wrap items-end gap-2">
+        <Field label={t('billing.coupon')}><Input value={coupon.code} onChange={(e) => setCoupon({ ...coupon, code: e.target.value.toUpperCase() })} /></Field>
+        <Field label={t('platformPage.percentOff')}><Input className="w-24" inputMode="numeric" value={coupon.percentOff} onChange={(e) => setCoupon({ ...coupon, percentOff: e.target.value })} /></Field>
+        <Field label={t('platformPage.maxUses')} optionalLabel={t('common.optional')}><Input className="w-24" inputMode="numeric" value={coupon.maxUses} onChange={(e) => setCoupon({ ...coupon, maxUses: e.target.value })} /></Field>
+        <Button disabled={coupon.code.length < 3} onClick={() => void run(() => api('/platform/billing/coupons', { method: 'PUT', body: { code: coupon.code, percentOff: Number(coupon.percentOff), maxUses: coupon.maxUses ? Number(coupon.maxUses) : null } }))}>{t('common.save')}</Button>
+      </div>
+    </Card>
   );
 }
 

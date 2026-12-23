@@ -1,8 +1,8 @@
-import { Award, ChartNoAxesCombined, UserRoundCheck, BookOpen, BookOpenCheck, CalendarClock, ClipboardList, PenLine, CalendarDays, CreditCard, Globe, UserPlus, Wallet, ClipboardCheck, FileSpreadsheet, GraduationCap, Home, Inbox, ListChecks, Megaphone, ScrollText, Settings, Users, type LucideIcon } from 'lucide-react';
+import { Award, ChartNoAxesCombined, Receipt, UserRoundCheck, BookOpen, BookOpenCheck, CalendarClock, ClipboardList, PenLine, CalendarDays, CreditCard, Globe, UserPlus, Wallet, ClipboardCheck, FileSpreadsheet, GraduationCap, Home, Inbox, ListChecks, Megaphone, ScrollText, Settings, Users, type LucideIcon } from 'lucide-react';
 import type { ShellContext } from './types';
 
 export interface NavItem {
-  key: 'home' | 'inbox' | 'attendance' | 'exams' | 'marks' | 'results' | 'timetable' | 'homework' | 'staffDesk' | 'analytics' | 'fees' | 'payFees' | 'students' | 'website' | 'enquiries' | 'notices' | 'calendar' | 'staff' | 'academics' | 'imports' | 'setup' | 'settings' | 'audit';
+  key: 'home' | 'inbox' | 'attendance' | 'exams' | 'marks' | 'results' | 'timetable' | 'homework' | 'staffDesk' | 'analytics' | 'billing' | 'fees' | 'payFees' | 'students' | 'website' | 'enquiries' | 'notices' | 'calendar' | 'staff' | 'academics' | 'imports' | 'setup' | 'settings' | 'audit';
   href: string;
   icon: LucideIcon;
   /** Shown when the membership has any of these permissions. */
@@ -39,6 +39,7 @@ export const NAV: NavItem[] = [
   { key: 'imports', href: '/imports', icon: FileSpreadsheet, anyPermission: ['students.manage'] },
   { key: 'setup', href: '/setup', icon: ListChecks, anyPermission: ['branch.settings.manage'] },
   { key: 'settings', href: '/settings', icon: Settings, anyPermission: ['branch.settings.manage', 'org.settings.manage'] },
+  { key: 'billing', href: '/billing', icon: Receipt, anyPermission: ['billing.manage'] },
   { key: 'audit', href: '/audit', icon: ScrollText, anyPermission: ['audit.view'] },
 ];
 

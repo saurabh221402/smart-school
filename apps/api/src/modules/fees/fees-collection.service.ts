@@ -10,6 +10,7 @@ import { Db } from '../../common/db/db.service';
 import { AppError, notFound } from '../../common/errors/app-error';
 import { ENV, type Env } from '../../config/env';
 import { PROVIDERS } from '../providers/providers.module';
+import { BillingService } from '../billing/billing.service';
 
 const n = (v: bigint | number | null | undefined) => Number(v ?? 0);
 const OPEN = ['due', 'partially_paid', 'overdue'] as const;
@@ -25,6 +26,7 @@ export class FeesCollectionService {
     private readonly audit: AuditService,
     @Inject(PROVIDERS) private readonly providers: Providers,
     @Inject(ENV) private readonly env: Env,
+    private readonly billing: BillingService,
   ) {}
 
   /** Everything a counter or a parent needs about one student's fees (FR-FEE-06, FR-DSH-06 fee part). */
@@ -203,8 +205,13 @@ export class FeesCollectionService {
       if (event.type === 'payment.captured' || event.type === 'payment.failed') {
         const pay = await tx.payment.findUnique({ where: { gatewayOrderId: event.orderId } });
         if (!pay) {
-          this.logger.warn({ orderId: event.orderId }, 'webhook for unknown order');
-          return { ignored: true };
+          // Not a school fee: maybe a smartSchool subscription/credits order (FR-BIL-05).
+          if (!(await this.billing.handleGatewayEvent(tx, event))) {
+            this.logger.warn({ orderId: event.orderId }, 'webhook for unknown order');
+            return { ignored: true };
+          }
+          await tx.webhookEvent.updateMany({ where: { provider, eventKey }, data: { processedAt: new Date() } });
+          return { processed: true };
         }
         // A failed attempt can be followed by a successful retry on the same order (gateway checkout
         // retries), so only success is final; never let a capture be dropped.
@@ -238,7 +245,7 @@ export class FeesCollectionService {
   async simulateMockPayment(orderId: string, outcome: 'success' | 'failure') {
     if ((this.env.NODE_ENV === 'production' && this.env.ALLOW_MOCK_PROVIDERS !== 'true') || this.providers.payments.key !== 'mock') throw new AppError('NOT_FOUND');
     const pay = await this.db.run({ kind: 'platform' }, (tx) => tx.payment.findUnique({ where: { gatewayOrderId: orderId } }));
-    if (!pay) throw new AppError('NOT_FOUND');
+    if (!pay) return this.billing.simulate(orderId, outcome);
     const gateway = this.providers.payments as unknown as { sign: (b: string) => string };
     const body = JSON.stringify(
       outcome === 'success'

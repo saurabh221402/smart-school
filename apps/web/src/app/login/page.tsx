@@ -2,6 +2,7 @@
 
 import type { AuthResponse } from '@smartschool/contracts';
 import { Button, Field, Input } from '@smartschool/ui';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useState } from 'react';
@@ -140,7 +141,8 @@ export default function LoginPage() {
             </form>
           ) : null}
 
-          <p className="mt-8 text-xs leading-relaxed text-muted">{t('auth.privacyNotice')}</p>
+          <p className="mt-6 text-sm"><Link href="/signup" className="text-brand hover:underline">{t('auth.startTrial')}</Link></p>
+          <p className="mt-6 text-xs leading-relaxed text-muted">{t('auth.privacyNotice')}</p>
         </div>
       </section>
       <aside className="relative hidden overflow-hidden bg-brand lg:block" aria-hidden>

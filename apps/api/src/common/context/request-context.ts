@@ -23,6 +23,8 @@ export interface Principal {
   permissions: Map<string, Scope>;
   entitlements: Set<string>;
   disabledModules: Set<string>;
+  /** organizations.plan_status, with an expired trial shown as read_only (FR-BIL-03). */
+  planStatus: string;
 }
 
 export interface RequestStore {

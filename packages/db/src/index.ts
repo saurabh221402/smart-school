@@ -12,3 +12,4 @@ export * from './domain/notices';
 export * from './domain/fees';
 export * from './domain/exams';
 export * as reports from './reports';
+export * from './domain/billing';

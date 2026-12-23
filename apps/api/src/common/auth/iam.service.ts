@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { MODULES, type ModuleKey, resolveSetting, type Scope } from '@smartschool/contracts';
+import { MODULES, type ModuleKey, resolveSetting, type Scope, todayIn, trialStage } from '@smartschool/contracts';
 import { settingLayers } from '@smartschool/db';
 import { AppError } from '../errors/app-error';
 import type { Principal } from '../context/request-context';
@@ -41,6 +41,10 @@ export class IamService {
         const role = await tx.role.findUniqueOrThrow({ where: { id: membership.roleId }, include: { permissions: true } });
         const org = await tx.organization.findUniqueOrThrow({ where: { id: membership.organizationId } });
         if (org.archivedAt || org.planStatus === 'cancelled') throw new AppError('FORBIDDEN', { reason: 'organization_inactive' });
+        // FR-BIL-03: an expired trial is read-only for 15 days, then the school is switched off.
+        const stage = trialStage(org.planStatus, org.trialEndsOn ? org.trialEndsOn.toISOString().slice(0, 10) : null, todayIn().toISOString().slice(0, 10));
+        if (stage.kind === 'cancelled') throw new AppError('FORBIDDEN', { reason: 'organization_inactive' });
+        const planStatus = stage.kind === 'read_only' ? 'read_only' : org.planStatus;
 
         const orgBranches = await tx.branch.findMany({
           where: { organizationId: org.id, archivedAt: null },
@@ -97,6 +101,7 @@ export class IamService {
           permissions,
           entitlements,
           disabledModules,
+          planStatus,
         } satisfies Principal;
       },
     );
