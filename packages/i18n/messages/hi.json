@@ -75,7 +75,9 @@
     "billing": "प्लान और बिलिंग",
     "chat": "संदेश",
     "complaints": "सहायता और सुझाव",
-    "idCards": "पहचान पत्र"
+    "idCards": "पहचान पत्र",
+    "bus": "बस ट्रिप",
+    "transport": "परिवहन"
   },
   "roles": {
     "platform_admin": "प्लेटफ़ॉर्म एडमिन",
@@ -321,6 +323,10 @@
     "dashboardDigestAt": {
       "label": "दैनिक सारांश का समय",
       "help": "मालिक और प्रधानाचार्य को इस समय WhatsApp और ईमेल पर दिन का सारांश मिलेगा।"
+    },
+    "transportWhatsappAlerts": {
+      "label": "बस अलर्ट व्हाट्सऐप पर",
+      "help": "\"बस पास है\" और बस में चढ़ने-उतरने के अलर्ट व्हाट्सऐप पर भी भेजें (क्रेडिट लगते हैं)। ऐप सूचनाएँ हमेशा भेजी जाती हैं।"
     }
   },
   "messages": {
@@ -350,6 +356,9 @@
     "ticket_update": "{school}: आपका अनुरोध #{number} अब {status} है। {link}",
     "ticket_escalated": "{school}: अनुरोध #{number} ({subject}) 48 घंटे से अधिक समय से लंबित है और आपके ध्यान की ज़रूरत है।",
     "certificate_ready": "{school}: {student} का {type} प्रमाणपत्र तैयार है। देखें और डाउनलोड करें: {link}",
+    "bus_near": "{school}: {route} की बस {stop} से लगभग {minutes} मिनट दूर है।",
+    "bus_boarded": "{school}: {student} {time} पर {route} की बस में सवार हुए।",
+    "bus_dropped": "{school}: {student} {time} पर {stop} पर बस से उतर गए।",
     "daily_digest": "{school} · {date}: संग्रह {collected}; उपस्थिति {attendance} ({absent} अनुपस्थित); {pending} काम आपके इंतज़ार में। {link}"
   },
   "shell": {
@@ -1842,5 +1851,120 @@
     "confirm": "पुष्टि के लिए {name} लिखें",
     "run": "नया वर्ष शुरू करें",
     "done": "नया वर्ष शुरू: {promoted} आगे बढ़े, {passedOut} उत्तीर्ण।"
+  },
+  "transport": {
+    "title": "परिवहन",
+    "description": "रूट, स्टॉप, बसें, परिवहन शुल्क और आज की ट्रिप।",
+    "tabs": {
+      "routes": "रूट",
+      "vehicles": "बसें",
+      "slabs": "शुल्क स्लैब",
+      "live": "आज"
+    },
+    "newRoute": "नया रूट",
+    "editRoute": "रूट बदलें",
+    "noRoutes": "अभी कोई रूट नहीं",
+    "noRoutesHelp": "रूट जोड़ें और स्टॉप उसी क्रम में डालें जिसमें बस पहुँचती है।",
+    "vehicleLine": "{registration} · {capacity} सीटें",
+    "noVehicle": "कोई बस नहीं दी गई",
+    "studentCount": "{count, plural, one {# छात्र} other {# छात्र}}",
+    "archive": "संग्रहित करें",
+    "capacity": {
+      "near": "लगभग भरी: 90% सीटें भर चुकी हैं",
+      "over": "क्षमता से अधिक: सीटों से ज़्यादा छात्र"
+    },
+    "km": "{km} किमी",
+    "hasLocation": "लोकेशन सेट है",
+    "students": "छात्र",
+    "routeName": "रूट का नाम",
+    "vehicle": "बस",
+    "stops": "स्टॉप",
+    "stopsHelp": "पिकअप के क्रम में। \"बस पास है\" अलर्ट के लिए स्टॉप पर खड़े होकर लोकेशन सेट करें। स्कूल से दूरी से शुल्क स्लैब तय होता है।",
+    "stopName": "स्टॉप {n}",
+    "pickupTime": "पिकअप",
+    "dropTime": "ड्रॉप",
+    "distance": "स्कूल से किमी",
+    "noLocation": "लोकेशन नहीं",
+    "useHere": "मेरी लोकेशन लें",
+    "addStop": "स्टॉप जोड़ें",
+    "noStudents": "इस रूट पर अभी कोई छात्र नहीं।",
+    "stopsLine": "पिकअप {pickup} · ड्रॉप {drop}",
+    "noSlab": "कोई शुल्क स्लैब नहीं",
+    "addStudent": "छात्र जोड़ें",
+    "findStudent": "छात्र खोजें",
+    "pickupStop": "पिकअप स्टॉप",
+    "dropStop": "ड्रॉप स्टॉप",
+    "assignFee": "इस दूरी का परिवहन शुल्क अभी जोड़ें",
+    "newVehicle": "बस जोड़ें",
+    "editVehicle": "बस बदलें",
+    "noVehicles": "अभी कोई बस नहीं",
+    "seats": "{count} सीटें",
+    "driverLine": "ड्राइवर: {name}",
+    "attendantLine": "सहायक: {name}",
+    "registration": "रजिस्ट्रेशन नंबर",
+    "capacityLabel": "सीटें",
+    "driver": "ड्राइवर का नाम",
+    "driverMobile": "ड्राइवर का मोबाइल",
+    "attendant": "सहायक का नाम",
+    "attendantMobile": "सहायक का मोबाइल",
+    "slabsHelp": "दूरी के अनुसार परिवहन शुल्क। छात्र से वह सबसे छोटा स्लैब लिया जाता है जिसमें उसके पिकअप और ड्रॉप में से दूर वाला स्टॉप आता है।",
+    "newSlab": "स्लैब जोड़ें",
+    "noSlabs": "अभी कोई शुल्क स्लैब नहीं",
+    "upToKm": "{km} किमी तक",
+    "installmentsCount": "साल में {count} किस्तें",
+    "noHead": "पहले शुल्क मद बनाएँ (शुल्क → सेटअप)।",
+    "slabName": "स्लैब का नाम",
+    "slabPlaceholder": "5 किमी तक",
+    "maxKm": "तक (किमी)",
+    "installments": "किस्तें",
+    "installmentName": "नाम",
+    "dueDate": "देय तिथि",
+    "addInstallment": "किस्त जोड़ें",
+    "noTrips": "आज अभी कोई ट्रिप नहीं",
+    "kind": {
+      "pickup": "पिकअप",
+      "drop": "ड्रॉप"
+    },
+    "tripLine": "{start} पर शुरू · आखिरी अपडेट {seen} · {boarded} चढ़े, {dropped} उतरे, {absent} अनुपस्थित",
+    "running": "चल रही है",
+    "ended": "समाप्त",
+    "openMap": "मैप खोलें"
+  },
+  "bus": {
+    "title": "बस ट्रिप",
+    "description": "ट्रिप शुरू करें ताकि अभिभावक बस की लोकेशन देख सकें, और छात्रों के चढ़ने-उतरने को दर्ज करें।",
+    "start": "{kind} शुरू करें",
+    "continue": "{kind} जारी रखें",
+    "done": "{kind} पूरी",
+    "summary": "{total} में से {boarded} चढ़े",
+    "gps": {
+      "on": "लोकेशन साझा हो रही है",
+      "off": "GPS का इंतज़ार",
+      "denied": "लोकेशन बंद है: ब्राउज़र सेटिंग में अनुमति दें"
+    },
+    "offline": "ऑफ़लाइन: निशान इसी फ़ोन में सहेजे गए हैं",
+    "pending": "{count} भेजना बाकी",
+    "nobody": "इस स्टॉप पर कोई छात्र नहीं।",
+    "marks": {
+      "boarded": "चढ़ा",
+      "dropped": "उतरा",
+      "absent": "अनुपस्थित"
+    },
+    "end": "ट्रिप समाप्त करें",
+    "endHelp": "ट्रिप समाप्त होते ही लोकेशन साझा करना बंद हो जाता है। आज इसे दोबारा शुरू नहीं कर सकते।",
+    "endConfirm": "अभी समाप्त करें",
+    "ended": "ट्रिप समाप्त हुई।"
+  },
+  "busCard": {
+    "title": "स्कूल बस",
+    "eta": "बस {stop} से लगभग {minutes} मिनट दूर है",
+    "running": "बस रास्ते में है",
+    "lastSeen": "आखिरी अपडेट {time}",
+    "call": "कॉल करें",
+    "event": {
+      "boarded": "{time} पर चढ़े",
+      "dropped": "{time} पर उतरे",
+      "absent": "{time} पर अनुपस्थित"
+    }
   }
 }

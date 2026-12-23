@@ -30,6 +30,22 @@ send **pre-approved templates**, so each key must be registered once per languag
 | payment_receipt | Utility | amount, student, school, receipt, link |
 | fee_reminder | Utility | school, amount, student, due, link |
 | enquiry_ack | Utility | name, school, child, cls |
+| results_published | Utility | school, term, student, link |
+| exam_schedule | Utility | school, exam, cls, link |
+| homework_digest | Utility | school, student, count, link |
+| substitute_assigned | Utility | name, section, period, date |
+| staff_leave_decision | Utility | name, from, to, status, comment |
+| trial_reminder | Utility | school, days, link |
+| subscription_invoice | Utility | school, number, amount, link |
+| breach_notice | Utility | school, summary |
+| chat_message | Utility | from, student, link |
+| ticket_update | Utility | school, number, status, link |
+| ticket_escalated | Utility | school, number, subject |
+| certificate_ready | Utility | school, type, student, link |
+| daily_digest | Utility | school, date, collected, attendance, absent, pending, link |
+| bus_near | Utility | school, route, minutes, stop |
+| bus_boarded | Utility | school, student, route, time |
+| bus_dropped | Utility | school, student, stop, time |
 
 ## SMS (DLT, MSG91)
 

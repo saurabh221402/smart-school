@@ -150,6 +150,15 @@ export const SETTINGS = {
     control: 'time',
     i18nKey: 'settings.homeworkDigestAt',
   }),
+  'transport.whatsappAlerts': def({
+    key: 'transport.whatsappAlerts',
+    group: 'communication',
+    schema: z.boolean(),
+    default: false,
+    scopes: ['organization', 'branch'],
+    control: 'toggle',
+    i18nKey: 'settings.transportWhatsappAlerts',
+  }),
   'exams.holdResultsForDues': def({
     key: 'exams.holdResultsForDues',
     group: 'academics',

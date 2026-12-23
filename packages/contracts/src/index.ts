@@ -15,3 +15,4 @@ export * from './exams';
 export * from './timetable';
 export * from './staff';
 export * from './billing';
+export * from './transport';

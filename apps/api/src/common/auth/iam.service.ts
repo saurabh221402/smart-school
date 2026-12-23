@@ -75,6 +75,11 @@ export class IamService {
             const optional = MODULES[s.moduleKey as ModuleKey]?.optional ?? false;
             if (!s.enabled && optional) disabledModules.add(s.moduleKey);
           }
+        } else {
+          // ADR 0010 org-wide memberships (parents, owners on "All branches"): an add-on bought for any
+          // allowed branch is usable; endpoints check the student's or record's own branch.
+          const addons = await tx.branchModule.findMany({ where: { branchId: { in: allowedBranchIds }, source: 'addon', enabled: true } });
+          for (const s of addons) entitlements.add(s.moduleKey);
         }
 
         // FR-AUTH-08: student sign-in only while the school allows it for the student's class.

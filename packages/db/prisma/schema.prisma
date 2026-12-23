@@ -2424,3 +2424,150 @@ model UserPreference {
   @@unique([userId, key])
   @@map("user_preferences")
 }
+
+// ───────────────────────────── Transport (M8, add-on) ─────────────────────────────
+
+model Vehicle {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  branchId        String    @map("branch_id") @db.Uuid
+  registration    String
+  capacity        Int
+  driverName      String?   @map("driver_name")
+  driverMobile    String?   @map("driver_mobile")
+  attendantName   String?   @map("attendant_name")
+  attendantMobile String?   @map("attendant_mobile")
+  archivedAt      DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([branchId, registration])
+  @@index([organizationId])
+  @@map("vehicles")
+}
+
+model TransportRoute {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  organizationId String      @map("organization_id") @db.Uuid
+  branchId       String      @map("branch_id") @db.Uuid
+  name           String
+  vehicleId      String?     @map("vehicle_id") @db.Uuid
+  archivedAt     DateTime?   @map("archived_at") @db.Timestamptz(3)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  stops          RouteStop[]
+
+  @@unique([branchId, name])
+  @@index([organizationId])
+  @@map("transport_routes")
+}
+
+model RouteStop {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  routeId        String         @map("route_id") @db.Uuid
+  order          Int
+  name           String
+  pickupTime     String?        @map("pickup_time")
+  dropTime       String?        @map("drop_time")
+  latitude       Decimal?       @db.Decimal(9, 6)
+  longitude      Decimal?       @db.Decimal(9, 6)
+  distanceKm     Decimal        @default(0) @map("distance_km") @db.Decimal(6, 2)
+  route          TransportRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
+
+  @@unique([routeId, order])
+  @@index([organizationId])
+  @@map("route_stops")
+}
+
+/// FR-TRN-01 transport fee by distance slab; each slab is backed by a fee structure (category transport).
+model TransportFeeSlab {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  academicYearId String   @map("academic_year_id") @db.Uuid
+  name           String
+  maxKm          Decimal  @map("max_km") @db.Decimal(6, 2)
+  structureId    String   @map("structure_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([academicYearId, maxKm])
+  @@index([organizationId])
+  @@map("transport_fee_slabs")
+}
+
+model StudentTransport {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  academicYearId String   @map("academic_year_id") @db.Uuid
+  studentId      String   @map("student_id") @db.Uuid
+  routeId        String   @map("route_id") @db.Uuid
+  pickupStopId   String   @map("pickup_stop_id") @db.Uuid
+  dropStopId     String   @map("drop_stop_id") @db.Uuid
+  slabId         String?  @map("slab_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([academicYearId, studentId])
+  @@index([organizationId])
+  @@index([routeId])
+  @@map("student_transport")
+}
+
+enum TripKind {
+  pickup
+  drop
+}
+
+/// FR-TRN-02 a run of a route; location is accepted only while it is running (DPDP condition).
+model Trip {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  branchId       String    @map("branch_id") @db.Uuid
+  routeId        String    @map("route_id") @db.Uuid
+  kind           TripKind
+  date           DateTime  @db.Date
+  startedBy      String    @map("started_by") @db.Uuid
+  startedAt      DateTime  @default(now()) @map("started_at") @db.Timestamptz(3)
+  endedAt        DateTime? @map("ended_at") @db.Timestamptz(3)
+  lastLatitude   Decimal?  @map("last_latitude") @db.Decimal(9, 6)
+  lastLongitude  Decimal?  @map("last_longitude") @db.Decimal(9, 6)
+  lastSeenAt     DateTime? @map("last_seen_at") @db.Timestamptz(3)
+  alertedStopIds String[]  @default([]) @map("alerted_stop_ids") @db.Uuid
+
+  @@unique([routeId, date, kind])
+  @@index([organizationId])
+  @@map("trips")
+}
+
+/// Location history, kept 30 days.
+model TripLocation {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  tripId         String   @map("trip_id") @db.Uuid
+  latitude       Decimal  @db.Decimal(9, 6)
+  longitude      Decimal  @db.Decimal(9, 6)
+  speedKmh       Float?   @map("speed_kmh")
+  at             DateTime @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([tripId, at])
+  @@index([at])
+  @@map("trip_locations")
+}
+
+/// FR-TRN-03 boarding log (works offline: clientAt is when it happened on the phone).
+model BoardingEvent {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  tripId         String   @map("trip_id") @db.Uuid
+  studentId      String   @map("student_id") @db.Uuid
+  kind           String // boarded | dropped | absent
+  at             DateTime @db.Timestamptz(3)
+  by             String   @db.Uuid
+
+  @@unique([tripId, studentId, kind])
+  @@index([organizationId])
+  @@map("boarding_events")
+}

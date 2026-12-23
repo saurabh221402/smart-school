@@ -8,6 +8,7 @@ import { homeworkDigest } from './jobs/homework';
 import { billingDaily } from './jobs/billing';
 import { exportOrganization } from './jobs/export';
 import { dailyDigest, escalateTickets } from './jobs/engagement';
+import { transportHousekeeping } from './jobs/transport';
 import { renderPlatformInvoice } from './billing/invoice';
 import { computeMetrics } from './jobs/metrics';
 import { logger } from './logger';
@@ -104,6 +105,11 @@ export async function registerHandlers({ dispatcher, boss, prisma }: WorkerDeps)
   await boss.work('tickets-escalate', async () => { const n = await escalateTickets(prisma); if (n) logger.info({ tickets: n }, 'tickets escalated'); });
   await boss.schedule('daily-digest', '*/15 * * * *', null, { tz: 'Asia/Kolkata' });
   await boss.work('daily-digest', async () => { const n = await dailyDigest(prisma, appUrl); if (n) logger.info({ messages: n }, 'daily digest queued'); });
+
+  // FR-TRN-02: close forgotten trips (stops tracking) and drop location history past 30 days.
+  await boss.createQueue('transport-housekeeping');
+  await boss.schedule('transport-housekeeping', '*/30 * * * *', null, { tz: 'Asia/Kolkata' });
+  await boss.work('transport-housekeeping', async () => { const r = await transportHousekeeping(prisma); if (r.closed || r.purged) logger.info(r, 'transport housekeeping'); });
 
   // FR-AUD-02: organization data export (zip of CSVs and files).
   await boss.createQueue('organization-export');

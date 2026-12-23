@@ -340,6 +340,7 @@ async function addOns(prisma: ReturnType<typeof createPrismaClient>, orgId: stri
     await seedSite(prisma, orgId, b.id, b.code, b.name);
     await seedExams(prisma, orgId, b.id, b.code);
     await seedTimetable(prisma, orgId, b.id);
+    if (b.code === 'MAIN') await seedTransport(prisma, orgId, b.id);
     // Demo teacher (+916000000005) also teaches Maths and Science in their class, for marks entry.
     const teacher = await prisma.membership.findFirst({ where: { organizationId: orgId, branchId: b.id, user: { mobile: '+916000000005' }, role: { key: 'teacher' } } });
     if (teacher && (await prisma.teacherAssignment.count({ where: { membershipId: teacher.id, subjectId: { not: null } } })) === 0) {
@@ -360,6 +361,40 @@ async function addOns(prisma: ReturnType<typeof createPrismaClient>, orgId: stri
 }
 
 const code = (c: string) => c;
+
+/** M8 transport add-on on the main campus: two buses, two Lucknow routes, the demo parent's children mapped. */
+async function seedTransport(prisma: ReturnType<typeof createPrismaClient>, orgId: string, branchId: string) {
+  if (await prisma.transportRoute.count({ where: { branchId } })) return;
+  await prisma.branchModule.upsert({ where: { branchId_moduleKey: { branchId, moduleKey: 'transport' } }, create: { organizationId: orgId, branchId, moduleKey: 'transport', enabled: true, source: 'addon' }, update: { enabled: true, source: 'addon' } });
+  const year = await prisma.academicYear.findFirstOrThrow({ where: { branchId, isCurrent: true } });
+  const routes = [
+    { name: 'Route 1 · Gomti Nagar', bus: { registration: 'UP32 KT 4521', capacity: 40, driverName: 'Shiv Prasad', driverMobile: '9000000101', attendantName: 'Ramesh Kumar', attendantMobile: '9000000102' },
+      stops: [['Patrakar Puram', '07:05', '14:25', 26.8467, 80.9946, 6.5], ['Husaria Chauraha', '07:12', '14:18', 26.8529, 80.9894, 5], ['Lohia Path', '07:20', '14:10', 26.8601, 80.9706, 3]] as const },
+    { name: 'Route 2 · Aliganj', bus: { registration: 'UP32 HN 7788', capacity: 32, driverName: 'Mohd. Irfan', driverMobile: '9000000103', attendantName: null, attendantMobile: null },
+      stops: [['Kapoorthala', '07:00', '14:30', 26.8867, 80.9468, 8], ['Purania', '07:10', '14:20', 26.8935, 80.9362, 9.5], ['IT Chauraha', '07:22', '14:08', 26.8698, 80.9437, 4.5]] as const },
+  ];
+  const parent = await prisma.guardian.findMany({ where: { organizationId: orgId, mobile: '+916000000007' }, select: { id: true } });
+  const mine = (await prisma.studentGuardian.findMany({ where: { guardianId: { in: parent.map((g) => g.id) } }, select: { studentId: true } })).map((x) => x.studentId);
+  const others = (await prisma.enrolment.findMany({ where: { academicYearId: year.id, status: 'active', studentId: { notIn: mine } }, select: { studentId: true }, take: 60 })).map((x) => x.studentId);
+  const riders = [...new Set([...mine, ...others])];
+  for (const [ri, r] of routes.entries()) {
+    const v = await prisma.vehicle.create({ data: { organizationId: orgId, branchId, ...r.bus } });
+    const route = await prisma.transportRoute.create({
+      data: { organizationId: orgId, branchId, name: r.name, vehicleId: v.id, stops: { create: r.stops.map(([name, pickupTime, dropTime, latitude, longitude, distanceKm], i) => ({ organizationId: orgId, order: i + 1, name, pickupTime, dropTime, latitude, longitude, distanceKm })) } },
+      include: { stops: { orderBy: { order: 'asc' } } },
+    });
+    const mineHere = ri === 0 ? riders.filter((id) => mine.includes(id)) : [];
+    const share = riders.filter((id) => !mine.includes(id)).filter((_, i) => i % 2 === ri).slice(0, ri === 0 ? 34 : 26);
+    await prisma.studentTransport.createMany({
+      data: [...mineHere, ...share].map((studentId, i) => {
+        const stop = route.stops[i % route.stops.length]!;
+        return { organizationId: orgId, branchId, academicYearId: year.id, studentId, routeId: route.id, pickupStopId: stop.id, dropStopId: stop.id };
+      }),
+      skipDuplicates: true,
+    });
+  }
+  console.log('  MAIN: transport routes');
+}
 
 /** FR-WEB-01 demo website (published) and a few enquiries for the admissions inbox. */
 async function seedSite(prisma: ReturnType<typeof createPrismaClient>, orgId: string, branchId: string, branchCode: string, branchName: string) {
