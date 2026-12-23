@@ -14,7 +14,7 @@ export interface SendResult {
 export interface WhatsAppMessage {
   to: string; // E.164
   templateKey: string;
-  language: 'en' | 'hi';
+  language: string;
   params: Record<string, string>;
   category: 'utility' | 'marketing' | 'authentication';
 }

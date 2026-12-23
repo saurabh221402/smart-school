@@ -1,6 +1,7 @@
 import { formatINR } from '@smartschool/i18n';
+import type { Locale } from '@smartschool/i18n';
 
-export const inr = (paise: number, locale: 'en' | 'hi' = 'en') => formatINR(paise, locale);
+export const inr = (paise: number, locale: Locale = 'en') => formatINR(paise, locale);
 /** Rupees typed by a person → paise (never floats in storage). */
 export const toPaise = (rupees: string) => Math.round(Number(rupees.replace(/[,\s₹]/g, '')) * 100);
 

@@ -1,5 +1,6 @@
 import { isoDate, localTime, resolveSetting, todayIn } from '@smartschool/contracts';
 import { enqueueMessages, openAction, type PrismaClient, reports, settingLayers, withContext } from '@smartschool/db';
+import type { Language } from '@smartschool/contracts';
 
 const rupees = (paise: number) => `₹${Math.round(paise / 100).toLocaleString('en-IN')}`;
 
@@ -49,7 +50,7 @@ export async function dailyDigest(prisma: PrismaClient, appUrl: string, now = ne
         return { collected: rupees(col.reduce((t, c) => t + c.total, 0)), attendance: marked ? `${Math.round((present / marked) * 100)}%` : '–', absent: String(absent), pending: String(pending.reduce((t, x) => t + x.count, 0)) };
       };
       let n = 0;
-      const send = async (members: Array<{ userId: string; user: { mobile: string | null; email: string | null; preferredLanguage: 'en' | 'hi' } }>, params: Record<string, string>, branchId: string | null, scopeKey: string) => {
+      const send = async (members: Array<{ userId: string; user: { mobile: string | null; email: string | null; preferredLanguage: Language } }>, params: Record<string, string>, branchId: string | null, scopeKey: string) => {
         const recipients = members.filter((m) => !optedOut.has(m.userId)).map((m) => ({ key: m.userId, userId: m.userId, mobile: m.user.mobile, email: m.user.email, language: m.user.preferredLanguage }));
         if (!recipients.length) return;
         n += await enqueueMessages(tx, { organizationId: org.id, branchId, templateKey: 'daily_digest', channels: ['whatsapp', 'email'], params, recipients, idempotencyPrefix: `digest:${date}:${scopeKey}` });

@@ -1,6 +1,7 @@
 import type { GradeBand } from '@smartschool/contracts';
 import type { StudentTermResult, TermResults } from '@smartschool/db';
 import { t } from '@smartschool/i18n';
+import type { Language } from '@smartschool/contracts';
 
 export interface CardContext {
   school: string;
@@ -11,18 +12,18 @@ export interface CardContext {
   sectionName: string;
   logoDataUrl: string | null;
   brandColor: string;
-  languages: Array<'en' | 'hi'>;
+  languages: Array<Language>;
   generatedOn: string; // DD-MM-YYYY
 }
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 /** Label in the school's document languages, e.g. "Subject / विषय" (FR-I18N-03). */
-function L(langs: Array<'en' | 'hi'>, key: string, vars: Record<string, string | number> = {}): string {
+function L(langs: Array<Language>, key: string, vars: Record<string, string | number> = {}): string {
   return langs.map((l) => t(l, `reportCard.${key}`, vars)).filter((v, i, a) => a.indexOf(v) === i).join(' / ');
 }
 
-function cell(v: { value: number | null; code: string | null; maxMarks: number }, langs: Array<'en' | 'hi'>) {
+function cell(v: { value: number | null; code: string | null; maxMarks: number }, langs: Array<Language>) {
   if (v.code === 'AB') return L(langs.slice(0, 1), 'absent');
   if (v.code === 'EX') return L(langs.slice(0, 1), 'exempt');
   if (v.code === 'ML') return L(langs.slice(0, 1), 'medical');
@@ -31,7 +32,7 @@ function cell(v: { value: number | null; code: string | null; maxMarks: number }
 
 /** Self-contained A4 HTML for one student; printed to PDF by headless Chromium (FR-EXM-05). */
 export function reportCardHtml(r: TermResults, s: StudentTermResult, ctx: CardContext): string {
-  const langs = ctx.languages.length ? ctx.languages : (['en'] as Array<'en' | 'hi'>);
+  const langs = ctx.languages.length ? ctx.languages : (['en'] as Array<Language>);
   const exams = r.exams;
   const examMax = (examId: string) => s.subjects.map((x) => x.exams.find((e) => e.examId === examId)?.maxMarks ?? 0).find((m) => m > 0) ?? 0;
   const pct = (n: number | null) => (n === null ? '–' : `${n.toFixed(1)}`);

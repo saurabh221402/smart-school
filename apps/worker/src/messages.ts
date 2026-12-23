@@ -2,6 +2,7 @@ import { creditCost, MESSAGE_TEMPLATES, type TemplateKey } from '@smartschool/co
 import { creditBalance, openAction, type PrismaClient, withContext } from '@smartschool/db';
 import { messages, t } from '@smartschool/i18n';
 import type { Providers } from '@smartschool/providers';
+import type { Language } from '@smartschool/contracts';
 
 interface Claimed {
   id: string;
@@ -10,7 +11,7 @@ interface Claimed {
   to: string;
   channel: 'whatsapp' | 'sms' | 'email' | 'in_app';
   templateKey: string;
-  language: 'en' | 'hi';
+  language: Language;
   payload: Record<string, string>;
   critical: boolean;
   attempts: number;
@@ -145,7 +146,7 @@ export class MessageDispatcher {
   async fallback(): Promise<number> {
     const minutes = this.opts.fallbackMinutes ?? 10;
     return withContext(this.prisma, { kind: 'platform' }, async (tx) => {
-      const rows = await tx.$queryRaw<Array<{ id: string; organizationId: string; branchId: string | null; to: string; templateKey: string; language: 'en' | 'hi'; payload: object; critical: boolean; idempotencyKey: string; recipientUserId: string | null; noticeId: string | null }>>`
+      const rows = await tx.$queryRaw<Array<{ id: string; organizationId: string; branchId: string | null; to: string; templateKey: string; language: Language; payload: object; critical: boolean; idempotencyKey: string; recipientUserId: string | null; noticeId: string | null }>>`
         SELECT m.id, m.organization_id AS "organizationId", m.branch_id AS "branchId", m."to", m.template_key AS "templateKey",
                m.language::text AS language, m.payload, m.critical, m.idempotency_key AS "idempotencyKey",
                m.recipient_user_id AS "recipientUserId", m.notice_id AS "noticeId"

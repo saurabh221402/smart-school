@@ -1,12 +1,13 @@
 import { MESSAGE_TEMPLATES, type TemplateKey } from '@smartschool/contracts';
 import type { Prisma } from '../../generated/prisma/client';
 import type { Tx } from '../context';
+import type { Language } from '@smartschool/contracts';
 
 export interface Recipient {
   userId?: string | null;
   mobile?: string | null;
   email?: string | null;
-  language: 'en' | 'hi';
+  language: Language;
   /** Stable key for idempotency, e.g. guardian id or user id. */
   key: string;
 }

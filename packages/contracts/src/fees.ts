@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { zDate, zId, zPaise } from './common';
+import { LANGUAGES } from './languages.generated';
 
 /**
  * Pure fee rules (PRD 8.9). All money is integer paise. These functions are shared by the API,
@@ -209,6 +210,6 @@ export const zDayClose = z.object({ date: zDate, cashCounted: zPaise, note: z.st
 export const zCertificateIssue = z.object({
   studentId: zId,
   type: z.enum(['transfer', 'bonafide', 'character', 'fee']),
-  language: z.enum(['en', 'hi']).default('en'),
+  language: z.enum(LANGUAGES).default('en'),
   fields: z.record(z.string(), z.string().max(300)).default({}),
 });

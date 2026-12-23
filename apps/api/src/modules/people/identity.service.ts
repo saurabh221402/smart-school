@@ -5,6 +5,7 @@ import type { Providers } from '@smartschool/providers';
 import { ENV, type Env } from '../../config/env';
 import { AppError } from '../../common/errors/app-error';
 import { PROVIDERS } from '../providers/providers.module';
+import type { Language } from '@smartschool/contracts';
 
 const INVITE_TTL_MS = 7 * 24 * 60 * 60_000; // FR-AUTH-07
 
@@ -13,7 +14,7 @@ const INVITE_TTL_MS = 7 * 24 * 60 * 60_000; // FR-AUTH-07
 export class IdentityService {
   constructor(@Inject(ENV) private readonly env: Env, @Inject(PROVIDERS) private readonly providers: Providers) {}
 
-  async ensureUser(tx: Tx, input: { mobile: string; name: string; email?: string | null; preferredLanguage?: 'en' | 'hi' }) {
+  async ensureUser(tx: Tx, input: { mobile: string; name: string; email?: string | null; preferredLanguage?: Language }) {
     const existing = await tx.user.findUnique({ where: { mobile: input.mobile } });
     if (existing) return existing;
     const email = input.email?.toLowerCase() ?? null;
@@ -40,7 +41,7 @@ export class IdentityService {
   }
 
   /** Staff invitation link by WhatsApp with SMS fallback (FR-AUTH-07). Returns the raw token. */
-  async invite(tx: Tx, args: { organizationId: string; branchId: string | null; userId: string; membershipId: string; roleId: string; mobile: string; name: string; invitedBy: string; schoolName: string; language: 'en' | 'hi' }) {
+  async invite(tx: Tx, args: { organizationId: string; branchId: string | null; userId: string; membershipId: string; roleId: string; mobile: string; name: string; invitedBy: string; schoolName: string; language: Language }) {
     await tx.invitation.updateMany({ where: { userId: args.userId, organizationId: args.organizationId, status: 'pending' }, data: { status: 'revoked' } });
     const token = randomBytes(24).toString('base64url');
     await tx.invitation.create({

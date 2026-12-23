@@ -10,8 +10,9 @@ import { QueryState, useErrorMessage } from '@/components/query-state';
 import { api, ApiError } from '@/lib/api';
 import { type ClassesResponse, type FieldModes, sectionLabel } from '@/lib/people-types';
 import { useScopedQuery } from '@/lib/query';
+import type { Locale } from '@smartschool/i18n';
 
-type Guardian = { name: string; relation: string; mobile: string; preferredLanguage: 'en' | 'hi'; isPrimary: boolean };
+type Guardian = { name: string; relation: string; mobile: string; preferredLanguage: Locale; isPrimary: boolean };
 const emptyGuardian = (isPrimary: boolean, relation = 'father'): Guardian => ({ name: '', relation, mobile: '', preferredLanguage: 'en', isPrimary });
 
 /** FR-ADM-04 admit a student; honours the branch's field configuration (FR-TEN-07). */

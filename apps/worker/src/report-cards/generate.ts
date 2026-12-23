@@ -4,6 +4,7 @@ import { type PrismaClient, settingLayers, termResults, withContext } from '@sma
 import type { FileStore } from '@smartschool/providers';
 import type { PdfRenderer } from './pdf';
 import { reportCardHtml } from './template';
+import type { Language } from '@smartschool/contracts';
 
 const ddmmyyyy = (d: Date) => d.toISOString().slice(0, 10).split('-').reverse().join('-');
 
@@ -44,7 +45,7 @@ export async function generateReportCards(prisma: PrismaClient, files: FileStore
           school: org.name, branch: branch.name, board: branch.board,
           address: [address?.line1, address?.city, address?.state].filter(Boolean).join(', '),
           academicYear: year.name, sectionName: section.name, logoDataUrl, brandColor: site?.brandColor ?? '#1f5fd1',
-          languages: resolveSetting('general.document.languages', layers) as Array<'en' | 'hi'>,
+          languages: resolveSetting('general.document.languages', layers) as Array<Language>,
           generatedOn: ddmmyyyy(todayIn(branch.timezone)),
         },
       };

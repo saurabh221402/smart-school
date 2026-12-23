@@ -13,6 +13,7 @@ import { AppError } from '../../common/errors/app-error';
 import { PROVIDERS } from '../providers/providers.module';
 import { OtpService } from './otp.service';
 import { dummyVerify, hashPassword, passwordProblem, verifyPassword } from './password';
+import type { Language } from '@smartschool/contracts';
 
 const DAY_MS = 24 * 60 * 60_000;
 const PARENT_ONLY_ROLES = new Set(['parent', 'student']);
@@ -62,13 +63,13 @@ export class AuthService {
 
   // ───────────── FR-AUTH-06 two-factor ─────────────
 
-  private async secondFactorChallenge(user: { id: string; mobile: string | null; preferredLanguage: 'en' | 'hi' }): Promise<SecondFactorChallenge> {
+  private async secondFactorChallenge(user: { id: string; mobile: string | null; preferredLanguage: Language }): Promise<SecondFactorChallenge> {
     if (!user.mobile) throw new AppError('FORBIDDEN', { reason: 'two_factor_needs_mobile' });
     await this.sendSecondFactor(user.id, user.mobile, user.preferredLanguage);
     return { twoFactorRequired: true, challenge: await this.tokens.signChallenge(user.id), mobile: `••••••${user.mobile.slice(-4)}` };
   }
 
-  private async sendSecondFactor(userId: string, mobile: string, lang: 'en' | 'hi') {
+  private async sendSecondFactor(userId: string, mobile: string, lang: Language) {
     const code = await this.db.run({ kind: 'user', userId }, (tx) => this.otp.issue(tx, mobile, 'second_factor'));
     await this.providers.sms.send({ to: mobile, templateKey: 'otp', text: t(lang, 'messages.otp', { code }) });
     if (this.providers.mockOutbox) this.devOtps.set(mobile, code);
@@ -232,7 +233,7 @@ export class AuthService {
     };
   }
 
-  async setLanguage(userId: string, language: 'en' | 'hi'): Promise<void> {
+  async setLanguage(userId: string, language: Language): Promise<void> {
     await this.db.client.user.update({ where: { id: userId }, data: { preferredLanguage: language } });
   }
 

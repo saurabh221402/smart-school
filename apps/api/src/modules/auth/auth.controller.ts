@@ -12,6 +12,7 @@ import { AppError } from '../../common/errors/app-error';
 import { ApiZodBody, ZBody } from '../../common/validation/zod';
 import { ENV, type Env } from '../../config/env';
 import { AuthService, type IssuedSession } from './auth.service';
+import type { Language } from '@smartschool/contracts';
 
 export const REFRESH_COOKIE = 'ss_rt';
 const COOKIE_PATH = '/api/v1/auth';
@@ -137,7 +138,7 @@ export class AuthController {
   @Put('me/language')
   @UserScoped()
   @HttpCode(204)
-  async language(@CurrentUser() user: AuthUser, @ZBody(z.object({ language: zLanguage })) body: { language: 'en' | 'hi' }): Promise<void> {
+  async language(@CurrentUser() user: AuthUser, @ZBody(z.object({ language: zLanguage })) body: { language: Language }): Promise<void> {
     await this.auth.setLanguage(user.userId, body.language);
   }
 

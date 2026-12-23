@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LANGUAGES } from './languages.generated';
 import { zTallySettings } from './tally';
 
 /**
@@ -31,21 +32,21 @@ export const SETTINGS = {
   'general.language.default': def({
     key: 'general.language.default',
     group: 'general',
-    schema: z.enum(['en', 'hi']),
+    schema: z.enum(LANGUAGES),
     default: 'en',
     scopes: ['platform', 'organization', 'branch'],
     control: 'select',
-    options: ['en', 'hi'],
+    options: LANGUAGES,
     i18nKey: 'settings.generalLanguageDefault',
   }),
   'general.document.languages': def({
     key: 'general.document.languages',
     group: 'general',
-    schema: z.array(z.enum(['en', 'hi'])).min(1),
+    schema: z.array(z.enum(LANGUAGES)).min(1),
     default: ['en'],
     scopes: ['organization', 'branch'],
     control: 'multiselect',
-    options: ['en', 'hi'],
+    options: LANGUAGES,
     i18nKey: 'settings.generalDocumentLanguages',
   }),
   'attendance.mode': def({

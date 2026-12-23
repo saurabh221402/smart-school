@@ -4,16 +4,28 @@
   "private": true,
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
-  "files": ["dist", "messages"],
+  "files": [
+    "dist",
+    "messages"
+  ],
   "exports": {
-    ".": { "types": "./dist/src/index.d.ts", "default": "./dist/src/index.js" },
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    },
     "./messages/*": "./messages/*"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "check": "tsx scripts/check.ts",
-    "test": "tsx scripts/check.ts"
+    "check": "tsx scripts/sync.ts --check && tsx scripts/check.ts",
+    "test": "tsx scripts/sync.ts --check && tsx scripts/check.ts",
+    "sync": "tsx scripts/sync.ts"
   },
-  "devDependencies": { "@smartschool/config": "workspace:*", "@types/node": "^24.0.0", "tsx": "^4.20.6", "typescript": "~6.0.3" }
+  "devDependencies": {
+    "@smartschool/config": "workspace:*",
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.6",
+    "typescript": "~6.0.3"
+  }
 }

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { zDate, zId } from './common';
+import { LANGUAGES } from './languages.generated';
 
 export const zNoticeTarget = z.object({
   type: z.enum(['branch', 'class', 'section', 'role', 'department', 'user']),
@@ -58,7 +59,7 @@ export const zCreateSchool = z.object({
     name: z.string().trim().min(2).max(100),
     mobile: z.string().trim().min(10).max(16),
     email: z.email().optional(),
-    language: z.enum(['en', 'hi']).default('en'),
+    language: z.enum(LANGUAGES).default('en'),
   }),
 });
 

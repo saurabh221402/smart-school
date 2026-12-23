@@ -1,6 +1,6 @@
 # 008 — Revenue modules (M8)
 
-Requirements: FR-TRN-01..03, FR-PAY-01..03, FR-LIB-01, FR-ADM-02/03, FR-ATT-00 (UI), FR-TTB-02, FR-FEE-13, FR-FEE-14, FR-BIL-09, FR-RPT-02, FR-WEB-03, FR-WEB-04. Payroll, library, admissions CRM and the rest of M8 follow in later sections.
+Requirements: FR-TRN-01..03, FR-PAY-01..03, FR-LIB-01, FR-ADM-02/03, FR-ATT-00 (UI), FR-TTB-02, FR-FEE-13, FR-FEE-14, FR-BIL-09, FR-RPT-02, FR-WEB-03, FR-WEB-04, FR-I18N-05. Payroll, library, admissions CRM and the rest of M8 follow in later sections.
 Decisions: [ADR 0014](../decisions/0014-revenue-modules.md).
 
 ## Transport (FR-TRN-01..03)
@@ -129,3 +129,9 @@ staff (`website.manage`) `GET|POST /website/campaigns`, `PUT /website/campaigns/
 and `socialLinks`. Web: campaigns card on /website (funnel, editor, WhatsApp send with cost check), landing page
 `/s/[slug]/c/[campaign]`, opt-in on enquiry forms, "Refer a family" on the parent home, `sitemap.xml`/`robots.txt` per site.
 Tests: `apps/api/test/campaigns.test.ts`, WhatsApp inbound parsing in `packages/providers/src/adapters.test.ts`.
+
+## Adding a language (FR-I18N-05)
+
+Languages are data: `packages/i18n/messages/languages.json` plus `<code>.json`. `pnpm i18n:sync` generates the locale
+lists for i18n and contracts and the database enum migration; `pnpm i18n:check` (CI) fails if they are stale. The web
+language switch cycles through the declared languages; Accept-Language picks the first declared match. See `docs/i18n.md`.

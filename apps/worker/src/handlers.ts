@@ -18,6 +18,7 @@ import { generateReportCards } from './report-cards/generate';
 import { chromiumRenderer } from './report-cards/pdf';
 import { MessageDispatcher } from './messages';
 import type { OutboxDispatcher } from './outbox';
+import type { Language } from '@smartschool/contracts';
 
 export interface WorkerDeps {
   dispatcher: OutboxDispatcher;
@@ -41,7 +42,7 @@ export async function registerHandlers({ dispatcher, boss, prisma }: WorkerDeps)
 
   // FR-ONB-02 / FR-AUTH-07: parents are activated on first OTP login; this tells them how.
   dispatcher.on('parent.invite', async (event) => {
-    const p = event.payload as { mobile: string; name: string; language: 'en' | 'hi'; school: string; guardianId?: string };
+    const p = event.payload as { mobile: string; name: string; language: Language; school: string; guardianId?: string };
     await providers.whatsapp.sendTemplate({
       to: p.mobile, templateKey: 'parent_welcome', language: p.language, category: 'utility',
       params: { name: p.name, school: p.school, link: `${appUrl}/login` },

@@ -1,12 +1,11 @@
-import en from '../messages/en.json';
-import hi from '../messages/hi.json';
+import { LANGUAGE_INFO, LOCALES, type Locale, MESSAGE_FILES } from './locales.generated';
 
-export const LOCALES = ['en', 'hi'] as const;
-export type Locale = (typeof LOCALES)[number];
+/** FR-I18N-05: languages come from messages/languages.json via `pnpm i18n:sync` (no code changes). */
+export { LANGUAGE_INFO, LOCALES, type Locale };
 export const DEFAULT_LOCALE: Locale = 'en';
 
-export type Messages = typeof en;
-export const messages: Record<Locale, Messages> = { en, hi: hi as Messages };
+export type Messages = typeof MESSAGE_FILES.en;
+export const messages = MESSAGE_FILES as unknown as Record<Locale, Messages>;
 
 export function isLocale(v: unknown): v is Locale {
   return typeof v === 'string' && (LOCALES as readonly string[]).includes(v);
@@ -32,7 +31,7 @@ export function t(locale: Locale, key: string, vars: Record<string, string | num
 /** Indian number grouping (lakh/crore) for money in paise (FR-I18N-03). */
 export function formatINR(paise: number | bigint, locale: Locale = 'en'): string {
   const rupees = Number(paise) / 100;
-  return new Intl.NumberFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', {
+  return new Intl.NumberFormat(LANGUAGE_INFO[locale]?.intl ?? 'en-IN', {
     style: 'currency',
     currency: 'INR',
     maximumFractionDigits: Number.isInteger(rupees) ? 0 : 2,

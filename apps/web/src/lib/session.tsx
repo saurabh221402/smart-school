@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, setAuthBridge } from './api';
+import type { Locale } from '@smartschool/i18n';
 
 const MEMBERSHIP_KEY = 'ss.membership';
 const BRANCH_KEY = 'ss.branch';
@@ -23,7 +24,7 @@ interface SessionValue {
   selectMembership: (id: string) => void;
   selectBranch: (id: string | null) => void;
   signOut: (everywhere?: boolean) => Promise<void>;
-  setLanguage: (locale: 'en' | 'hi') => Promise<void>;
+  setLanguage: (locale: Locale) => Promise<void>;
 }
 
 const SessionContext = createContext<SessionValue | null>(null);
@@ -147,7 +148,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const setLanguage = useCallback(
-    async (locale: 'en' | 'hi') => {
+    async (locale: Locale) => {
       document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax`;
       if (token.current) await api('/auth/me/language', { method: 'PUT', body: { language: locale } }).catch(() => undefined);
       setUser((u) => (u ? { ...u, preferredLanguage: locale } : u));

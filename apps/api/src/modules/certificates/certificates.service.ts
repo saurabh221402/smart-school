@@ -8,6 +8,7 @@ import { ScopeService } from '../../common/auth/scope.service';
 import type { Principal } from '../../common/context/request-context';
 import { Db } from '../../common/db/db.service';
 import { AppError, notFound } from '../../common/errors/app-error';
+import type { Language } from '@smartschool/contracts';
 
 const n = (v: bigint | number | null | undefined) => Number(v ?? 0);
 const PREFIX = { transfer: 'TC', bonafide: 'BC', character: 'CC', fee: 'FC' } as const;
@@ -21,7 +22,7 @@ type CertType = keyof typeof PREFIX;
 export class CertificatesService {
   constructor(private readonly db: Db, private readonly scope: ScopeService, private readonly audit: AuditService) {}
 
-  async issue(p: Principal, input: { studentId: string; type: CertType; language: 'en' | 'hi'; fields: Record<string, string> }) {
+  async issue(p: Principal, input: { studentId: string; type: CertType; language: Language; fields: Record<string, string> }) {
     const tx = this.db.tx;
     const branchId = requireBranch(p);
     const student = await tx.student.findFirst({

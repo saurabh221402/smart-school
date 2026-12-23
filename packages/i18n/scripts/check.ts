@@ -21,7 +21,8 @@ const placeholders = (s: string) => [...s.matchAll(/\{(\w+)/g)].map((m) => m[1])
 
 const base = flatten(load('en'));
 const problems: string[] = [];
-for (const locale of ['hi']) {
+const languages = (JSON.parse(readFileSync(path.resolve(__dirname, '../messages/languages.json'), 'utf8')) as Array<{ code: string }>).map((l) => l.code);
+for (const locale of languages.filter((l) => l !== 'en')) {
   const other = flatten(load(locale));
   for (const [k, v] of base) {
     const o = other.get(k);
