@@ -27,6 +27,10 @@ const zEnv = z.object({
   CLAMAV_HOST: z.string().default('clamav'),
   CLAMAV_PORT: z.string().default('3310'),
   ALLOW_UNSCANNED_UPLOADS: z.enum(['true', 'false']).default('false'),
+  /** Error tracking (PRD 10.6): a Sentry or GlitchTip DSN; empty = off. */
+  SENTRY_DSN: z.string().optional(),
+  SENTRY_ENVIRONMENT: z.string().optional(),
+  RELEASE: z.string().optional(),
   /** M9 AI (PRD 11.1 AiProvider): mock in development, anthropic with a key, or off. */
   AI_PROVIDER: z.enum(['mock', 'anthropic', 'off']).default('mock'),
   ANTHROPIC_API_KEY: z.string().optional(),

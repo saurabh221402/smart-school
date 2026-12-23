@@ -23,7 +23,11 @@ const STUCK_AFTER_MIN = 10;
 export class OutboxDispatcher {
   private readonly handlers = new Map<string, EventHandler[]>();
 
-  constructor(private readonly prisma: PrismaClient, private readonly log: { info: (o: object, m: string) => void; error: (o: object, m: string) => void }) {}
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly log: { info: (o: object, m: string) => void; error: (o: object, m: string) => void },
+    private readonly report: (err: unknown, tags: Record<string, string>) => void = () => {},
+  ) {}
 
   on(eventType: string, handler: EventHandler): this {
     this.handlers.set(eventType, [...(this.handlers.get(eventType) ?? []), handler]);
@@ -69,6 +73,7 @@ export class OutboxDispatcher {
       const failed = event.attempts >= MAX_ATTEMPTS;
       const delaySec = Math.min(2 ** event.attempts, 3600);
       this.log.error({ eventId: event.id, eventType: event.eventType, attempts: event.attempts, err: message }, 'outbox handler failed');
+      if (failed) this.report(err, { eventId: event.id, eventType: event.eventType });
       await this.finish(event.id, {
         status: failed ? 'failed' : 'pending',
         lastError: message,

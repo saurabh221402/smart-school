@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { config } from 'dotenv';
 import { createPrismaClient } from '@smartschool/db';
+import { createErrorReporter } from '@smartschool/providers';
 import { PgBoss } from 'pg-boss';
 import { logger } from './logger';
 import { OutboxDispatcher } from './outbox';
@@ -20,11 +21,15 @@ const required = (k: string) => {
  */
 async function main(): Promise<void> {
   const prisma = createPrismaClient(required('DATABASE_APP_URL'));
+  const errors = createErrorReporter(process.env, 'worker');
   const boss = new PgBoss({ connectionString: required('DATABASE_URL'), schema: 'pgboss' });
-  boss.on('error', (err) => logger.error({ err: err.message }, 'pg-boss error'));
+  boss.on('error', (err) => {
+    logger.error({ err: err.message }, 'pg-boss error');
+    errors.capture(err, { source: 'pg-boss' });
+  });
   await boss.start();
 
-  const dispatcher = new OutboxDispatcher(prisma, logger);
+  const dispatcher = new OutboxDispatcher(prisma, logger, (err, tags) => errors.capture(err, tags));
   const loops = await registerHandlers({ dispatcher, boss, prisma });
 
   let stopping = false;
@@ -35,6 +40,7 @@ async function main(): Promise<void> {
         if (n === 0) await new Promise((r) => setTimeout(r, 1000));
       } catch (err) {
         logger.error({ err: err instanceof Error ? err.message : err }, 'outbox tick failed');
+        errors.capture(err, { source: 'outbox-loop' });
         await new Promise((r) => setTimeout(r, 5000));
       }
     }
@@ -46,6 +52,7 @@ async function main(): Promise<void> {
     stopping = true;
     await running;
     await boss.stop();
+    await errors.flush();
     await prisma.$disconnect();
     process.exit(0);
   };

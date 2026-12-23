@@ -17,6 +17,7 @@
     "@anthropic-ai/sdk": "^1.24.0",
     "@aws-sdk/client-s3": "^3.1195.0",
     "@aws-sdk/s3-request-presigner": "^3.1195.0",
+    "@sentry/node": "^11.29.0",
     "@smartschool/contracts": "workspace:*",
     "nodemailer": "^10.6.10",
     "web-push": "^3.6.7"

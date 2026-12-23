@@ -20,6 +20,7 @@ export * from './smtp';
 export * from './s3';
 export * from './books';
 export * from './scanner';
+export * from './errors';
 export * from './ai';
 
 export interface Providers {

@@ -40,6 +40,6 @@ Scope: PRD 10.3 items 1–10 and 10.4, checked against the code at the M5 commit
 ## Follow-ups (tracked)
 
 1. ~~ClamAV scanning before parent uploads~~ done (row 7).
-2. Sentry/OpenTelemetry wiring (PRD 10.6) — adapter + DSN by configuration (M7, stage 2).
+2. ~~Error tracking~~ done: Sentry-protocol adapter, off until `SENTRY_DSN` is set, personal data stripped. OpenTelemetry traces stay a stage-2 item.
 3. Move secrets to a managed secrets store and enable disk encryption at stage 2.
 4. Third-party penetration test (M7).

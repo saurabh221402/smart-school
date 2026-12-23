@@ -108,6 +108,9 @@ docker compose -f docker-compose.prod.yml up -d
 ## 7. Monitoring
 
 - Uptime check on `https://app.<domain>/api/v1/health` every minute; alert when `db` is not `ok`.
+- Error tracking: set `SENTRY_DSN` (sentry.io, or a self-hosted GlitchTip) in `.env.production` and restart api and worker.
+  Server errors (5xx) and outbox events that finally fail are reported with the correlation id and event type only;
+  request data, users, cookies, local variables and contacts are stripped (`packages/providers/src/errors.ts`).
 - `docker compose logs api worker`. Every error response carries a correlation id that the user
   sees, so search the logs for it.
 - Worker health: the inbox shows `low_credits`, `reconciliation_mismatch` and similar items.

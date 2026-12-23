@@ -1,8 +1,10 @@
-import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, Logger } from '@nestjs/common';
+import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, Inject, Logger, Optional } from '@nestjs/common';
 import type { ApiErrorBody, ErrorCode } from '@smartschool/contracts';
+import type { ErrorReporter } from '@smartschool/providers';
 import type { Response } from 'express';
 import { ZodError } from 'zod';
 import { correlationId } from '../context/request-context';
+import { ERRORS } from '../../modules/providers/providers.module';
 import { AppError } from './app-error';
 
 const HTTP_TO_CODE: Record<number, ErrorCode> = {
@@ -19,10 +21,15 @@ const HTTP_TO_CODE: Record<number, ErrorCode> = {
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger('Errors');
 
+  constructor(@Optional() @Inject(ERRORS) private readonly reporter?: ErrorReporter) {}
+
   catch(exception: unknown, host: ArgumentsHost): void {
     const res = host.switchToHttp().getResponse<Response>();
     const { status, code, details } = this.map(exception);
-    if (status >= 500) this.logger.error({ err: exception, correlationId: correlationId() }, 'unhandled error');
+    if (status >= 500) {
+      this.logger.error({ err: exception, correlationId: correlationId() }, 'unhandled error');
+      this.reporter?.capture(exception, { correlationId: correlationId(), code });
+    }
     const body: ApiErrorBody = {
       error: { code, message: `errors.${code}`, ...(details ? { details } : {}), correlationId: correlationId() },
     };
