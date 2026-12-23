@@ -47,6 +47,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
+          package-manager-cache: false # this job never installs, so there is nothing to cache
       - name: Dependency audit (production, high+)
         run: pnpm audit --prod --audit-level high
       - name: Secret scan
