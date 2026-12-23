@@ -2268,3 +2268,19 @@ model PlatformCounter {
 
   @@map("platform_counters")
 }
+
+/// FR-AUD-02 full organization export (CSV per table + files) built by the worker.
+model DataExport {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  requestedBy    String    @map("requested_by") @db.Uuid
+  status         String    @default("queued") // queued | running | done | failed
+  fileId         String?   @map("file_id") @db.Uuid
+  counts         Json      @default("{}")
+  error          String?
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  finishedAt     DateTime? @map("finished_at") @db.Timestamptz(3)
+
+  @@index([organizationId, createdAt])
+  @@map("data_exports")
+}

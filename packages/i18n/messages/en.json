@@ -105,7 +105,8 @@
     "noMemberships": "Your account is not linked to any school yet. Ask your school office to invite you.",
     "privacyNotice": "By signing in you agree to your school's use of your data for school operations, as described in the privacy notice.",
     "heroBody": "Attendance, fees, notices and results for every role — on any phone, in English or Hindi.",
-    "startTrial": "New school? Start a free trial"
+    "startTrial": "New school? Start a free trial",
+    "secondFactor": "Enter the 6-digit code sent to {mobile}."
   },
   "states": {
     "emptyTitle": "Nothing here yet",
@@ -329,7 +330,8 @@
     "substitute_assigned": "Hello {name}, please take {section} in {period} on {date} (substitution).",
     "staff_leave_decision": "Hello {name}, your leave from {from} to {to} is {status}. {comment}",
     "trial_reminder": "{school}: your smartSchool trial ends in {days} days. Choose a plan to keep everything running: {link}",
-    "subscription_invoice": "{school}: smartSchool invoice {number} for {amount} is ready. Pay online: {link}"
+    "subscription_invoice": "{school}: smartSchool invoice {number} for {amount} is ready. Pay online: {link}",
+    "breach_notice": "{school}: important security notice from smartSchool. {summary} We will share the full report within 72 hours."
   },
   "shell": {
     "allBranches": "All branches"
@@ -517,7 +519,12 @@
     "perStudent": "₹ per student per year",
     "coupons": "Coupons",
     "percentOff": "% off",
-    "maxUses": "Max uses"
+    "maxUses": "Max uses",
+    "support": "Support",
+    "supportHint": "Sign in as a school user to help them. The session lasts 15 minutes and is audited with your name and reason.",
+    "reason": "Reason (ticket or request)",
+    "reasonPlaceholder": "e.g. Ticket 1234: fee receipt not printing",
+    "impersonate": "View as"
   },
   "languagesShort": {
     "en": "EN",
@@ -1653,5 +1660,33 @@
     "passwordHint": "At least 8 characters.",
     "create": "Create my school",
     "haveAccount": "Already have an account?"
+  },
+  "account": {
+    "title": "Account and security",
+    "twoFactor": "Two-step sign-in",
+    "twoFactorHint": "After your password, a code is sent to your mobile. Recommended for owners, principals and accountants.",
+    "on": "On",
+    "off": "Off",
+    "platformAlways": "Always on for smartSchool staff.",
+    "codeSent": "Code sent to {mobile}",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "twoFactorOn": "Two-step sign-in is on.",
+    "twoFactorOff": "Two-step sign-in is off.",
+    "myData": "Your data",
+    "myDataHint": "Download everything smartSchool holds about you. To correct something, ask your school office.",
+    "downloadMyData": "Download my data",
+    "orgExport": "Export all school data",
+    "orgExportHint": "A zip with every table as CSV plus documents and report cards. Takes a few minutes.",
+    "startExport": "Start export",
+    "exportStarted": "Export started. It will appear here when ready.",
+    "exportStatus": {
+      "queued": "Queued",
+      "running": "Preparing…",
+      "done": "Ready",
+      "failed": "Failed"
+    },
+    "impersonating": "You are viewing as {name} (support session by {admin}). Everything you do is recorded.",
+    "endImpersonation": "End"
   }
 }

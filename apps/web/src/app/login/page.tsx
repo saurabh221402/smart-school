@@ -1,6 +1,6 @@
 'use client';
 
-import type { AuthResponse } from '@smartschool/contracts';
+import type { AuthResponse, SecondFactorChallenge } from '@smartschool/contracts';
 import { Button, Field, Input } from '@smartschool/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -19,7 +19,8 @@ export default function LoginPage() {
   const errorMessage = useErrorMessage();
   const router = useRouter();
   const { signedIn, status } = useSession();
-  const [mode, setMode] = useState<Mode>('password');
+  const [mode, setMode] = useState<Mode | 'second-factor'>('password');
+  const [challenge, setChallenge] = useState<{ token: string; mobile: string } | null>(null);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [mobile, setMobile] = useState('');
@@ -46,7 +47,13 @@ export default function LoginPage() {
   const onPassword = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      const res = await api<AuthResponse>('/auth/login', { method: 'POST', body: { identifier, password } });
+      const res = await api<AuthResponse | SecondFactorChallenge>('/auth/login', { method: 'POST', body: { identifier, password } });
+      if ('twoFactorRequired' in res) {
+        setChallenge({ token: res.challenge, mobile: res.mobile });
+        setCode('');
+        setMode('second-factor');
+        return;
+      }
       signedIn(res);
       router.replace('/home');
     });
@@ -138,6 +145,17 @@ export default function LoginPage() {
               <Button type="button" variant="link" onClick={() => void run(async () => { await api('/auth/otp/request', { method: 'POST', body: { mobile, purpose: 'login' } }); })}>
                 {t('auth.resendOtp')}
               </Button>
+            </form>
+          ) : null}
+
+          {mode === 'second-factor' && challenge ? (
+            <form onSubmit={(e) => { e.preventDefault(); void run(async () => { const res = await api<AuthResponse>('/auth/2fa/verify', { method: 'POST', body: { challenge: challenge.token, code } }); signedIn(res); router.replace('/home'); }); }} className="mt-6 grid gap-4">
+              <p className="text-sm text-muted">{t('auth.secondFactor', { mobile: challenge.mobile })}</p>
+              <Field label={t('auth.otp')}>
+                <Input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" className="text-center font-mono text-lg tracking-[0.5em]" required autoFocus />
+              </Field>
+              <Button type="submit" size="lg" block loading={busy} disabled={code.length !== 6}>{t('auth.verify')}</Button>
+              <Button type="button" variant="link" onClick={() => setMode('password')}>{t('common.back')}</Button>
             </form>
           ) : null}
 

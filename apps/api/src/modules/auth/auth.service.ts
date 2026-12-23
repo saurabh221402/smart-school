@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { type AuthResponse, type MembershipSummary, zMobile } from '@smartschool/contracts';
+import { type AuthResponse, type MembershipSummary, type SecondFactorChallenge, TWO_FACTOR_ROLES, zMobile } from '@smartschool/contracts';
 import type { Tx } from '@smartschool/db';
 import { t } from '@smartschool/i18n';
 import type { Providers } from '@smartschool/providers';
@@ -40,7 +40,7 @@ export class AuthService {
   ) {}
 
   /** FR-AUTH-02 staff login by mobile/email + password. */
-  async loginWithPassword(identifier: string, password: string, client: ClientInfo): Promise<IssuedSession> {
+  async loginWithPassword(identifier: string, password: string, client: ClientInfo): Promise<IssuedSession | SecondFactorChallenge> {
     const id = identifier.trim();
     // FR-AUTH-08: school-created student usernames are letters/digits with at least one letter.
     const where = id.includes('@')
@@ -56,7 +56,55 @@ export class AuthService {
       await this.auditPlatform({ action: 'auth.login_failed', entityType: 'user', entityId: user?.id ?? null });
       throw new AppError('INVALID_CREDENTIALS');
     }
+    if (user.isPlatformAdmin || user.twoFactorEnabled) return this.secondFactorChallenge(user);
     return this.startSession(user.id, client, 'password');
+  }
+
+  // ───────────── FR-AUTH-06 two-factor ─────────────
+
+  private async secondFactorChallenge(user: { id: string; mobile: string | null; preferredLanguage: 'en' | 'hi' }): Promise<SecondFactorChallenge> {
+    if (!user.mobile) throw new AppError('FORBIDDEN', { reason: 'two_factor_needs_mobile' });
+    await this.sendSecondFactor(user.id, user.mobile, user.preferredLanguage);
+    return { twoFactorRequired: true, challenge: await this.tokens.signChallenge(user.id), mobile: `••••••${user.mobile.slice(-4)}` };
+  }
+
+  private async sendSecondFactor(userId: string, mobile: string, lang: 'en' | 'hi') {
+    const code = await this.db.run({ kind: 'user', userId }, (tx) => this.otp.issue(tx, mobile, 'second_factor'));
+    await this.providers.sms.send({ to: mobile, templateKey: 'otp', text: t(lang, 'messages.otp', { code }) });
+    if (this.providers.mockOutbox) this.devOtps.set(mobile, code);
+  }
+
+  private async checkSecondFactor(userId: string, mobile: string, code: string) {
+    const result = await this.db.run({ kind: 'user', userId }, (tx) => this.otp.verify(tx, mobile, 'second_factor', code));
+    this.throwOtpResult(result);
+  }
+
+  async verifySecondFactor(challenge: string, code: string, client: ClientInfo): Promise<IssuedSession> {
+    const userId = await this.tokens.verifyChallenge(challenge);
+    const user = await this.db.client.user.findUniqueOrThrow({ where: { id: userId } });
+    if (!user.mobile || user.status === 'disabled') throw new AppError('UNAUTHENTICATED');
+    await this.checkSecondFactor(user.id, user.mobile, code);
+    return this.startSession(user.id, client, 'password_otp');
+  }
+
+  /** Sends a code to the user's own mobile before turning two-factor on or off. */
+  async requestTwoFactorCode(userId: string): Promise<{ mobile: string }> {
+    const user = await this.db.client.user.findUniqueOrThrow({ where: { id: userId } });
+    if (!user.mobile) throw new AppError('FORBIDDEN', { reason: 'two_factor_needs_mobile' });
+    await this.sendSecondFactor(user.id, user.mobile, user.preferredLanguage);
+    return { mobile: `••••••${user.mobile.slice(-4)}` };
+  }
+
+  async setTwoFactor(userId: string, enabled: boolean, code: string): Promise<{ enabled: boolean }> {
+    const user = await this.db.client.user.findUniqueOrThrow({ where: { id: userId } });
+    if (user.isPlatformAdmin && !enabled) throw new AppError('FORBIDDEN', { reason: 'platform_requires_two_factor' });
+    const eligible = user.isPlatformAdmin || (await this.db.run({ kind: 'user', userId }, (tx) => tx.membership.count({ where: { userId, status: 'active', role: { OR: [{ key: { in: [...TWO_FACTOR_ROLES] } }, { baseRoleKey: { in: [...TWO_FACTOR_ROLES] } }] } } }))) > 0;
+    if (!eligible) throw new AppError('FORBIDDEN', { reason: 'role_not_eligible' });
+    if (!user.mobile) throw new AppError('FORBIDDEN', { reason: 'two_factor_needs_mobile' });
+    await this.checkSecondFactor(user.id, user.mobile, code);
+    await this.db.client.user.update({ where: { id: userId }, data: { twoFactorEnabled: enabled } });
+    await this.auditPlatform({ action: enabled ? 'auth.2fa.enabled' : 'auth.2fa.disabled', entityType: 'user', entityId: userId, actorUserId: userId });
+    return { enabled };
   }
 
   /** FR-AUTH-02 OTP send. Always succeeds for unknown numbers (no account enumeration). */
@@ -93,6 +141,8 @@ export class AuthService {
     const mobile = this.normalizeMobile(mobileInput);
     const user = await this.db.client.user.findUnique({ where: { mobile } });
     if (!user || user.status === 'disabled') throw new AppError('OTP_INVALID');
+    // FR-AUTH-06: with two-factor on, an OTP alone is one factor; the password is required too.
+    if (user.isPlatformAdmin || user.twoFactorEnabled) throw new AppError('FORBIDDEN', { reason: 'password_and_code_required' });
     const result = await this.db.run({ kind: 'user', userId: user.id }, (tx) => this.otp.verify(tx, mobile, 'login', code));
     this.throwOtpResult(result);
     if (user.status === 'invited') {
@@ -166,6 +216,22 @@ export class AuthService {
     };
   }
 
+  /**
+   * FR-PLT-01 impersonation: a short-lived access token for the target user carrying the platform
+   * admin's id (no refresh token, so it ends with the token). Every audit row records both.
+   */
+  async impersonationResponse(targetUserId: string, impersonatorId: string): Promise<AuthResponse> {
+    const [target, admin] = await Promise.all([this.db.client.user.findUniqueOrThrow({ where: { id: targetUserId } }), this.db.client.user.findUniqueOrThrow({ where: { id: impersonatorId } })]);
+    if (target.isPlatformAdmin || target.status === 'disabled') throw new AppError('FORBIDDEN', { reason: 'not_impersonable' });
+    const memberships = await this.db.run({ kind: 'user', userId: target.id }, (tx) => this.membershipSummaries(tx, target.id));
+    const accessToken = await this.tokens.signAccess({ userId: target.id, familyId: `imp-${randomUUID()}`, isPlatformAdmin: false, impersonatorId });
+    return {
+      accessToken, expiresIn: ACCESS_TOKEN_TTL_SEC,
+      user: { id: target.id, name: target.name, preferredLanguage: target.preferredLanguage, isPlatformAdmin: false, impersonatedBy: admin.name },
+      memberships,
+    };
+  }
+
   async setLanguage(userId: string, language: 'en' | 'hi'): Promise<void> {
     await this.db.client.user.update({ where: { id: userId }, data: { preferredLanguage: language } });
   }
@@ -212,7 +278,7 @@ export class AuthService {
       response: {
         accessToken,
         expiresIn: ACCESS_TOKEN_TTL_SEC,
-        user: { id: user.id, name: user.name, preferredLanguage: user.preferredLanguage, isPlatformAdmin: user.isPlatformAdmin },
+        user: { id: user.id, name: user.name, preferredLanguage: user.preferredLanguage, isPlatformAdmin: user.isPlatformAdmin, twoFactorEnabled: user.twoFactorEnabled || user.isPlatformAdmin },
         memberships,
       },
     };

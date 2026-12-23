@@ -1,7 +1,7 @@
 import { Controller, Get, HttpCode, Inject, Post, Put, Query, Req, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { type AuthResponse, zLanguage, zOtpRequest, zOtpVerify, zPasswordLogin, zPasswordReset } from '@smartschool/contracts';
+import { type AuthResponse, type SecondFactorChallenge, zLanguage, zOtpRequest, zOtpVerify, zPasswordLogin, zPasswordReset, zSecondFactorVerify, zTwoFactorSet } from '@smartschool/contracts';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { Public, UserScoped } from '../../common/auth/access.decorators';
@@ -38,8 +38,36 @@ export class AuthController {
   @HttpCode(200)
   @Throttle(AUTH_THROTTLE)
   @ApiZodBody(zPasswordLogin)
-  async login(@ZBody(zPasswordLogin) body: z.infer<typeof zPasswordLogin>, @Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<AuthResponse> {
-    return this.respond(res, await this.auth.loginWithPassword(body.identifier, body.password, this.client(req)));
+  async login(@ZBody(zPasswordLogin) body: z.infer<typeof zPasswordLogin>, @Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<AuthResponse | SecondFactorChallenge> {
+    const result = await this.auth.loginWithPassword(body.identifier, body.password, this.client(req));
+    return 'twoFactorRequired' in result ? result : this.respond(res, result);
+  }
+
+  /** FR-AUTH-06 second step: the code sent after the password. */
+  @Post('2fa/verify')
+  @Public()
+  @HttpCode(200)
+  @Throttle(AUTH_THROTTLE)
+  @ApiZodBody(zSecondFactorVerify)
+  async verifySecondFactor(@ZBody(zSecondFactorVerify) body: z.infer<typeof zSecondFactorVerify>, @Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<AuthResponse> {
+    return this.respond(res, await this.auth.verifySecondFactor(body.challenge, body.code, this.client(req)));
+  }
+
+  @Post('2fa/code')
+  @UserScoped()
+  @HttpCode(200)
+  @Throttle(AUTH_THROTTLE)
+  twoFactorCode(@CurrentUser() user: AuthUser) {
+    if (user.impersonatorId) throw new AppError('FORBIDDEN', { reason: 'impersonation' });
+    return this.auth.requestTwoFactorCode(user.userId);
+  }
+
+  @Put('2fa')
+  @UserScoped()
+  @ApiZodBody(zTwoFactorSet)
+  setTwoFactor(@CurrentUser() user: AuthUser, @ZBody(zTwoFactorSet) body: z.infer<typeof zTwoFactorSet>) {
+    if (user.impersonatorId) throw new AppError('FORBIDDEN', { reason: 'impersonation' });
+    return this.auth.setTwoFactor(user.userId, body.enabled, body.code);
   }
 
   @Post('otp/request')

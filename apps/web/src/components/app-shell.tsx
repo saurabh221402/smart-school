@@ -22,6 +22,12 @@ import { useTheme } from './theme';
 import { todayIsoIn, trialStage } from '@smartschool/contracts';
 import { can } from '@/lib/nav';
 
+/** A full page load drops the in-memory support token; the admin's own session then resumes. */
+function endImpersonation() {
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full reload is the point here
+  window.location.assign('/platform');
+}
+
 /** FR-BIL-03: trial countdown for the owner; read-only notice for everyone. */
 function PlanBanner() {
   const t = useTranslations();
@@ -145,6 +151,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         <CommandPalette />
         <QuickActions />
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-5 sm:px-6 md:pb-10">
+          {session.user?.impersonatedBy ? (
+            <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-warning bg-warning-soft p-3 text-sm text-warning">
+              <span className="flex-1">{t('account.impersonating', { name: session.user.name, admin: session.user.impersonatedBy })}</span>
+              <button type="button" className="font-medium underline-offset-4 hover:underline" onClick={endImpersonation}>{t('account.endImpersonation')}</button>
+            </div>
+          ) : null}
           <PlanBanner />
           {children}
         </main>
@@ -281,6 +293,10 @@ function UserMenu({ compact = false }: { compact?: boolean }) {
             {t('push.enable')}
           </MenuItem>
         ) : null}
+        <MenuItem onSelect={() => router.push('/account')}>
+          <UserCircle2 />
+          {t('account.title')}
+        </MenuItem>
         {user.isPlatformAdmin ? (
           <MenuItem onSelect={() => router.push('/platform')}>
             <ShieldOff />

@@ -6,6 +6,7 @@ import { attendanceNotMarked } from './jobs/attendance-not-marked';
 import { applyFines, reconcileSettlements, sendFeeReminders } from './jobs/fees';
 import { homeworkDigest } from './jobs/homework';
 import { billingDaily } from './jobs/billing';
+import { exportOrganization } from './jobs/export';
 import { renderPlatformInvoice } from './billing/invoice';
 import { computeMetrics } from './jobs/metrics';
 import { logger } from './logger';
@@ -94,6 +95,15 @@ export async function registerHandlers({ dispatcher, boss, prisma }: WorkerDeps)
   });
   await boss.work<{ invoiceId: string }>('platform-invoice', async (jobs) => {
     for (const job of jobs) await renderPlatformInvoice(prisma, providers.files, job.data.invoiceId, chromiumRenderer);
+  });
+
+  // FR-AUD-02: organization data export (zip of CSVs and files).
+  await boss.createQueue('organization-export');
+  dispatcher.on('organization.export', async (event) => {
+    await boss.send('organization-export', event.payload as object, { singletonKey: (event.payload as { exportId: string }).exportId, retryLimit: 1 });
+  });
+  await boss.work<{ exportId: string }>('organization-export', async (jobs) => {
+    for (const job of jobs) await exportOrganization(prisma, providers.files, job.data.exportId);
   });
 
   // FR-EXM-05: report card PDFs run outside the outbox transaction (Chromium can take seconds).

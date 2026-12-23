@@ -39,6 +39,9 @@ export const zSessionUser = z.object({
   name: z.string(),
   preferredLanguage: zLanguage,
   isPlatformAdmin: z.boolean(),
+  /** Set while a platform admin is impersonating this user (FR-PLT-01). */
+  impersonatedBy: z.string().optional(),
+  twoFactorEnabled: z.boolean().optional(),
 });
 export type SessionUser = z.infer<typeof zSessionUser>;
 
@@ -49,6 +52,15 @@ export const zAuthResponse = z.object({
   memberships: z.array(zMembershipSummary),
 });
 export type AuthResponse = z.infer<typeof zAuthResponse>;
+
+/** FR-AUTH-06: password accepted, a code sent to the registered mobile completes sign-in. */
+export const zSecondFactorChallenge = z.object({ twoFactorRequired: z.literal(true), challenge: z.string(), mobile: z.string() });
+export type SecondFactorChallenge = z.infer<typeof zSecondFactorChallenge>;
+export const zSecondFactorVerify = z.object({ challenge: z.string().min(20).max(2000), code: z.string().trim().regex(/^\d{6}$/) });
+export const zTwoFactorSet = z.object({ enabled: z.boolean(), code: z.string().trim().regex(/^\d{6}$/) });
+
+/** Roles that may turn on two-factor sign-in (platform admins always have it). */
+export const TWO_FACTOR_ROLES = ['owner', 'principal', 'accountant'] as const;
 
 /** Header carrying the active membership on every tenant request (PRD 11.5). */
 export const MEMBERSHIP_HEADER = 'x-membership-id';

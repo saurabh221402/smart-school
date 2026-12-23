@@ -43,6 +43,21 @@ export class TokenService {
     }
   }
 
+  /** FR-AUTH-06: 5-minute token binding the second-factor step to the password step. */
+  async signChallenge(userId: string): Promise<string> {
+    return new SignJWT({ typ: 'mfa' }).setProtectedHeader({ alg: 'HS256' }).setSubject(userId).setIssuer(ISSUER).setAudience(`${AUDIENCE}-mfa`).setIssuedAt().setExpirationTime('5m').sign(this.key);
+  }
+
+  async verifyChallenge(token: string): Promise<string> {
+    try {
+      const { payload } = await jwtVerify(token, this.key, { issuer: ISSUER, audience: `${AUDIENCE}-mfa`, algorithms: ['HS256'] });
+      if (payload.typ !== 'mfa' || typeof payload.sub !== 'string') throw new Error('bad');
+      return payload.sub;
+    } catch {
+      throw new AppError('OTP_EXPIRED');
+    }
+  }
+
   /** Opaque refresh token; only its SHA-256 is stored. */
   newRefreshToken(): { token: string; hash: string } {
     const token = randomBytes(32).toString('base64url');

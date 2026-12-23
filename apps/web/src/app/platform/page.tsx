@@ -11,6 +11,7 @@ import { BrandMark } from '@/components/brand';
 import { QueryState, useErrorMessage } from '@/components/query-state';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
+import type { AuthResponse } from '@smartschool/contracts';
 import { inrCompact } from '@/lib/fees';
 
 interface OrgRow { id: string; name: string; planKey: string; planStatus: string; trialEndsOn: string | null; isDemo: boolean; branches: number; members: number; createdAt: string }
@@ -22,6 +23,7 @@ export default function PlatformPage() {
   const { status, user } = useSession();
   const [search, setSearch] = useState('');
   const [creating, setCreating] = useState(false);
+  const [supportOrg, setSupportOrg] = useState<OrgRow | null>(null);
   const q = useDeferredValue(search);
   const orgs = useQuery({
     queryKey: ['platform-orgs', q],
@@ -47,6 +49,7 @@ export default function PlatformPage() {
         <PageHeader title={t('platformPage.title')} description={t('platformPage.description')} actions={<Button onClick={() => setCreating(true)}><Plus />{t('platformPage.newSchool')}</Button>} />
         {creating ? <NewSchool onClose={() => setCreating(false)} /> : null}
         <Revenue />
+        {supportOrg ? <Support org={supportOrg} onClose={() => setSupportOrg(null)} /> : null}
         <Card className="mb-4 p-3">
           <Input type="search" placeholder={t('platformPage.search')} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={t('common.search')} />
         </Card>
@@ -61,6 +64,7 @@ export default function PlatformPage() {
               { key: 'status', header: t('platformPage.status'), cell: (o) => <Badge tone={o.planStatus === 'active' ? 'good' : o.planStatus === 'trial' ? 'brand' : 'warn'}>{o.planStatus}</Badge> },
               { key: 'branches', header: t('nav.branches'), align: 'right', cell: (o) => o.branches },
               { key: 'members', header: t('platformPage.members'), align: 'right', cell: (o) => o.members },
+              { key: 'support', header: '', align: 'right', cell: (o) => <Button size="sm" variant="ghost" onClick={() => setSupportOrg(o)}>{t('platformPage.support')}</Button> },
             ]}
           />
         </QueryState>
@@ -186,6 +190,40 @@ function NewSchool({ onClose }: { onClose: () => void }) {
           </Field>
         </div>
       </form>
+    </Dialog>
+  );
+}
+
+/** FR-PLT-01: see an organization's staff and impersonate one with a recorded reason (time-limited). */
+function Support({ org, onClose }: { org: OrgRow; onClose: () => void }) {
+  const t = useTranslations();
+  const router = useRouter();
+  const errorMessage = useErrorMessage();
+  const { signedIn } = useSession();
+  const q = useQuery({ queryKey: ['platform-members', org.id], queryFn: () => api<Array<{ userId: string; name: string; role: string; mobile: string | null }>>(`/platform/organizations/${org.id}/members`) });
+  const [reason, setReason] = useState('');
+  const go = async (userId: string) => {
+    try {
+      const res = await api<AuthResponse>('/platform/impersonate', { method: 'POST', body: { userId, reason } });
+      signedIn(res);
+      router.push('/home');
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  };
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()} title={org.name} description={t('platformPage.supportHint')} closeLabel={t('common.close')}>
+      <div className="grid gap-3">
+        <Field label={t('platformPage.reason')}><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('platformPage.reasonPlaceholder')} /></Field>
+        <ul className="divide-y divide-border text-sm">
+          {q.data?.map((m) => (
+            <li key={m.userId} className="flex items-center gap-2 py-2">
+              <span className="flex-1">{m.name}<span className="block text-xs text-muted">{[m.role, m.mobile].filter(Boolean).join(' · ')}</span></span>
+              <Button size="sm" variant="secondary" disabled={reason.trim().length < 10} onClick={() => void go(m.userId)}>{t('platformPage.impersonate')}</Button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </Dialog>
   );
 }

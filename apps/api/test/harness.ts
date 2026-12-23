@@ -3,6 +3,7 @@ import { hash } from '@node-rs/argon2';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { createPrismaClient, type PrismaClient } from '@smartschool/db';
 import request from 'supertest';
+import { AuthService } from '../src/modules/auth/auth.service';
 import { loadEnv } from '../src/config/env';
 import { createApp } from '../src/main';
 
@@ -89,7 +90,12 @@ export async function buildWorld(owner: PrismaClient, opts: { plan?: string } = 
 
 export async function login(t: TestApp, m: Member): Promise<string> {
   const res = await t.http().post('/api/v1/auth/login').send({ identifier: m.email, password: PASSWORD }).expect(200);
-  return res.body.accessToken as string;
+  if (!res.body.twoFactorRequired) return res.body.accessToken as string;
+  // FR-AUTH-06: platform admins and 2FA users complete sign-in with the code from the mock SMS.
+  const user = await t.owner.user.findFirstOrThrow({ where: { email: m.email } });
+  const code = t.app.get(AuthService).devOtps.get(user.mobile!)!;
+  const done = await t.http().post('/api/v1/auth/2fa/verify').send({ challenge: res.body.challenge, code }).expect(200);
+  return done.body.accessToken as string;
 }
 
 /** Authenticated request helper with membership header. */
