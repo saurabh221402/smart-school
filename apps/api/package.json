@@ -22,7 +22,7 @@
     "@smartschool/i18n": "workspace:*",
     "@smartschool/providers": "workspace:*",
     "cookie-parser": "^1.4.7",
-    "dotenv": "^17.2.3",
+    "dotenv": "^18.0.10",
     "exceljs": "^4.4.0",
     "helmet": "^9.0.0",
     "jose": "^6.3.1",
