@@ -1,6 +1,6 @@
 # 008 — Revenue modules (M8)
 
-Requirements: FR-TRN-01..03, FR-PAY-01..03, FR-LIB-01, FR-ADM-02/03, FR-ATT-00 (UI). Payroll, library, admissions CRM and the rest of M8 follow in later sections.
+Requirements: FR-TRN-01..03, FR-PAY-01..03, FR-LIB-01, FR-ADM-02/03, FR-ATT-00 (UI), FR-TTB-02. Payroll, library, admissions CRM and the rest of M8 follow in later sections.
 Decisions: [ADR 0014](../decisions/0014-revenue-modules.md).
 
 ## Transport (FR-TRN-01..03)
@@ -86,3 +86,11 @@ Settings `attendance.mode`, `attendance.modeFrom`, `attendance.periodPresentPct`
 `GET|PUT /attendance/sections/:id?slot=am|pm|p:<periodId>`; the day roster returns `mode` and `parts` and is read-only in
 non-daily modes (PUT without a slot answers 409 `mark_by_period`). Web: "My periods today" on /attendance, part chips on
 the section page, offline queue keyed by section, date and part. Tests: `apps/api/test/period-attendance.test.ts`.
+
+## Auto-generate timetable (FR-TTB-02)
+
+Data: `class_subjects.periods_per_week`, `teacher_unavailability`. API (`timetable.manage`): `GET /timetable/requirements`,
+`PUT /timetable/requirements/:classId`, `GET /timetable/availability`, `PUT /timetable/availability/:membershipId`,
+`POST /timetable/generate` (draft with problems, names resolved), `POST /timetable/apply`. Web: "Auto-generate" tab with
+lessons-a-week per class, a teacher availability grid, draft summary, "try another arrangement" (new seed) and apply.
+Tests: `packages/contracts/src/timetable.test.ts`, `apps/api/test/timetable-generate.test.ts`.

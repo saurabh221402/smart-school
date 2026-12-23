@@ -1473,7 +1473,8 @@
     "tabs": {
       "sections": "Sections",
       "bells": "Bell schedule",
-      "mine": "My timetable"
+      "mine": "My timetable",
+      "generate": "Auto-generate"
     },
     "defaultHint": "A typical day is filled in. Change it and save.",
     "workingDays": "Working days",
@@ -2325,5 +2326,30 @@
     "noData": "No enquiries in this period.",
     "openEnquiry": "Open enquiry",
     "openApplication": "Review application"
+  },
+  "timetableGen": {
+    "help": "Set how many lessons a week each subject needs ({n} teaching periods are available per section), mark periods teachers cannot take, then generate a draft. Teachers come from subject assignments.",
+    "classTitle": "Class {name}",
+    "total": "{total} / {capacity}",
+    "perWeek": "{subject} lessons a week",
+    "availability": "Teacher availability",
+    "availabilityHelp": "Tap the periods a teacher cannot take (part-time, other duties).",
+    "pickTeacher": "Choose a teacher",
+    "keepExisting": "Keep lessons already placed",
+    "generate": "Generate draft",
+    "tryAnother": "Try another arrangement",
+    "draftTitle": "Draft timetable",
+    "placed": "{placed} of {total} lessons placed",
+    "clashFree": "Clash-free: no teacher or class is in two places at once.",
+    "noTeacher": "No teacher assigned yet: {list}",
+    "applyReplace": "Replace timetable with this draft",
+    "applyAdd": "Add these lessons",
+    "applied": "Timetable saved.",
+    "needBells": "Set up the bell schedule first.",
+    "problems": {
+      "section": "{section} needs {needed} lessons a week but has only {available} periods.",
+      "teacher": "{teacher} has {needed} lessons but only {available} free periods.",
+      "unplaced": "{section}: {missing} {subject} lesson(s) could not be placed. Free a period or reduce lessons."
+    }
   }
 }

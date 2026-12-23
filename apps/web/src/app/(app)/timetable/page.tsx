@@ -6,6 +6,7 @@ import { CalendarClock, Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type DragEvent, useState } from 'react';
 import { QueryState, useErrorMessage } from '@/components/query-state';
+import { TimetableGenerate } from '@/components/timetable-generate';
 import { api } from '@/lib/api';
 import { can, scopeOf } from '@/lib/nav';
 import type { ClassesResponse } from '@/lib/people-types';
@@ -113,16 +114,16 @@ function ChildTimetable() {
 
 function Manage() {
   const t = useTranslations();
-  const [tab, setTab] = useState<'sections' | 'bells' | 'mine'>('sections');
+  const [tab, setTab] = useState<'sections' | 'generate' | 'bells' | 'mine'>('sections');
   return (
     <>
       <PageHeader title={t('nav.timetable')} description={t('timetable.description')} />
-      <div role="tablist" className="mb-4 flex gap-1 rounded-lg bg-surface-2 p-1 text-sm">
-        {(['sections', 'bells', 'mine'] as const).map((k) => (
+      <div role="tablist" className="mb-4 flex gap-1 overflow-x-auto rounded-lg bg-surface-2 p-1 text-sm">
+        {(['sections', 'generate', 'bells', 'mine'] as const).map((k) => (
           <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={`flex-1 rounded-md px-3 py-2 ${tab === k ? 'bg-surface font-medium shadow-sm' : 'text-muted'}`}>{t(`timetable.tabs.${k}`)}</button>
         ))}
       </div>
-      {tab === 'sections' ? <SectionEditor /> : tab === 'bells' ? <BellEditor /> : <MyWeek />}
+      {tab === 'sections' ? <SectionEditor /> : tab === 'generate' ? <TimetableGenerate /> : tab === 'bells' ? <BellEditor /> : <MyWeek />}
     </>
   );
 }

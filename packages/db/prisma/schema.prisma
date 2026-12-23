@@ -614,6 +614,8 @@ model ClassSubject {
   classId        String   @map("class_id") @db.Uuid
   subjectId      String   @map("subject_id") @db.Uuid
   isOptional     Boolean  @default(false) @map("is_optional")
+  /// FR-TTB-02 lessons a week, for auto-generating the timetable.
+  periodsPerWeek Int?     @map("periods_per_week")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   class   Class   @relation(fields: [classId], references: [id], onDelete: Cascade)
@@ -2811,4 +2813,20 @@ model AdmissionApplication {
   @@index([organizationId])
   @@index([branchId, status])
   @@map("admission_applications")
+}
+
+/// FR-TTB-02 periods a teacher cannot take (part-time, other duties).
+model TeacherUnavailability {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  academicYearId String   @map("academic_year_id") @db.Uuid
+  membershipId   String   @map("membership_id") @db.Uuid
+  day            Int
+  periodId       String   @map("period_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([academicYearId, membershipId, day, periodId])
+  @@index([organizationId])
+  @@map("teacher_unavailability")
 }

@@ -1,18 +1,39 @@
-import { Controller, Get, Param, Put, Query } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { zBellSchedule, zSlotSet } from '@smartschool/contracts';
+import { zApplyTimetable, zAvailability, zBellSchedule, zGenerate, zRequirements, zSlotSet } from '@smartschool/contracts';
 import type { z } from 'zod';
 import { RequirePermission } from '../../common/auth/access.decorators';
 import { CurrentPrincipal } from '../../common/auth/principal.decorator';
 import type { Principal } from '../../common/context/request-context';
 import { Id } from '../../common/validation/uuid.pipe';
 import { ApiZodBody, ZBody } from '../../common/validation/zod';
+import { TimetableGenerateService } from './timetable-generate.service';
 import { TimetableService } from './timetable.service';
 
 @ApiTags('timetable')
 @Controller('timetable')
 export class TimetableController {
-  constructor(private readonly svc: TimetableService) {}
+  constructor(private readonly svc: TimetableService, private readonly gen: TimetableGenerateService) {}
+
+  // ───────── FR-TTB-02 auto-generate ─────────
+
+  @Get('requirements') @RequirePermission('timetable.manage')
+  requirements(@CurrentPrincipal() p: Principal) { return this.gen.requirements(p); }
+
+  @Put('requirements/:classId') @RequirePermission('timetable.manage') @ApiZodBody(zRequirements)
+  setRequirements(@CurrentPrincipal() p: Principal, @Param('classId', Id) id: string, @ZBody(zRequirements) b: z.infer<typeof zRequirements>) { return this.gen.setRequirements(p, id, b); }
+
+  @Get('availability') @RequirePermission('timetable.manage')
+  availability(@CurrentPrincipal() p: Principal) { return this.gen.availability(p); }
+
+  @Put('availability/:membershipId') @RequirePermission('timetable.manage') @ApiZodBody(zAvailability)
+  setAvailability(@CurrentPrincipal() p: Principal, @Param('membershipId', Id) id: string, @ZBody(zAvailability) b: z.infer<typeof zAvailability>) { return this.gen.setAvailability(p, id, b); }
+
+  @Post('generate') @RequirePermission('timetable.manage') @HttpCode(200) @ApiZodBody(zGenerate)
+  generate(@CurrentPrincipal() p: Principal, @ZBody(zGenerate) b: z.infer<typeof zGenerate>) { return this.gen.generate(p, b); }
+
+  @Post('apply') @RequirePermission('timetable.manage') @HttpCode(200) @ApiZodBody(zApplyTimetable)
+  apply(@CurrentPrincipal() p: Principal, @ZBody(zApplyTimetable) b: z.infer<typeof zApplyTimetable>) { return this.gen.apply(p, b); }
 
   @Get('bell-schedule') @RequirePermission('dashboard.view', 'A')
   schedule(@CurrentPrincipal() p: Principal) { return this.svc.schedule(p); }
