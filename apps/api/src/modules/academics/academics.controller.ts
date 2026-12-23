@@ -1,20 +1,24 @@
 import { Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { zAssignment, zClassBulk, zClassCreate, zClassSubjects, zSectionCreate, zSectionUpdate, zSubjectCreate, zSubjectUpdate } from '@smartschool/contracts';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { RequirePermission } from '../../common/auth/access.decorators';
 import { CurrentPrincipal } from '../../common/auth/principal.decorator';
 import type { Principal } from '../../common/context/request-context';
 import { Id } from '../../common/validation/uuid.pipe';
 import { ApiZodBody, ZBody } from '../../common/validation/zod';
 import { AcademicsService } from './academics.service';
+import { RolloverService } from './rollover.service';
+import { TxTimeout } from '../../common/db/tenant-transaction.interceptor';
+
+const zRollover = z.object({ name: z.string().trim().regex(/^\d{4}-\d{2}$/), startsOn: z.iso.date(), endsOn: z.iso.date(), detainedStudentIds: z.array(z.uuid()).max(5000).default([]) });
 
 const optionalId = (v?: string) => (v && /^[0-9a-f-]{36}$/i.test(v) ? v : undefined);
 
 @ApiTags('academics')
 @Controller('academics')
 export class AcademicsController {
-  constructor(private readonly svc: AcademicsService) {}
+  constructor(private readonly svc: AcademicsService, private readonly rollover: RolloverService) {}
 
   @Get('classes')
   @RequirePermission('dashboard.view')
@@ -121,5 +125,22 @@ export class AcademicsController {
   @HttpCode(204)
   unassign(@CurrentPrincipal() p: Principal, @Param('id', Id) id: string) {
     return this.svc.unassign(p, id);
+  }
+
+  @Post('rollover/preview')
+  @RequirePermission('academics.manage')
+  @HttpCode(200)
+  @ApiZodBody(zRollover)
+  rolloverPreview(@CurrentPrincipal() p: Principal, @ZBody(zRollover) body: z.infer<typeof zRollover>) {
+    return this.rollover.preview(p, body);
+  }
+
+  /** FR-TEN-03: one transaction; detained students stay in their class. */
+  @Post('rollover')
+  @RequirePermission('academics.manage')
+  @TxTimeout(120_000)
+  @ApiZodBody(zRollover)
+  rolloverRun(@CurrentPrincipal() p: Principal, @ZBody(zRollover) body: z.infer<typeof zRollover>) {
+    return this.rollover.run(p, body);
   }
 }

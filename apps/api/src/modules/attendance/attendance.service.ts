@@ -141,7 +141,17 @@ export class AttendanceService {
     if (!(await isWorkingDay(tx, branch.id, date, resolveSetting('attendance.weeklyOffDays', layers)))) throw new AppError('HOLIDAY_NO_ATTENDANCE');
     if (date > today) throw new AppError('VALIDATION_FAILED', { reason: 'future_date' });
     const existing = await tx.attendanceSession.findUnique({ where: { sectionId_date_slot: { sectionId, date, slot: 'day' } }, include: { marks: true } });
-    if (!this.canEdit(p, date, today, !!existing)) throw new AppError('ATTENDANCE_EDIT_WINDOW_CLOSED');
+    // FR-ATT-02 offline sync: a save made on the day (on the phone) may arrive later.
+    const clientAt = body.clientMarkedAt ? new Date(body.clientMarkedAt) : null;
+    const markedOnTheDay = !!clientAt && clientAt <= new Date() && isoDate(todayIn(branch.timezone, clientAt)) === isoDate(date);
+    if (!this.canEdit(p, date, markedOnTheDay ? date : today, !!existing)) throw new AppError('ATTENDANCE_EDIT_WINDOW_CLOSED');
+    // Last write wins: an offline save older than what is already stored is dropped, and recorded.
+    if (clientAt && existing && existing.updatedAt > clientAt) {
+      await this.audit.record({ action: 'attendance.offline_conflict', entityType: 'attendance_session', entityId: existing.id, after: { clientMarkedAt: body.clientMarkedAt, serverUpdatedAt: existing.updatedAt.toISOString(), kept: 'server' } });
+      const counts = zeroCounts();
+      for (const m of existing.marks) counts[m.status as AttendanceStatus]++;
+      return { sessionId: existing.id, counts, pct: attendancePct(counts), notified: 0, corrected: 0, conflict: true };
+    }
 
     const roster = await tx.enrolment.findMany({ where: { sectionId, status: 'active', student: { status: 'active' } }, select: { studentId: true } });
     const ids = new Set(roster.map((r) => r.studentId));
@@ -155,8 +165,8 @@ export class AttendanceService {
     }
 
     const session = existing
-      ? await tx.attendanceSession.update({ where: { id: existing.id }, data: { markedBy: p.membershipId, markedAt: new Date() } })
-      : await tx.attendanceSession.create({ data: { organizationId: p.organizationId, branchId: branch.id, academicYearId: year.id, sectionId, date, slot: 'day', markedBy: p.membershipId } });
+      ? await tx.attendanceSession.update({ where: { id: existing.id }, data: { markedBy: p.membershipId, markedAt: clientAt ?? new Date() } })
+      : await tx.attendanceSession.create({ data: { organizationId: p.organizationId, branchId: branch.id, academicYearId: year.id, sectionId, date, slot: 'day', markedBy: p.membershipId, ...(clientAt ? { markedAt: clientAt } : {}) } });
 
     const before = new Map(existing?.marks.map((m) => [m.studentId, m]));
     const correctionWindowMs = resolveSetting('attendance.correctionWindowMinutes', layers) * 60_000;
@@ -183,7 +193,7 @@ export class AttendanceService {
     const dateLabel = isoDate(date).split('-').reverse().join('-');
     const org = await tx.organization.findUniqueOrThrow({ where: { id: p.organizationId }, select: { name: true } });
     let notified = 0;
-    const isToday = date.getTime() === today.getTime();
+    const isToday = date.getTime() === today.getTime(); // late offline syncs do not alert parents a day later
     const names = await tx.student.findMany({ where: { id: { in: [...newlyAbsent, ...corrected] } }, select: { id: true, firstName: true } });
     const nameOf = new Map(names.map((n) => [n.id, n.firstName]));
     const recipients = await guardianRecipients(tx, [...newlyAbsent, ...corrected]);
@@ -212,7 +222,7 @@ export class AttendanceService {
     if (existing && changes.length) {
       await this.audit.record({ action: 'attendance.edit', entityType: 'attendance_session', entityId: session.id, before: { changes: changes.map((c) => ({ studentId: c.studentId, status: c.from })) }, after: { changes: changes.map((c) => ({ studentId: c.studentId, status: c.to })) } });
     } else if (!existing) {
-      await this.audit.record({ action: 'attendance.mark', entityType: 'attendance_session', entityId: session.id, after: { sectionId, date: isoDate(date), counts } });
+      await this.audit.record({ action: 'attendance.mark', entityType: 'attendance_session', entityId: session.id, after: { sectionId, date: isoDate(date), counts, ...(clientAt ? { offline: true, clientMarkedAt: body.clientMarkedAt } : {}) } });
     }
     return { sessionId: session.id, counts, pct: attendancePct(counts), notified, corrected: corrected.length };
   }

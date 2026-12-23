@@ -7,9 +7,10 @@ import { ArrowLeft, CalendarOff, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { QueryState, useErrorMessage } from '@/components/query-state';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
+import { cacheRoster, cachedRoster, queueMark } from '@/lib/offline';
 import { ddmmyyyy, todayIso } from '@/lib/people-types';
 import { useScopedQuery } from '@/lib/query';
 
@@ -55,7 +56,13 @@ function Mark() {
   const [overrides, setOverrides] = useState<Record<string, Status>>({});
   const [mode, setMode] = useState<Exclude<Status, 'present'>>('absent');
   const [saving, setSaving] = useState(false);
-  const r = q.data;
+  const offline = q.error instanceof ApiError && q.error.code === 'NETWORK';
+  // FR-ATT-02: the last roster loaded on this phone works without a network.
+  const [cached] = useState(() => (typeof window === 'undefined' ? null : cachedRoster<Roster>(sectionId, date)));
+  const r = q.data ?? (offline ? cached ?? undefined : undefined);
+  useEffect(() => {
+    if (q.data) cacheRoster(sectionId, date, q.data);
+  }, [q.data, sectionId, date]);
 
   const status = (id: string, base: Status): Status => overrides[id] ?? base;
   const counts = useMemo(() => {
@@ -79,6 +86,16 @@ function Mark() {
       if (st !== 'present') body[st].push(s.id);
     }
     setSaving(true);
+    const queueIt = () => {
+      queueMark({ sectionId, date, body, clientMarkedAt: new Date().toISOString() });
+      toast.success(t('attendance.savedOffline'));
+      router.push('/attendance');
+    };
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setSaving(false);
+      queueIt();
+      return;
+    }
     try {
       const res = await api<{ notified: number }>(`/attendance/sections/${sectionId}?date=${date}`, { method: 'PUT', body });
       toast.success(res.notified ? t('attendance.savedNotified', { n: res.notified }) : t('attendance.saved'));
@@ -87,7 +104,8 @@ function Mark() {
       void qc.invalidateQueries({ queryKey: ['inbox-count'] });
       router.push('/attendance');
     } catch (e) {
-      toast.error(errorMessage(e));
+      if (e instanceof ApiError && e.code === 'NETWORK') queueIt();
+      else toast.error(errorMessage(e));
     } finally {
       setSaving(false);
     }
@@ -96,7 +114,8 @@ function Mark() {
   return (
     <div className="pb-24">
       <Link href="/attendance" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"><ArrowLeft className="size-4" />{t('nav.attendance')}</Link>
-      <QueryState isLoading={q.isLoading} error={q.error} retry={() => void q.refetch()} skeleton={<Skeleton className="h-96" />}>
+      {offline && r ? <p role="status" className="mb-3 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning">{t('attendance.offlineRoster')}</p> : null}
+      <QueryState isLoading={q.isLoading} error={offline && r ? null : q.error} retry={() => void q.refetch()} skeleton={<Skeleton className="h-96" />}>
         {r ? (
           <>
             <div className="mb-4 flex flex-wrap items-end justify-between gap-2">

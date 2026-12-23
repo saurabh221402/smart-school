@@ -35,6 +35,9 @@ export class CommunicationService {
         branchId,
         title: input.title,
         body: input.body,
+        titleHi: input.titleHi || null,
+        bodyHi: input.bodyHi || null,
+        onWebsite: input.onWebsite,
         channels: [...new Set(input.channels)],
         status: scheduled ? 'scheduled' : 'sending',
         scheduledAt: scheduled ? new Date(input.scheduledAt!) : null,
@@ -153,7 +156,7 @@ export class CommunicationService {
     await this.audit.record({ action: 'calendar.create', entityType: 'calendar_event', entityId: event.id, after: event });
     if (input.notify) {
       const when = input.startsOn === input.endsOn ? input.startsOn.split('-').reverse().join('-') : `${input.startsOn.split('-').reverse().join('-')} – ${input.endsOn.split('-').reverse().join('-')}`;
-      await this.createNotice(p, { title: input.title, body: `${when}${input.description ? `\n${input.description}` : ''}`, targets: [{ type: 'branch', id: branchId }], channels: ['in_app', 'whatsapp'], audience: 'both', attachmentFileIds: [] });
+      await this.createNotice(p, { title: input.title, body: `${when}${input.description ? `\n${input.description}` : ''}`, targets: [{ type: 'branch', id: branchId }], channels: ['in_app', 'whatsapp'], audience: 'both', attachmentFileIds: [], onWebsite: false });
     }
     return event;
   }

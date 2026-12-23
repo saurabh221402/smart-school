@@ -13,6 +13,8 @@ export const zMarkAttendance = z.object({
   late: z.array(zId).max(200).default([]),
   half_day: z.array(zId).max(200).default([]),
   on_leave: z.array(zId).max(200).default([]),
+  /** FR-ATT-02: when the teacher marked it, for saves queued offline and synced later. */
+  clientMarkedAt: z.iso.datetime().optional(),
 });
 export type MarkAttendance = z.infer<typeof zMarkAttendance>;
 

@@ -1078,6 +1078,11 @@ model Notice {
   branchId          String           @map("branch_id") @db.Uuid
   title             String
   body              String
+  /// FR-I18N-04 optional Hindi version; English is used when missing.
+  titleHi           String?          @map("title_hi")
+  bodyHi            String?          @map("body_hi")
+  /// FR-WEB-01 also show on the public school website.
+  onWebsite         Boolean          @default(false) @map("on_website")
   channels          MessageChannel[]
   emergency         Boolean          @default(false)
   status            NoticeStatus     @default(draft)
@@ -1561,24 +1566,27 @@ model PushSubscription {
 
 /// FR-WEB-01 (basic in R1): one public site per branch, built from school data.
 model WebsiteSite {
-  id               String    @id @default(uuid(7)) @db.Uuid
-  organizationId   String    @map("organization_id") @db.Uuid
-  branchId         String    @unique @map("branch_id") @db.Uuid
-  slug             String    @unique
-  customDomain     String?   @unique @map("custom_domain")
-  published        Boolean   @default(false)
-  brandColor       String    @default("#4f46e5") @map("brand_color")
-  tagline          String?
-  about            String?
-  principalMessage String?   @map("principal_message")
-  facilities       String[]  @default([])
-  admissionInfo    String?   @map("admission_info")
-  feeInfo          String?   @map("fee_info")
-  contactEmail     String?   @map("contact_email")
-  mapUrl           String?   @map("map_url")
-  publishedAt      DateTime? @map("published_at") @db.Timestamptz(3)
-  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                String    @id @default(uuid(7)) @db.Uuid
+  organizationId    String    @map("organization_id") @db.Uuid
+  branchId          String    @unique @map("branch_id") @db.Uuid
+  slug              String    @unique
+  customDomain      String?   @unique @map("custom_domain")
+  published         Boolean   @default(false)
+  brandColor        String    @default("#4f46e5") @map("brand_color")
+  tagline           String?
+  about             String?
+  principalMessage  String?   @map("principal_message")
+  facilities        String[]  @default([])
+  admissionInfo     String?   @map("admission_info")
+  feeInfo           String?   @map("fee_info")
+  academics         String?
+  resultsHighlights String?   @map("results_highlights")
+  galleryFileIds    String[]  @default([]) @map("gallery_file_ids") @db.Uuid
+  contactEmail      String?   @map("contact_email")
+  mapUrl            String?   @map("map_url")
+  publishedAt       DateTime? @map("published_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([organizationId])
   @@map("website_sites")

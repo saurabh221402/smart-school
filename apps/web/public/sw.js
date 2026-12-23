@@ -1,5 +1,6 @@
 /* smartSchool service worker: installable PWA, push notifications, offline fallback (PRD 10.5). */
-const CACHE = 'ss-shell-v1';
+const CACHE = 'ss-shell-v2';
+const PAGES = 'ss-pages-v1';
 const OFFLINE_URL = '/offline.html';
 
 self.addEventListener('install', (event) => {
@@ -8,15 +9,27 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== PAGES).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
   );
 });
 
-// Network first for pages; the offline page only when the network is unreachable. API calls are never cached.
+// Pages: network first, keeping a copy of the attendance screens for offline marking (FR-ATT-02);
+// hashed build assets: cache first. API calls are never cached here (the app keeps its own copy).
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET' || req.mode !== 'navigate') return;
-  event.respondWith(fetch(req).catch(() => caches.match(OFFLINE_URL)));
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin === self.location.origin && url.pathname.startsWith('/_next/static/')) {
+    event.respondWith(caches.open(PAGES).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; }))));
+    return;
+  }
+  if (req.mode !== 'navigate') return;
+  const keep = url.pathname.startsWith('/attendance') || url.pathname === '/home';
+  event.respondWith(
+    fetch(req)
+      .then((res) => { if (keep && res.ok) caches.open(PAGES).then((c) => c.put(req, res.clone())); return res; })
+      .catch(() => caches.match(req).then((hit) => hit || caches.match(OFFLINE_URL))),
+  );
 });
 
 self.addEventListener('push', (event) => {

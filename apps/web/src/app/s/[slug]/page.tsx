@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { EnquiryForm } from './enquiry-form';
 
 interface PublicSite {
@@ -21,6 +21,12 @@ interface PublicSite {
   mapUrl: string | null;
   events: Array<{ title: string; type: string; startsOn: string; endsOn: string }>;
   holidays: Array<{ name: string; date: string }>;
+  academics: string | null;
+  resultsHighlights: string | null;
+  logoUrl: string | null;
+  gallery: string[];
+  notices: Array<{ title: string; titleHi: string | null; body: string; bodyHi: string | null; date: string | null }>;
+  otherBranches: Array<{ slug: string; name: string }>;
 }
 
 const API = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';
@@ -38,7 +44,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!site) return {};
   const title = `${site.school} – ${site.branch}`;
   const description = site.tagline ?? site.about?.slice(0, 160) ?? title;
-  return { title: { absolute: title }, description, openGraph: { title, description, type: 'website' }, alternates: { canonical: `/s/${site.slug}` } };
+  return { title: { absolute: title }, description, openGraph: { title, description, type: 'website', ...(site.gallery[0] ? { images: [site.gallery[0]] } : {}) }, alternates: { canonical: `/s/${site.slug}` } };
 }
 
 /** FR-WEB-01 public school website, server-rendered and cached for a minute (changes go live < 1 min). */
@@ -47,6 +53,7 @@ export default async function SchoolSite({ params }: { params: Promise<{ slug: s
   const site = await load(slug);
   if (!site) notFound();
   const t = await getTranslations('site');
+  const hi = (await getLocale()) === 'hi';
   const address = [site.address.line1, site.address.city, site.address.state, site.address.pincode].filter(Boolean).join(', ');
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -63,9 +70,13 @@ export default async function SchoolSite({ params }: { params: Promise<{ slug: s
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <header style={{ background: site.brandColor }} className="text-white">
         <nav className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4 text-sm">
-          <span className="font-semibold">{site.school}</span>
+          <span className="flex items-center gap-2 font-semibold">
+            {/* eslint-disable-next-line @next/next/no-img-element -- signed URL from private storage */}
+            {site.logoUrl ? <img src={site.logoUrl} alt="" className="size-8 rounded bg-white object-contain" /> : null}
+            {site.school}
+          </span>
           <span className="hidden gap-5 sm:flex">
-            <a href="#about">{t('about')}</a><a href="#admissions">{t('admissions')}</a><a href="#events">{t('events')}</a><a href="#contact">{t('contact')}</a>
+            <a href="#about">{t('about')}</a>{site.academics ? <a href="#academics">{t('academics')}</a> : null}<a href="#admissions">{t('admissions')}</a>{site.gallery.length ? <a href="#gallery">{t('gallery')}</a> : null}<a href="#events">{t('events')}</a><a href="#contact">{t('contact')}</a>
           </span>
         </nav>
         <div className="mx-auto grid max-w-5xl gap-8 px-5 pb-14 pt-6 md:grid-cols-2 md:items-center">
@@ -90,6 +101,23 @@ export default async function SchoolSite({ params }: { params: Promise<{ slug: s
           <ul className="mt-4 grid gap-3 sm:grid-cols-2 md:grid-cols-3">{site.facilities.map((f) => <li key={f} className="rounded-lg border border-slate-200 p-4 font-medium">{f}</li>)}</ul>
         </section>
       ) : null}
+      {site.academics || site.resultsHighlights ? (
+        <section id="academics" className={`${section} grid gap-8 md:grid-cols-2`}>
+          {site.academics ? <div><h2 className="text-2xl font-bold">{t('academics')}</h2><p className="mt-4 whitespace-pre-line leading-relaxed">{site.academics}</p></div> : null}
+          {site.resultsHighlights ? <div><h2 className="text-2xl font-bold">{t('results')}</h2><p className="mt-4 whitespace-pre-line leading-relaxed">{site.resultsHighlights}</p></div> : null}
+        </section>
+      ) : null}
+      {site.gallery.length ? (
+        <section id="gallery" className="bg-slate-50">
+          <div className={section}>
+            <h2 className="text-2xl font-bold">{t('gallery')}</h2>
+            <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+              {/* eslint-disable-next-line @next/next/no-img-element -- signed URLs from private storage */}
+              {site.gallery.map((src, i) => <li key={src}><img src={src} alt={t('photo', { n: i + 1 })} loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-lg object-cover" /></li>)}
+            </ul>
+          </div>
+        </section>
+      ) : null}
       <section id="admissions" className="bg-slate-50">
         <div className={`${section} grid gap-8 md:grid-cols-2`}>
           <div><h2 className="text-2xl font-bold">{t('admissions')}</h2><p className="mt-4 whitespace-pre-line leading-relaxed">{site.admissionInfo ?? t('admissionsDefault')}</p></div>
@@ -105,6 +133,20 @@ export default async function SchoolSite({ params }: { params: Promise<{ slug: s
           </ul>
         </section>
       ) : null}
+      {site.notices.length ? (
+        <section id="notices" className={section}>
+          <h2 className="text-2xl font-bold">{t('notices')}</h2>
+          <ul className="mt-4 grid gap-3">
+            {site.notices.map((n) => (
+              <li key={`${n.title}${n.date}`} className="rounded-lg border border-slate-200 p-4">
+                <p className="font-semibold">{(hi && n.titleHi) || n.title}</p>
+                {n.date ? <p className="text-xs text-slate-500">{dmy(n.date)}</p> : null}
+                <p className="mt-2 whitespace-pre-line text-sm leading-relaxed">{(hi && n.bodyHi) || n.body}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <footer id="contact" style={{ background: site.brandColor }} className="text-white">
         <div className={`${section} grid gap-3 md:grid-cols-2`}>
           <div>
@@ -114,7 +156,10 @@ export default async function SchoolSite({ params }: { params: Promise<{ slug: s
             {site.email ? <p><a href={`mailto:${site.email}`} className="underline">{site.email}</a></p> : null}
             {site.mapUrl ? <p className="mt-2"><a href={site.mapUrl} target="_blank" rel="noreferrer" className="underline">{t('map')}</a></p> : null}
           </div>
-          <p className="self-end text-sm opacity-80 md:text-right">{t('poweredBy')}</p>
+          <div className="self-end text-sm md:text-right">
+            {site.otherBranches.length ? <p className="mb-2">{t('otherBranches')} {site.otherBranches.map((b, i) => <span key={b.slug}>{i ? ' · ' : ''}<a href={`/s/${b.slug}`} className="underline">{b.name}</a></span>)}</p> : null}
+            <p className="opacity-80">{t('poweredBy')}</p>
+          </div>
         </div>
       </footer>
     </div>

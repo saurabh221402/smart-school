@@ -1,4 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import type { Providers } from '@smartschool/providers';
+import { storeUpload, type UploadedFile } from '../../common/files/uploads';
+import { PROVIDERS } from '../providers/providers.module';
 import { isoDate, todayIn, zMobile, type zEnquiry, type zWebsiteUpdate } from '@smartschool/contracts';
 import { enqueueMessages, openAction, type Tx } from '@smartschool/db';
 import type { z } from 'zod';
@@ -13,7 +16,7 @@ const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0
 /** FR-WEB-01/02 (basic, R1): public site built from school data; enquiries feed admissions. */
 @Injectable()
 export class WebsiteService {
-  constructor(private readonly db: Db, private readonly audit: AuditService) {}
+  constructor(private readonly db: Db, private readonly audit: AuditService, @Inject(PROVIDERS) private readonly providers: Providers) {}
 
   async mySite(p: Principal) {
     const tx = this.db.tx;
@@ -52,12 +55,17 @@ export class WebsiteService {
     return this.db.run({ kind: 'platform' }, async (tx) => {
       const site = await tx.websiteSite.findFirst({ where: { slug, published: true } });
       if (!site) throw new AppError('NOT_FOUND');
-      const [org, branch, events, holidays] = await Promise.all([
+      const [org, branch, events, holidays, notices, gallery, siblings] = await Promise.all([
         tx.organization.findUniqueOrThrow({ where: { id: site.organizationId }, select: { name: true, archivedAt: true } }),
-        tx.branch.findUniqueOrThrow({ where: { id: site.branchId }, select: { name: true, board: true, address: true, phone: true, email: true, archivedAt: true } }),
+        tx.branch.findUniqueOrThrow({ where: { id: site.branchId }, select: { name: true, board: true, address: true, phone: true, email: true, archivedAt: true, logoFileId: true } }),
         tx.calendarEvent.findMany({ where: { branchId: site.branchId, endsOn: { gte: todayIn() } }, orderBy: { startsOn: 'asc' }, take: 6 }),
         tx.holiday.findMany({ where: { branchId: site.branchId, date: { gte: todayIn() }, type: 'holiday' }, orderBy: { date: 'asc' }, take: 4 }),
+        tx.notice.findMany({ where: { branchId: site.branchId, onWebsite: true, status: 'sent', emergency: false }, orderBy: { sentAt: 'desc' }, take: 5, select: { title: true, titleHi: true, body: true, bodyHi: true, sentAt: true } }),
+        tx.file.findMany({ where: { id: { in: site.galleryFileIds } }, select: { id: true, bucketKey: true } }),
+        tx.websiteSite.findMany({ where: { organizationId: site.organizationId, published: true, NOT: { id: site.id } }, select: { slug: true, branchId: true } }),
       ]);
+      const siblingBranches = siblings.length ? await tx.branch.findMany({ where: { id: { in: siblings.map((x) => x.branchId) }, archivedAt: null }, select: { id: true, name: true } }) : [];
+      const logo = branch.logoFileId ? await tx.file.findUnique({ where: { id: branch.logoFileId }, select: { bucketKey: true } }) : null;
       if (org.archivedAt || branch.archivedAt) throw new AppError('NOT_FOUND');
       return {
         slug: site.slug,
@@ -75,6 +83,12 @@ export class WebsiteService {
         admissionInfo: site.admissionInfo,
         feeInfo: site.feeInfo,
         mapUrl: site.mapUrl,
+        academics: site.academics,
+        resultsHighlights: site.resultsHighlights,
+        logoUrl: logo ? await this.providers.files.signedUrl(logo.bucketKey, 86_400) : null,
+        gallery: await Promise.all(site.galleryFileIds.map(async (id) => { const f = gallery.find((g) => g.id === id); return f ? this.providers.files.signedUrl(f.bucketKey, 86_400) : null; })).then((xs) => xs.filter((x): x is string => !!x)),
+        notices: notices.map((n) => ({ title: n.title, titleHi: n.titleHi, body: n.body.slice(0, 600), bodyHi: n.bodyHi?.slice(0, 600) ?? null, date: n.sentAt ? isoDate(n.sentAt) : null })),
+        otherBranches: siblings.map((x) => ({ slug: x.slug, name: siblingBranches.find((b) => b.id === x.branchId)?.name ?? '' })).filter((x) => x.name),
         events: events.map((e) => ({ title: e.title, type: e.type, startsOn: isoDate(e.startsOn), endsOn: isoDate(e.endsOn) })),
         holidays: holidays.map((h) => ({ name: h.name, date: isoDate(h.date) })),
         updatedAt: site.updatedAt,
@@ -106,6 +120,34 @@ export class WebsiteService {
       }
       return !!(await tx.websiteSite.findFirst({ where: { customDomain: d, published: true }, select: { id: true } }));
     });
+  }
+
+  /** FR-WEB-01 gallery: up to 24 photos (JPEG/PNG), shown on the public site. */
+  async addPhoto(p: Principal, file: UploadedFile | undefined) {
+    if (!file) throw new AppError('VALIDATION_FAILED', { fields: [{ path: 'file', message: 'errors.fileRequired' }] });
+    const tx = this.db.tx;
+    const site = await this.mySite(p);
+    if (site.galleryFileIds.length >= 24) throw new AppError('VALIDATION_FAILED', { reason: 'gallery_full' });
+    const stored = await storeUpload(tx, this.providers.files, p, file, 'website');
+    if (stored.mime === 'application/pdf') throw new AppError('VALIDATION_FAILED', { fields: [{ path: 'file', message: 'errors.fileType' }] });
+    await tx.websiteSite.update({ where: { id: site.id }, data: { galleryFileIds: [...site.galleryFileIds, stored.id] } });
+    await this.audit.record({ action: 'website.gallery.add', entityType: 'website_site', entityId: site.id, after: { fileId: stored.id } });
+    return this.gallery(p);
+  }
+
+  async removePhoto(p: Principal, fileId: string) {
+    const tx = this.db.tx;
+    const site = await this.mySite(p);
+    await tx.websiteSite.update({ where: { id: site.id }, data: { galleryFileIds: site.galleryFileIds.filter((x) => x !== fileId) } });
+    await this.audit.record({ action: 'website.gallery.remove', entityType: 'website_site', entityId: site.id, after: { fileId } });
+    return this.gallery(p);
+  }
+
+  async gallery(p: Principal) {
+    const tx = this.db.tx;
+    const site = await this.mySite(p);
+    const files = await tx.file.findMany({ where: { id: { in: site.galleryFileIds } } });
+    return Promise.all(site.galleryFileIds.map(async (id) => { const f = files.find((x) => x.id === id); return f ? { id, url: await this.providers.files.signedUrl(f.bucketKey, 3600) } : null; })).then((xs) => xs.filter((x): x is { id: string; url: string } => !!x));
   }
 
   /** FR-WEB-02 / FR-ADM-01: website enquiry → instant WhatsApp acknowledgement + admin inbox. */

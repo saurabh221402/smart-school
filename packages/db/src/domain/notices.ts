@@ -93,17 +93,25 @@ export async function deliverNotice(tx: Tx, noticeId: string, audience: 'guardia
   // In-app is also queued so the worker can push it to installed apps (free, no credits).
   const external = notice.channels;
   if (external.length) {
-    await enqueueMessages(tx, {
-      organizationId: notice.organizationId,
-      branchId: notice.branchId,
-      templateKey: notice.emergency ? 'emergency' : 'notice',
-      params: { title: notice.title, body: notice.body.slice(0, 600), school: org.name },
-      recipients,
-      channels: external,
-      idempotencyPrefix: `notice:${noticeId}`,
-      noticeId,
-      ...(quietHours ? { quietHours } : {}),
-    });
+    // FR-I18N-04: Hindi readers get the Hindi version when the school wrote one, English otherwise.
+    const groups: Array<{ list: typeof recipients; title: string; body: string }> = [
+      { list: recipients.filter((r) => r.language !== 'hi' || !notice.titleHi), title: notice.title, body: notice.body },
+      { list: recipients.filter((r) => r.language === 'hi' && !!notice.titleHi), title: notice.titleHi ?? notice.title, body: notice.bodyHi ?? notice.body },
+    ];
+    for (const g of groups) {
+      if (!g.list.length) continue;
+      await enqueueMessages(tx, {
+        organizationId: notice.organizationId,
+        branchId: notice.branchId,
+        templateKey: notice.emergency ? 'emergency' : 'notice',
+        params: { title: g.title, body: g.body.slice(0, 600), school: org.name },
+        recipients: g.list,
+        channels: external,
+        idempotencyPrefix: `notice:${noticeId}`,
+        noticeId,
+        ...(quietHours ? { quietHours } : {}),
+      });
+    }
   }
   await tx.notice.update({ where: { id: noticeId }, data: { status: 'sent', sentAt: new Date(), recipientCount: recipients.length } });
   return recipients.length;

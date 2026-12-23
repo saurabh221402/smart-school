@@ -100,7 +100,8 @@ function Compose({ onClose, teacher }: { onClose: () => void; teacher: boolean }
   const t = useTranslations();
   const ctx = useShellContext();
   const classes = useScopedQuery<ClassesResponse>(['classes'], '/academics/classes');
-  const [f, setF] = useState({ title: '', body: '', target: teacher ? '' : 'branch', audience: 'guardians', whatsapp: true, sms: false, schedule: '' });
+  const [f, setF] = useState({ title: '', body: '', titleHi: '', bodyHi: '', onWebsite: false, target: teacher ? '' : 'branch', audience: 'guardians', whatsapp: true, sms: false, schedule: '' });
+  const [showHi, setShowHi] = useState(false);
   const send = useAction(
     () => {
       const [type, id] = f.target === 'branch' ? ['branch', ctx.data!.branchId!] : f.target.split(':');
@@ -110,6 +111,8 @@ function Compose({ onClose, teacher }: { onClose: () => void; teacher: boolean }
         body: {
           title: f.title,
           body: f.body,
+          ...(f.titleHi.trim() ? { titleHi: f.titleHi, bodyHi: f.bodyHi || undefined } : {}),
+          onWebsite: f.onWebsite,
           targets: [{ type, id }],
           audience: f.audience,
           channels: ['in_app', ...(f.whatsapp ? ['whatsapp'] : []), ...(f.sms ? ['sms'] : [])],
@@ -142,6 +145,13 @@ function Compose({ onClose, teacher }: { onClose: () => void; teacher: boolean }
         ) : null}
         <Field label={t('notices.title')}><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} required minLength={2} maxLength={150} /></Field>
         <Field label={t('notices.body')}><Textarea value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} required minLength={2} maxLength={4000} /></Field>
+        {showHi ? (
+          <>
+            <Field label={t('notices.titleHi')} optionalLabel={t('common.optional')}><Input lang="hi" value={f.titleHi} onChange={(e) => setF({ ...f, titleHi: e.target.value })} maxLength={150} /></Field>
+            <Field label={t('notices.bodyHi')} optionalLabel={t('common.optional')}><Textarea lang="hi" value={f.bodyHi} onChange={(e) => setF({ ...f, bodyHi: e.target.value })} maxLength={4000} /></Field>
+          </>
+        ) : <Button type="button" variant="link" className="justify-self-start" onClick={() => setShowHi(true)}>{t('notices.addHindi')}</Button>}
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" checked={f.onWebsite} onChange={(e) => setF({ ...f, onWebsite: e.target.checked })} />{t('notices.onWebsite')}</label>
         <div className="flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-2"><input type="checkbox" className="size-4 accent-[var(--brand)]" checked readOnly />{t('notices.channels.in_app')}</label>
           <label className="flex items-center gap-2"><input type="checkbox" className="size-4 accent-[var(--brand)]" checked={f.whatsapp} onChange={(e) => setF({ ...f, whatsapp: e.target.checked })} />{t('notices.channels.whatsapp')}</label>

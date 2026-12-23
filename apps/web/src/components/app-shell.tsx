@@ -16,6 +16,7 @@ import { BrandMark } from './brand';
 import { CommandPalette } from './command-palette';
 import { QuickActions } from './quick-actions';
 import { enablePush, pushSupported, registerServiceWorker } from '@/lib/push';
+import { flushMarks } from '@/lib/offline';
 import { toast } from '@smartschool/ui';
 import { LanguageToggle } from './language-toggle';
 import { useTheme } from './theme';
@@ -61,6 +62,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (session.status === 'authenticated') void registerServiceWorker();
   }, [session.status]);
+
+  // FR-ATT-02: send attendance saved offline as soon as the connection is back.
+  useEffect(() => {
+    if (session.status !== 'authenticated' || !session.membershipId) return;
+    const sync = () => void flushMarks().then(({ sent, conflicts }) => {
+      if (sent) toast.success(t('attendance.syncedOffline', { n: sent }));
+      if (conflicts) toast.warning(t('attendance.offlineConflict', { n: conflicts }));
+    });
+    sync();
+    window.addEventListener('online', sync);
+    return () => window.removeEventListener('online', sync);
+  }, [session.status, session.membershipId, t]);
 
   // An organization-wide owner of a single-branch school works in that branch by default.
   const onlyBranch = ctx.data && !ctx.data.branchId && ctx.data.branches.length === 1 ? ctx.data.branches[0]!.id : null;

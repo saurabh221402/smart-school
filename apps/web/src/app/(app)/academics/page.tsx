@@ -3,6 +3,7 @@
 import { STANDARD_CLASSES } from '@smartschool/contracts';
 import { Badge, Button, Card, CardBody, CardHeader, DataList, Dialog, EmptyState, Field, Input, PageHeader, Select, Skeleton } from '@smartschool/ui';
 import { BookOpen, Layers, Plus, Sparkles, Trash2 } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { QueryState } from '@/components/query-state';
@@ -18,7 +19,7 @@ export default function AcademicsPage() {
   const [tab, setTab] = useState<'classes' | 'subjects'>('classes');
   return (
     <>
-      <PageHeader title={t('nav.academics')} description={t('academics.description')} />
+      <PageHeader title={t('nav.academics')} description={t('academics.description')} actions={<Button asChild variant="secondary"><Link href="/academics/rollover">{t('rollover.title')}</Link></Button>} />
       <div role="tablist" className="mb-4 inline-flex rounded-lg border border-border bg-surface p-1">
         {(['classes', 'subjects'] as const).map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-md px-4 py-1.5 text-sm font-medium ${tab === k ? 'bg-brand-soft text-brand' : 'text-muted hover:text-foreground'}`}>

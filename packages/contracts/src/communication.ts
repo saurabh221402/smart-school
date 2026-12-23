@@ -8,6 +8,9 @@ export const zNoticeTarget = z.object({
 
 export const zNoticeCreate = z.object({
   title: z.string().trim().min(2).max(150),
+  titleHi: z.string().trim().max(150).optional(),
+  bodyHi: z.string().trim().max(5000).optional(),
+  onWebsite: z.boolean().default(false),
   body: z.string().trim().min(2).max(4000),
   targets: z.array(zNoticeTarget).min(1).max(50),
   channels: z.array(z.enum(['in_app', 'whatsapp', 'sms', 'email'])).min(1).default(['in_app', 'whatsapp']),
@@ -84,6 +87,8 @@ export const zWebsiteUpdate = z.object({
   feeInfo: z.string().trim().max(5000).optional(),
   contactEmail: z.email().optional().or(z.literal('')),
   mapUrl: z.url().optional().or(z.literal('')),
+  academics: z.string().trim().max(5000).optional(),
+  resultsHighlights: z.string().trim().max(3000).optional(),
 });
 
 // ───────────── engagement (M7) ─────────────

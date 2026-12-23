@@ -1,4 +1,6 @@
-import { Controller, Get, Inject, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import { Controller, Delete, Get, Inject, Param, Patch, Post, Put, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { MAX_UPLOAD_BYTES, type UploadedFile as UploadedFileT } from '../../common/files/uploads';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { zEnquiry, zWebsiteUpdate } from '@smartschool/contracts';
@@ -60,6 +62,25 @@ export class WebsiteController {
   @ApiZodBody(zWebsiteUpdate)
   update(@CurrentPrincipal() p: Principal, @ZBody(zWebsiteUpdate) body: z.infer<typeof zWebsiteUpdate>) {
     return this.svc.update(p, body);
+  }
+
+  @Get('website/gallery')
+  @RequirePermission('website.manage')
+  gallery(@CurrentPrincipal() p: Principal) {
+    return this.svc.gallery(p);
+  }
+
+  @Post('website/gallery')
+  @RequirePermission('website.manage')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_UPLOAD_BYTES + 1, files: 1 } }))
+  addPhoto(@CurrentPrincipal() p: Principal, @UploadedFile() file?: UploadedFileT) {
+    return this.svc.addPhoto(p, file);
+  }
+
+  @Delete('website/gallery/:fileId')
+  @RequirePermission('website.manage')
+  removePhoto(@CurrentPrincipal() p: Principal, @Param('fileId', Id) fileId: string) {
+    return this.svc.removePhoto(p, fileId);
   }
 
   @Get('enquiries')

@@ -882,7 +882,11 @@
       "approved": "Approved",
       "rejected": "Not approved",
       "cancelled": "Cancelled"
-    }
+    },
+    "savedOffline": "No connection. Saved on this phone — it will be sent automatically.",
+    "offlineRoster": "You are offline. Showing the list saved on this phone; your save will be sent when you are back online.",
+    "syncedOffline": "Attendance saved offline has been sent ({n}).",
+    "offlineConflict": "{n} offline save was older than a later change and was not applied."
   },
   "notices": {
     "emergency": "Emergency alert",
@@ -929,7 +933,11 @@
     "emergencySent": "Emergency alert is going out to everyone",
     "emergencyHelp": "Goes to every parent and staff member on WhatsApp, SMS and in the app, even at night. Use only for real emergencies.",
     "sendToAll": "Send to everyone",
-    "typeToConfirm": "Type {word} to confirm"
+    "typeToConfirm": "Type {word} to confirm",
+    "titleHi": "Title in Hindi",
+    "bodyHi": "Message in Hindi",
+    "addHindi": "+ Add a Hindi version (Hindi-speaking parents get it)",
+    "onWebsite": "Also show on the school website"
   },
   "calendar": {
     "add": "Add event",
@@ -1194,7 +1202,13 @@
     "facilitiesHint": "One per line",
     "admissionInfo": "Admissions",
     "feeInfo": "Fees",
-    "map": "Google Maps link"
+    "map": "Google Maps link",
+    "academics": "Academics (curriculum, activities)",
+    "results": "Results highlights",
+    "resultsHint": "e.g. Class 10 board 2026: 100% pass, 18 students above 90%",
+    "gallery": "Photo gallery",
+    "galleryHint": "Up to 24 photos (JPEG or PNG). Use photos you have permission to publish.",
+    "addPhotos": "Add photos"
   },
   "enquiries": {
     "title": "Admission enquiries",
@@ -1244,7 +1258,13 @@
       "send": "Send enquiry",
       "thanks": "Thank you! We have sent you a WhatsApp message and our office will call you soon.",
       "error": "Could not send. Check the mobile number and try again."
-    }
+    },
+    "academics": "Academics",
+    "results": "Results",
+    "gallery": "Gallery",
+    "photo": "School photo {n}",
+    "notices": "News and notices",
+    "otherBranches": "Our other campuses:"
   },
   "reportCard": {
     "title": "Report card",
@@ -1800,5 +1820,27 @@
       "guardian_mobile": "Parent mobile"
     },
     "more": "{n} more in the Excel file."
+  },
+  "rollover": {
+    "title": "Start the new academic year",
+    "description": "Copies classes, sections, subjects and fee structures, and moves every student up a class. Unpaid fees stay payable as arrears.",
+    "name": "New year",
+    "detainedTitle": "Students who stay in the same class",
+    "detainedHint": "{n} selected. Everyone else moves up; the last class passes out.",
+    "pickSection": "Choose a section…",
+    "preview": "Preview",
+    "previewTitle": "{from} → {to}",
+    "promoted": "Move up",
+    "detained": "Stay in class",
+    "passedOut": "Pass out",
+    "arrears": "Unpaid fees carried",
+    "arrearsSub": "{n} invoices stay payable",
+    "copies": "Copies {classes} classes, {sections} sections and {structures} fee structures.",
+    "goesTo": "Goes to",
+    "passOut": "Passes out",
+    "detainedCount": "{n} stay",
+    "confirm": "Type {name} to confirm",
+    "run": "Start new year",
+    "done": "New year started: {promoted} moved up, {passedOut} passed out."
   }
 }

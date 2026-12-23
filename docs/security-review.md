@@ -14,8 +14,10 @@ Scope: PRD 10.3 items 1–10 and 10.4, checked against the code at the M5 commit
 | 6 | Log redaction | done | pino redaction of tokens, OTPs, passwords, cookies, mobile, email (`apps/api/src/common/logging.ts`, `apps/worker/src/logger.ts`); audit payloads redact the same keys; logs carry ids, not names. |
 | 7 | Files | partial | Private storage, signed URLs (10 min), magic-byte type sniffing, 10 MB limit, keys scoped by organization. **Gap:** virus scanning is not wired (ADR 0008 places it in the storage adapter). Before opening uploads to parents (M7), add ClamAV as a sidecar and scan in `FileStore.put`. Uploads are staff-only in R1. |
 | 8 | Payments | done | Server-computed amounts; Razorpay `x-razorpay-signature` HMAC over the raw body (constant-time compare); raw events stored, unique per event; amount mismatch → failed; a failed attempt never blocks a later capture on the same order. Mock checkout is disabled in production unless explicitly allowed. |
-| 9 | Staff least privilege | partial | Platform users have no tenant data access except through audited platform routes. **Gap:** no break-glass procedure document yet (M7, FR-AUD-02). |
-| 10 | Penetration test | open | Required before R2 commercial launch (M7). |
+| 9 | Staff least privilege | done | Platform users reach tenant data only through audited platform routes; support sessions (impersonation) need a reason, last 15 minutes, show a banner and stamp every audit row with the admin's id; platform admins always use 2FA. |
+| 10 | Penetration test | planned | Scope and must-test list in docs/runbooks/pen-test.md; book before the first paid school. |
+| 11 | Two-factor sign-in | done | SMS code after the password; required for platform admins, optional for owner/principal/accountant; OTP-only sign-in refused when on (FR-AUTH-06). |
+| 12 | Data export and access | done | Full organization export (secrets excluded) and per-person data download (FR-AUD-02); breach impact and notification tooling (FR-AUD-03). |
 | P1 | DPDP: privacy notice | done | Shown on the login screen (en/hi). |
 | P2 | Data retention | done | `docs/data-retention.md`. |
 | P3 | DPA with schools | open | Template to be drafted by a lawyer before R2 (`docs/legal/`). |
