@@ -10,6 +10,7 @@ import { Db } from '../../common/db/db.service';
 import { AppError, notFound } from '../../common/errors/app-error';
 import { ENV, type Env } from '../../config/env';
 import { PROVIDERS } from '../providers/providers.module';
+import { AdmissionsService } from '../admissions/admissions.service';
 import { BillingService } from '../billing/billing.service';
 
 const n = (v: bigint | number | null | undefined) => Number(v ?? 0);
@@ -27,6 +28,7 @@ export class FeesCollectionService {
     @Inject(PROVIDERS) private readonly providers: Providers,
     @Inject(ENV) private readonly env: Env,
     private readonly billing: BillingService,
+    private readonly admissions: AdmissionsService,
   ) {}
 
   /** Everything a counter or a parent needs about one student's fees (FR-FEE-06, FR-DSH-06 fee part). */
@@ -206,7 +208,7 @@ export class FeesCollectionService {
         const pay = await tx.payment.findUnique({ where: { gatewayOrderId: event.orderId } });
         if (!pay) {
           // Not a school fee: maybe a smartSchool subscription/credits order (FR-BIL-05).
-          if (!(await this.billing.handleGatewayEvent(tx, event))) {
+          if (!(await this.billing.handleGatewayEvent(tx, event)) && !(await this.admissions.handleGatewayEvent(tx, event))) {
             this.logger.warn({ orderId: event.orderId }, 'webhook for unknown order');
             return { ignored: true };
           }
@@ -245,7 +247,13 @@ export class FeesCollectionService {
   async simulateMockPayment(orderId: string, outcome: 'success' | 'failure') {
     if ((this.env.NODE_ENV === 'production' && this.env.ALLOW_MOCK_PROVIDERS !== 'true') || this.providers.payments.key !== 'mock') throw new AppError('NOT_FOUND');
     const pay = await this.db.run({ kind: 'platform' }, (tx) => tx.payment.findUnique({ where: { gatewayOrderId: orderId } }));
-    if (!pay) return this.billing.simulate(orderId, outcome);
+    if (!pay) {
+      const app = await this.admissions.hasOrder(orderId);
+      if (!app) return this.billing.simulate(orderId, outcome);
+      const gw = this.providers.payments as unknown as { sign: (b: string) => string };
+      const ev = JSON.stringify(outcome === 'success' ? { type: 'payment.captured', orderId, paymentId: `pay_mock_${app.id.slice(-12)}`, amountPaise: n(app.fee), method: 'upi' } : { type: 'payment.failed', orderId, paymentId: `pay_mock_${app.id.slice(-12)}`, reason: 'declined' });
+      return this.handleWebhook('mock', Buffer.from(ev), { 'x-mock-signature': gw.sign(ev) });
+    }
     const gateway = this.providers.payments as unknown as { sign: (b: string) => string };
     const body = JSON.stringify(
       outcome === 'success'

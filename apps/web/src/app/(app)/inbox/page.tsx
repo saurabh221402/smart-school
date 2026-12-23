@@ -69,6 +69,10 @@ export default function InboxPage() {
                     <Button size="sm" asChild><Link href={`/complaints/${item.entityId}`}>{t('complaints.open')}</Link></Button>
                   ) : item.type === 'certificate_request' ? (
                     <Button size="sm" asChild><Link href={`/students/${String(item.payload.studentId)}`}>{t('certRequests.issue')}</Link></Button>
+                  ) : item.type === 'enquiry' || item.type === 'enquiry_follow_up' ? (
+                    <Button size="sm" asChild><Link href={`/admissions?enquiry=${item.entityId}`}>{t('admissions.openEnquiry')}</Link></Button>
+                  ) : item.type === 'admission_application' ? (
+                    <Button size="sm" asChild><Link href={`/admissions?tab=applications&application=${item.entityId}`}>{t('admissions.openApplication')}</Link></Button>
                   ) : item.type === 'low_credits' ? (
                     <Button size="sm" asChild variant="secondary"><Link href="/settings">{t('nav.settings')}</Link></Button>
                   ) : null}

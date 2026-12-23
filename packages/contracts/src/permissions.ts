@@ -96,6 +96,7 @@ export const PERMISSION_MATRIX = {
   'transport.manage': M('O', 'B', 'B', '-', '-', '-', '-', '-'),
   'transport.track': M('O', 'B', 'B', '-', '-', '-', 'S', 'S'),
   'transport.operate': M('-', 'B', 'B', '-', '-', 'B', '-', '-'),
+  'admissions_crm.manage': M('O', 'B', 'B', '-', '-', '-', '-', '-'),
   'library.manage': M('O', 'B', 'B', '-', '-', 'B', '-', '-'),
   'library.view': M('O', 'B', 'B', '-', 'A', 'B', 'S', 'S'),
   'reports.view': M('O', 'B', 'B', 'B', 'A', '-', '-', '-'),

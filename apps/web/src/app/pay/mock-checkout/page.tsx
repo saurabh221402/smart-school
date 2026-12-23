@@ -23,7 +23,7 @@ function Checkout() {
     setBusy(true);
     try {
       await api('/webhooks/mock-gateway/simulate', { method: 'POST', body: { orderId: order, outcome } });
-      router.replace(sessionStorage.getItem('ss.payReturn') ?? '/pay/return');
+      router.replace(returnTo(params.get('return')));
     } catch {
       toast.error(t('errors.INTERNAL_ERROR'));
       setBusy(false);
@@ -41,4 +41,10 @@ function Checkout() {
       </Card>
     </main>
   );
+}
+
+/** Where to go after paying: a public application status page (from the URL), else what the app stored. */
+function returnTo(ret: string | null): string {
+  if (ret && /^\/apply\/[A-Za-z0-9_-]{20,64}$/.test(ret)) return ret;
+  return sessionStorage.getItem('ss.payReturn') ?? '/pay/return';
 }

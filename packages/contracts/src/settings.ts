@@ -159,6 +159,25 @@ export const SETTINGS = {
     control: 'toggle',
     i18nKey: 'settings.transportWhatsappAlerts',
   }),
+  'admissions.onlineApplications': def({
+    key: 'admissions.onlineApplications',
+    group: 'students',
+    schema: z.boolean(),
+    default: false,
+    scopes: ['organization', 'branch'],
+    control: 'toggle',
+    i18nKey: 'settings.admissionsOnlineApplications',
+  }),
+  /** Whole rupees; 0 = no fee. */
+  'admissions.registrationFee': def({
+    key: 'admissions.registrationFee',
+    group: 'students',
+    schema: z.number().int().min(0).max(100_000),
+    default: 0,
+    scopes: ['organization', 'branch'],
+    control: 'number',
+    i18nKey: 'settings.admissionsRegistrationFee',
+  }),
   'library.loanDays': def({
     key: 'library.loanDays',
     group: 'academics',

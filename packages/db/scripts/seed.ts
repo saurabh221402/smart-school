@@ -343,6 +343,7 @@ async function addOns(prisma: ReturnType<typeof createPrismaClient>, orgId: stri
     if (b.code === 'MAIN') await seedTransport(prisma, orgId, b.id);
     if (b.code === 'MAIN') await seedPayroll(prisma, orgId, b.id);
     if (b.code === 'MAIN') await seedLibrary(prisma, orgId, b.id);
+    if (b.code === 'MAIN') await seedAdmissionsCrm(prisma, orgId, b.id);
     // Demo teacher (+916000000005) also teaches Maths and Science in their class, for marks entry.
     const teacher = await prisma.membership.findFirst({ where: { organizationId: orgId, branchId: b.id, user: { mobile: '+916000000005' }, role: { key: 'teacher' } } });
     if (teacher && (await prisma.teacherAssignment.count({ where: { membershipId: teacher.id, subjectId: { not: null } } })) === 0) {
@@ -363,6 +364,36 @@ async function addOns(prisma: ReturnType<typeof createPrismaClient>, orgId: stri
 }
 
 const code = (c: string) => c;
+
+/** M8 admissions CRM on the main campus: add-on, online applications with a ₹500 fee, a pipeline with history. */
+async function seedAdmissionsCrm(prisma: ReturnType<typeof createPrismaClient>, orgId: string, branchId: string) {
+  if (await prisma.branchModule.findUnique({ where: { branchId_moduleKey: { branchId, moduleKey: 'admissions_crm' } } })) return;
+  await prisma.branchModule.create({ data: { organizationId: orgId, branchId, moduleKey: 'admissions_crm', enabled: true, source: 'addon' } });
+  for (const [key, value] of [['admissions.onlineApplications', true], ['admissions.registrationFee', 500]] as const) {
+    await prisma.setting.create({ data: { organizationId: orgId, branchId, scope: 'branch', key, value } });
+  }
+  const owner = (await prisma.membership.findFirstOrThrow({ where: { organizationId: orgId, branchId, role: { key: 'branch_admin' } } })).id;
+  const extra = [
+    { childName: 'Vihaan Saxena', classSought: '3', guardianName: 'Pankaj Saxena', mobile: '+916000900004', source: 'referral', stage: 'offer' as const },
+    { childName: 'Myra Arora', classSought: 'LKG', guardianName: 'Ritu Arora', mobile: '+916000900005', source: 'facebook', stage: 'test' as const },
+    { childName: 'Ayaan Goel', classSought: '7', guardianName: 'Naveen Goel', mobile: '+916000900006', source: 'google', stage: 'lost' as const, lostReason: 'fees' },
+    { childName: 'Tanvi Bhatia', classSought: '1', guardianName: 'Neha Bhatia', mobile: '+916000900007', source: 'phone', stage: 'enquiry' as const },
+  ];
+  await prisma.enquiry.createMany({ data: extra.map((e) => ({ ...e, organizationId: orgId, branchId })) });
+  const all = await prisma.enquiry.findMany({ where: { branchId } });
+  const order = ['enquiry', 'visit_scheduled', 'application', 'test', 'offer'];
+  for (const [i, e] of all.entries()) {
+    const followUp = e.stage === 'lost' || e.stage === 'admitted' ? null : new Date(Date.now() + (i - 1) * 6 * 3600_000);
+    await prisma.enquiry.update({ where: { id: e.id }, data: { ownerMembershipId: owner, nextFollowUpAt: followUp } });
+    const events: Array<{ kind: string; fromStage?: string; toStage?: string; note?: string }> = [{ kind: 'created', toStage: 'enquiry', note: e.source }];
+    const reach = e.stage === 'lost' ? 2 : Math.max(0, order.indexOf(e.stage));
+    for (let k = 1; k <= reach; k++) events.push({ kind: 'stage', fromStage: order[k - 1], toStage: order[k] });
+    if (e.stage === 'lost') events.push({ kind: 'stage', fromStage: order[reach], toStage: 'lost', note: 'fees' });
+    events.push({ kind: 'call', note: 'Spoke to the parent; shared the fee structure.' });
+    await prisma.enquiryEvent.createMany({ data: events.map((ev, k) => ({ organizationId: orgId, enquiryId: e.id, by: owner, at: new Date(e.createdAt.getTime() + k * 86_400_000), ...ev })) });
+  }
+  console.log(`  MAIN: admissions CRM with ${all.length} enquiries`);
+}
 
 /** M8 library add-on on the main campus: a small catalogue and a few loans (one overdue, for the demo parent's child). */
 async function seedLibrary(prisma: ReturnType<typeof createPrismaClient>, orgId: string, branchId: string) {

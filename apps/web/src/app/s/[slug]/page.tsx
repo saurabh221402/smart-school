@@ -31,6 +31,11 @@ interface PublicSite {
 
 const API = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';
 
+async function applicationsOpen(slug: string): Promise<boolean> {
+  const res = await fetch(`${API}/api/v1/public/sites/${encodeURIComponent(slug)}/application-form`, { next: { revalidate: 60 } }).catch(() => null);
+  return res?.ok ? ((await res.json()) as { open: boolean }).open : false;
+}
+
 async function load(slug: string): Promise<PublicSite | null> {
   const res = await fetch(`${API}/api/v1/public/sites/${encodeURIComponent(slug)}`, { next: { revalidate: 60 } }).catch(() => null);
   if (!res?.ok) return null;
@@ -50,7 +55,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 /** FR-WEB-01 public school website, server-rendered and cached for a minute (changes go live < 1 min). */
 export default async function SchoolSite({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const site = await load(slug);
+  const [site, canApply] = await Promise.all([load(slug), applicationsOpen(slug)]);
   if (!site) notFound();
   const t = await getTranslations('site');
   const hi = (await getLocale()) === 'hi';
@@ -120,7 +125,10 @@ export default async function SchoolSite({ params }: { params: Promise<{ slug: s
       ) : null}
       <section id="admissions" className="bg-slate-50">
         <div className={`${section} grid gap-8 md:grid-cols-2`}>
-          <div><h2 className="text-2xl font-bold">{t('admissions')}</h2><p className="mt-4 whitespace-pre-line leading-relaxed">{site.admissionInfo ?? t('admissionsDefault')}</p></div>
+          <div>
+            <h2 className="text-2xl font-bold">{t('admissions')}</h2><p className="mt-4 whitespace-pre-line leading-relaxed">{site.admissionInfo ?? t('admissionsDefault')}</p>
+            {canApply ? <a href={`/s/${site.slug}/apply`} className="mt-5 inline-block rounded-lg px-5 py-3 font-semibold text-white" style={{ background: site.brandColor }}>{t('applyOnline')}</a> : null}
+          </div>
           {site.feeInfo ? <div><h2 className="text-2xl font-bold">{t('fees')}</h2><p className="mt-4 whitespace-pre-line leading-relaxed">{site.feeInfo}</p></div> : null}
         </div>
       </section>

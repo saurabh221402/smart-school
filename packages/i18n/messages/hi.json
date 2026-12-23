@@ -80,7 +80,8 @@
     "transport": "परिवहन",
     "payroll": "वेतन",
     "payslips": "मेरी वेतन पर्चियाँ",
-    "library": "पुस्तकालय"
+    "library": "पुस्तकालय",
+    "admissions": "प्रवेश"
   },
   "roles": {
     "platform_admin": "प्लेटफ़ॉर्म एडमिन",
@@ -163,7 +164,10 @@
       "checkin_outside": "{name} ने स्कूल से दूर चेक-इन किया",
       "ticket": "अनुरोध #{number}: {subject}",
       "ticket_escalated": "आगे भेजा गया: अनुरोध #{number} ({subject})",
-      "certificate_request": "{student} के लिए {type} प्रमाणपत्र का अनुरोध"
+      "certificate_request": "{student} के लिए {type} प्रमाणपत्र का अनुरोध",
+      "enquiry": "नई पूछताछ: कक्षा {cls} के लिए {child} ({guardian})",
+      "enquiry_follow_up": "फ़ॉलो-अप: {child} (कक्षा {cls})",
+      "admission_application": "आवेदन {number}: कक्षा {cls} के लिए {child}"
     },
     "dismiss": "हटाएँ"
   },
@@ -342,6 +346,14 @@
     "libraryMaxBooks": {
       "label": "एक व्यक्ति कितनी किताबें ले सकता है",
       "help": "एक समय में छात्र या कर्मचारी के पास अधिकतम किताबें।"
+    },
+    "admissionsOnlineApplications": {
+      "label": "ऑनलाइन प्रवेश आवेदन",
+      "help": "अभिभावक आपकी वेबसाइट से आवेदन कर सकते हैं। Admissions CRM ऐड-ऑन चाहिए।"
+    },
+    "admissionsRegistrationFee": {
+      "label": "पंजीकरण शुल्क (₹)",
+      "help": "आवेदन के साथ ऑनलाइन भुगतान। 0 का मतलब कोई शुल्क नहीं। आवेदन स्वीकृत होने पर यह छात्र के शुल्क खाते में जुड़ता है।"
     }
   },
   "messages": {
@@ -376,7 +388,8 @@
     "bus_dropped": "{school}: {student} {time} पर {stop} पर बस से उतर गए।",
     "daily_digest": "{school} · {date}: संग्रह {collected}; उपस्थिति {attendance} ({absent} अनुपस्थित); {pending} काम आपके इंतज़ार में। {link}",
     "payslip_ready": "{school}: {month} की आपकी वेतन पर्ची तैयार है। शुद्ध वेतन {amount}। देखें: {link}",
-    "library_overdue": "{school}: {student} द्वारा ली गई पुस्तकालय की किताब \"{title}\" {due} को लौटानी थी। कृपया लौटा दें। {link}"
+    "library_overdue": "{school}: {student} द्वारा ली गई पुस्तकालय की किताब \"{title}\" {due} को लौटानी थी। कृपया लौटा दें। {link}",
+    "application_received": "{school}: {child} का प्रवेश आवेदन {number} हमें मिल गया है। स्थिति यहाँ देखें: {link}"
   },
   "shell": {
     "allBranches": "सभी शाखाएँ"
@@ -1290,7 +1303,8 @@
     "gallery": "गैलरी",
     "photo": "स्कूल फ़ोटो {n}",
     "notices": "समाचार और सूचनाएँ",
-    "otherBranches": "हमारे अन्य परिसर:"
+    "otherBranches": "हमारे अन्य परिसर:",
+    "applyOnline": "ऑनलाइन आवेदन करें"
   },
   "reportCard": {
     "title": "रिपोर्ट कार्ड",
@@ -2158,5 +2172,143 @@
     "markPaid": "भुगतान दर्ज करें",
     "reason": "कारण",
     "cardTitle": "पुस्तकालय की किताबें"
+  },
+  "apply": {
+    "title": "प्रवेश आवेदन",
+    "metaTitle": "प्रवेश के लिए आवेदन · {school}",
+    "intro": "नीचे विवरण भरें। आवेदन मिलने पर हम व्हाट्सऐप पर संदेश भेजेंगे।",
+    "introFee": "नीचे विवरण भरें और {fee} पंजीकरण शुल्क ऑनलाइन भरें। हम व्हाट्सऐप पर संदेश भेजेंगे।",
+    "child": "बच्चा",
+    "firstName": "पहला नाम",
+    "lastName": "उपनाम",
+    "dob": "जन्म तिथि",
+    "gender": "लिंग",
+    "genders": {
+      "male": "लड़का",
+      "female": "लड़की",
+      "other": "अन्य"
+    },
+    "cls": "किस कक्षा के लिए",
+    "previousSchool": "पिछला स्कूल (यदि हो)",
+    "guardian": "माता-पिता या अभिभावक",
+    "guardianName": "पूरा नाम",
+    "relation": "संबंध",
+    "relations": {
+      "father": "पिता",
+      "mother": "माता",
+      "guardian": "अभिभावक"
+    },
+    "mobile": "मोबाइल नंबर",
+    "email": "ईमेल (वैकल्पिक)",
+    "submit": "आवेदन भेजें",
+    "submitPay": "भेजें और {fee} भरें",
+    "error": "भेजा नहीं जा सका। विवरण जाँचकर फिर कोशिश करें।",
+    "consent": "भेजकर आप सहमत हैं कि स्कूल प्रवेश प्रक्रिया के लिए इन विवरणों का उपयोग कर सकता है।",
+    "closed": "अभी ऑनलाइन आवेदन बंद हैं। कृपया स्कूल कार्यालय से संपर्क करें।",
+    "statusTitle": "आवेदन की स्थिति",
+    "number": "आवेदन संख्या",
+    "status": {
+      "pending_payment": "पंजीकरण शुल्क का इंतज़ार",
+      "submitted": "मिल गया। स्कूल आपसे संपर्क करेगा।",
+      "approved": "स्वीकृत। स्वागत है! स्कूल आगे की जानकारी देगा।",
+      "rejected": "स्वीकृत नहीं। विवरण के लिए स्कूल से संपर्क करें।"
+    },
+    "feePaid": "{fee} पंजीकरण शुल्क भर दिया गया।",
+    "feeDue": "{fee} पंजीकरण शुल्क बाकी है।",
+    "payNow": "{fee} भरें"
+  },
+  "admissions": {
+    "title": "प्रवेश",
+    "description": "पहली कॉल से प्रवेश तक हर पूछताछ: बोर्ड, फ़ॉलो-अप, ऑनलाइन आवेदन और कौन-सा स्रोत सफल है।",
+    "tabs": {
+      "board": "बोर्ड",
+      "applications": "आवेदन",
+      "report": "रूपांतरण"
+    },
+    "dragHelp": "कार्ड को अगले चरण में खींचें। कॉल दर्ज करने और फ़ॉलो-अप तय करने के लिए कार्ड खोलें।",
+    "stages": {
+      "enquiry": "पूछताछ",
+      "visit_scheduled": "भ्रमण तय",
+      "application": "आवेदन",
+      "test": "परीक्षा / साक्षात्कार",
+      "offer": "प्रस्ताव",
+      "admitted": "प्रवेश हुआ",
+      "lost": "छूट गया"
+    },
+    "classShort": "कक्षा {cls}",
+    "sources": {
+      "website": "वेबसाइट",
+      "walk_in": "सीधे आए",
+      "phone": "फ़ोन",
+      "google": "गूगल",
+      "facebook": "फ़ेसबुक",
+      "referral": "सिफ़ारिश"
+    },
+    "lostTitle": "क्यों छूटा?",
+    "lostReasons": {
+      "fees": "फ़ीस अधिक",
+      "distance": "बहुत दूर",
+      "chose_other_school": "दूसरा स्कूल चुना",
+      "no_seat": "सीट नहीं",
+      "no_response": "कोई जवाब नहीं",
+      "other": "अन्य"
+    },
+    "wantsVisit": "परिसर देखना चाहते हैं",
+    "stage": "चरण",
+    "owner": "ज़िम्मेदार",
+    "noOwner": "कोई नहीं",
+    "followUp": "अगला फ़ॉलो-अप",
+    "kinds": {
+      "call": "कॉल",
+      "visit": "भ्रमण",
+      "note": "टिप्पणी"
+    },
+    "notePlaceholder": "क्या बात हुई?",
+    "saveNote": "सहेजें",
+    "saveAndTomorrow": "सहेजें, कल फ़ॉलो-अप",
+    "events": {
+      "stage": "{from} से {to} में",
+      "followUp": "{at} के लिए फ़ॉलो-अप",
+      "followUpCleared": "फ़ॉलो-अप हटाया",
+      "owner": "ज़िम्मेदार बदला",
+      "created": "पूछताछ मिली",
+      "call": "कॉल",
+      "visit": "भ्रमण",
+      "note": "टिप्पणी"
+    },
+    "appStatus": {
+      "pending_payment": "शुल्क बाकी",
+      "submitted": "जाँचना है",
+      "approved": "स्वीकृत",
+      "rejected": "अस्वीकृत",
+      "all": "सभी"
+    },
+    "noApplications": "यहाँ कोई आवेदन नहीं",
+    "noApplicationsHelp": "अभिभावकों को वेबसाइट से आवेदन करने देने के लिए सेटिंग में ऑनलाइन आवेदन चालू करें।",
+    "feePaid": "{fee} भरा",
+    "feeDue": "{fee} बाकी",
+    "approved": "स्वीकृत और प्रवेश हुआ।",
+    "approveAdmit": "स्वीकृत कर प्रवेश दें",
+    "class": "कक्षा",
+    "dob": "जन्म तिथि",
+    "previousSchool": "पिछला स्कूल",
+    "fee": "पंजीकरण शुल्क",
+    "admitTo": "किस सेक्शन में",
+    "comment": "टिप्पणी",
+    "commentHint": "अस्वीकार के लिए ज़रूरी; केवल कर्मचारी देखेंगे।",
+    "bySource": "स्रोत अनुसार रूपांतरण",
+    "source": "स्रोत",
+    "cols": {
+      "enquiries": "पूछताछ",
+      "visits": "भ्रमण",
+      "applications": "आवेदन",
+      "admitted": "प्रवेश",
+      "lost": "छूटे",
+      "conversion": "रूपांतरण"
+    },
+    "whyLost": "क्यों छूटे",
+    "noData": "इस अवधि में कोई पूछताछ नहीं।",
+    "openEnquiry": "पूछताछ खोलें",
+    "openApplication": "आवेदन देखें"
   }
 }

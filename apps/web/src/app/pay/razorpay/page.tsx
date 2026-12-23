@@ -47,12 +47,12 @@ function Checkout() {
       name: t('app.name'),
       description: t('fees.schoolFees'),
       theme: { color: '#1f5fd1' },
-      handler: () => router.replace(sessionStorage.getItem('ss.payReturn') ?? '/pay/return'),
+      handler: () => router.replace(returnTo(params.get('return'))),
       modal: { ondismiss: () => setState('closed'), confirm_close: true },
     });
     rzp.open();
     setState('open');
-  }, [amount, key, order, router, t]);
+  }, [amount, key, order, params, router, t]);
 
   return (
     <main className="grid min-h-dvh place-items-center bg-surface-2 p-4">
@@ -83,4 +83,10 @@ function Checkout() {
       </Card>
     </main>
   );
+}
+
+/** Where to go after paying: a public application status page (from the URL), else what the app stored. */
+function returnTo(ret: string | null): string {
+  if (ret && /^\/apply\/[A-Za-z0-9_-]{20,64}$/.test(ret)) return ret;
+  return sessionStorage.getItem('ss.payReturn') ?? '/pay/return';
 }

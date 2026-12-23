@@ -10,6 +10,7 @@ import { exportOrganization } from './jobs/export';
 import { dailyDigest, escalateTickets } from './jobs/engagement';
 import { transportHousekeeping } from './jobs/transport';
 import { libraryOverdue } from './jobs/library';
+import { enquiryFollowUps } from './jobs/admissions';
 import { renderPlatformInvoice } from './billing/invoice';
 import { computeMetrics } from './jobs/metrics';
 import { logger } from './logger';
@@ -116,6 +117,11 @@ export async function registerHandlers({ dispatcher, boss, prisma }: WorkerDeps)
   await boss.createQueue('library-overdue');
   await boss.schedule('library-overdue', '0 10 * * *', null, { tz: 'Asia/Kolkata' });
   await boss.work('library-overdue', async () => { const n = await libraryOverdue(prisma, appUrl); if (n) logger.info({ messages: n }, 'library overdue reminders'); });
+
+  // FR-ADM-02: due enquiry follow-ups into the owner's inbox, every 15 minutes.
+  await boss.createQueue('enquiry-follow-ups');
+  await boss.schedule('enquiry-follow-ups', '*/15 * * * *', null, { tz: 'Asia/Kolkata' });
+  await boss.work('enquiry-follow-ups', async () => { await enquiryFollowUps(prisma); });
 
   // FR-AUD-02: organization data export (zip of CSVs and files).
   await boss.createQueue('organization-export');

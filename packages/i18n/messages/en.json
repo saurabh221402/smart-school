@@ -80,7 +80,8 @@
     "transport": "Transport",
     "payroll": "Payroll",
     "payslips": "My payslips",
-    "library": "Library"
+    "library": "Library",
+    "admissions": "Admissions"
   },
   "roles": {
     "platform_admin": "Platform admin",
@@ -163,7 +164,10 @@
       "checkin_outside": "{name} checked in away from school",
       "ticket": "Request #{number}: {subject}",
       "ticket_escalated": "Escalated: request #{number} ({subject})",
-      "certificate_request": "{type} certificate requested for {student}"
+      "certificate_request": "{type} certificate requested for {student}",
+      "enquiry": "New enquiry: {child} for class {cls} ({guardian})",
+      "enquiry_follow_up": "Follow up: {child} (class {cls})",
+      "admission_application": "Application {number}: {child} for class {cls}"
     },
     "dismiss": "Dismiss"
   },
@@ -342,6 +346,14 @@
     "libraryMaxBooks": {
       "label": "Books one person can borrow",
       "help": "Most books a student or a staff member can have at a time."
+    },
+    "admissionsOnlineApplications": {
+      "label": "Online admission applications",
+      "help": "Parents can apply from your website. Needs the Admissions CRM add-on."
+    },
+    "admissionsRegistrationFee": {
+      "label": "Registration fee (₹)",
+      "help": "Paid online with the application. 0 means no fee. It is added to the student's fee account when the application is approved."
     }
   },
   "messages": {
@@ -376,7 +388,8 @@
     "bus_dropped": "{school}: {student} got off the bus at {stop} at {time}.",
     "daily_digest": "{school} · {date}: collected {collected}; attendance {attendance} ({absent} absent); {pending} items waiting for you. {link}",
     "payslip_ready": "{school}: your payslip for {month} is ready. Net pay {amount}. View: {link}",
-    "library_overdue": "{school}: the library book \"{title}\" borrowed by {student} was due on {due}. Please return it. {link}"
+    "library_overdue": "{school}: the library book \"{title}\" borrowed by {student} was due on {due}. Please return it. {link}",
+    "application_received": "{school}: we have received the admission application {number} for {child}. Track it here: {link}"
   },
   "shell": {
     "allBranches": "All branches"
@@ -1290,7 +1303,8 @@
     "gallery": "Gallery",
     "photo": "School photo {n}",
     "notices": "News and notices",
-    "otherBranches": "Our other campuses:"
+    "otherBranches": "Our other campuses:",
+    "applyOnline": "Apply online"
   },
   "reportCard": {
     "title": "Report card",
@@ -2158,5 +2172,143 @@
     "markPaid": "Mark paid",
     "reason": "Reason",
     "cardTitle": "Library books"
+  },
+  "apply": {
+    "title": "Admission application",
+    "metaTitle": "Apply for admission · {school}",
+    "intro": "Fill in the details below. We will message you on WhatsApp when we receive it.",
+    "introFee": "Fill in the details below and pay the registration fee of {fee} online. We will message you on WhatsApp.",
+    "child": "Child",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "dob": "Date of birth",
+    "gender": "Gender",
+    "genders": {
+      "male": "Boy",
+      "female": "Girl",
+      "other": "Other"
+    },
+    "cls": "Class applied for",
+    "previousSchool": "Previous school (if any)",
+    "guardian": "Parent or guardian",
+    "guardianName": "Full name",
+    "relation": "Relation",
+    "relations": {
+      "father": "Father",
+      "mother": "Mother",
+      "guardian": "Guardian"
+    },
+    "mobile": "Mobile number",
+    "email": "Email (optional)",
+    "submit": "Submit application",
+    "submitPay": "Submit and pay {fee}",
+    "error": "Could not submit. Check the details and try again.",
+    "consent": "By submitting you agree that the school may use these details to process the admission.",
+    "closed": "Online applications are not open right now. Please contact the school office.",
+    "statusTitle": "Application status",
+    "number": "Application no.",
+    "status": {
+      "pending_payment": "Waiting for the registration fee",
+      "submitted": "Received. The school will contact you.",
+      "approved": "Approved. Welcome! The school will share the next steps.",
+      "rejected": "Not approved. Please contact the school for details."
+    },
+    "feePaid": "Registration fee of {fee} paid.",
+    "feeDue": "Registration fee of {fee} is due.",
+    "payNow": "Pay {fee}"
+  },
+  "admissions": {
+    "title": "Admissions",
+    "description": "Every enquiry from first call to admission: the board, follow-ups, online applications and what converts.",
+    "tabs": {
+      "board": "Board",
+      "applications": "Applications",
+      "report": "Conversion"
+    },
+    "dragHelp": "Drag a card to move it to the next stage. Open a card to log calls and set a follow-up.",
+    "stages": {
+      "enquiry": "Enquiry",
+      "visit_scheduled": "Visit scheduled",
+      "application": "Application",
+      "test": "Test / interview",
+      "offer": "Offer",
+      "admitted": "Admitted",
+      "lost": "Lost"
+    },
+    "classShort": "Class {cls}",
+    "sources": {
+      "website": "Website",
+      "walk_in": "Walk-in",
+      "phone": "Phone",
+      "google": "Google",
+      "facebook": "Facebook",
+      "referral": "Referral"
+    },
+    "lostTitle": "Why was it lost?",
+    "lostReasons": {
+      "fees": "Fees too high",
+      "distance": "Too far",
+      "chose_other_school": "Chose another school",
+      "no_seat": "No seat",
+      "no_response": "No response",
+      "other": "Other"
+    },
+    "wantsVisit": "Wants a campus visit",
+    "stage": "Stage",
+    "owner": "Owner",
+    "noOwner": "Unassigned",
+    "followUp": "Next follow-up",
+    "kinds": {
+      "call": "Call",
+      "visit": "Visit",
+      "note": "Note"
+    },
+    "notePlaceholder": "What was discussed?",
+    "saveNote": "Save",
+    "saveAndTomorrow": "Save, follow up tomorrow",
+    "events": {
+      "stage": "Moved from {from} to {to}",
+      "followUp": "Follow-up set for {at}",
+      "followUpCleared": "Follow-up cleared",
+      "owner": "Owner changed",
+      "created": "Enquiry received",
+      "call": "Call",
+      "visit": "Visit",
+      "note": "Note"
+    },
+    "appStatus": {
+      "pending_payment": "Fee pending",
+      "submitted": "To review",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "all": "All"
+    },
+    "noApplications": "No applications here",
+    "noApplicationsHelp": "Turn on online applications in Settings to let parents apply from your website.",
+    "feePaid": "{fee} paid",
+    "feeDue": "{fee} due",
+    "approved": "Approved and admitted.",
+    "approveAdmit": "Approve and admit",
+    "class": "Class",
+    "dob": "Date of birth",
+    "previousSchool": "Previous school",
+    "fee": "Registration fee",
+    "admitTo": "Admit to section",
+    "comment": "Comment",
+    "commentHint": "Needed to reject; shown to staff only.",
+    "bySource": "Conversion by source",
+    "source": "Source",
+    "cols": {
+      "enquiries": "Enquiries",
+      "visits": "Visits",
+      "applications": "Applied",
+      "admitted": "Admitted",
+      "lost": "Lost",
+      "conversion": "Converted"
+    },
+    "whyLost": "Why we lost them",
+    "noData": "No enquiries in this period.",
+    "openEnquiry": "Open enquiry",
+    "openApplication": "Review application"
   }
 }

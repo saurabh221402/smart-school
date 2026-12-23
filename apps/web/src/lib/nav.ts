@@ -1,8 +1,8 @@
-import { Award, Banknote, Library, Bus, FileText, Route, ChartNoAxesCombined, IdCard, LifeBuoy, MessagesSquare, Receipt, UserRoundCheck, BookOpen, BookOpenCheck, CalendarClock, ClipboardList, PenLine, CalendarDays, CreditCard, Globe, UserPlus, Wallet, ClipboardCheck, FileSpreadsheet, GraduationCap, Home, Inbox, ListChecks, Megaphone, ScrollText, Settings, Users, type LucideIcon } from 'lucide-react';
+import { Award, Banknote, KanbanSquare, Library, Bus, FileText, Route, ChartNoAxesCombined, IdCard, LifeBuoy, MessagesSquare, Receipt, UserRoundCheck, BookOpen, BookOpenCheck, CalendarClock, ClipboardList, PenLine, CalendarDays, CreditCard, Globe, UserPlus, Wallet, ClipboardCheck, FileSpreadsheet, GraduationCap, Home, Inbox, ListChecks, Megaphone, ScrollText, Settings, Users, type LucideIcon } from 'lucide-react';
 import type { ShellContext } from './types';
 
 export interface NavItem {
-  key: 'home' | 'inbox' | 'attendance' | 'exams' | 'marks' | 'results' | 'timetable' | 'homework' | 'staffDesk' | 'bus' | 'transport' | 'payroll' | 'payslips' | 'library' | 'analytics' | 'billing' | 'chat' | 'complaints' | 'idCards' | 'fees' | 'payFees' | 'students' | 'website' | 'enquiries' | 'notices' | 'calendar' | 'staff' | 'academics' | 'imports' | 'setup' | 'settings' | 'audit';
+  key: 'home' | 'inbox' | 'attendance' | 'exams' | 'marks' | 'results' | 'timetable' | 'homework' | 'staffDesk' | 'bus' | 'transport' | 'payroll' | 'payslips' | 'library' | 'admissions' | 'analytics' | 'billing' | 'chat' | 'complaints' | 'idCards' | 'fees' | 'payFees' | 'students' | 'website' | 'enquiries' | 'notices' | 'calendar' | 'staff' | 'academics' | 'imports' | 'setup' | 'settings' | 'audit';
   href: string;
   icon: LucideIcon;
   /** Shown when the membership has any of these permissions. */
@@ -33,6 +33,7 @@ export const NAV: NavItem[] = [
   { key: 'chat', href: '/chat', icon: MessagesSquare, anyPermission: ['messages.parent_teacher'], module: 'communication' },
   { key: 'complaints', href: '/complaints', icon: LifeBuoy, anyPermission: ['complaints.raise', 'complaints.manage'], module: 'communication' },
   { key: 'calendar', href: '/calendar', icon: CalendarDays, anyPermission: ['dashboard.view'] },
+  { key: 'admissions', href: '/admissions', icon: KanbanSquare, anyPermission: ['admissions_crm.manage'], module: 'admissions_crm' },
   { key: 'enquiries', href: '/enquiries', icon: UserPlus, anyPermission: ['website.manage'], module: 'website' },
   { key: 'website', href: '/website', icon: Globe, anyPermission: ['website.manage'], module: 'website' },
   { key: 'bus', href: '/bus', icon: Bus, anyPermission: ['transport.operate'], module: 'transport' },

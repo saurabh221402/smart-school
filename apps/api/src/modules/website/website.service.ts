@@ -168,6 +168,7 @@ export class WebsiteService {
     const enquiry = await tx.enquiry.create({
       data: { organizationId, branchId, childName: input.childName, classSought: input.classSought, guardianName: input.guardianName, mobile: input.mobile, email: input.email ?? null, message: input.message ?? null, wantsVisit: input.wantsVisit, source: input.source },
     });
+    await tx.enquiryEvent.create({ data: { organizationId, enquiryId: enquiry.id, kind: 'created', toStage: 'enquiry', note: input.source } });
     await enqueueMessages(tx, {
       organizationId, branchId, templateKey: 'enquiry_ack',
       params: { name: input.guardianName.split(' ')[0] ?? '', school: org.name, child: input.childName, cls: input.classSought },
@@ -202,7 +203,9 @@ export class WebsiteService {
     const tx = this.db.tx;
     const e = await tx.enquiry.findFirst({ where: { id, branchId: { in: p.branchId ? [p.branchId] : p.allowedBranchIds } } });
     if (!e) throw notFound('enquiry');
+    if (e.stage === 'admitted') throw new AppError('CONFLICT', { reason: 'already_admitted' });
     const after = await tx.enquiry.update({ where: { id }, data: { stage: stage as 'enquiry' } });
+    if (stage !== e.stage) await tx.enquiryEvent.create({ data: { organizationId: e.organizationId, enquiryId: id, kind: 'stage', fromStage: e.stage, toStage: stage, by: p.membershipId } });
     await this.audit.record({ action: 'enquiry.stage', entityType: 'enquiry', entityId: id, before: { stage: e.stage }, after: { stage } });
     return after;
   }

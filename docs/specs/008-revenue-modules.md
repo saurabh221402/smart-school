@@ -1,6 +1,6 @@
 # 008 — Revenue modules (M8)
 
-Requirements: FR-TRN-01..03, FR-PAY-01..03, FR-LIB-01. Payroll, library, admissions CRM and the rest of M8 follow in later sections.
+Requirements: FR-TRN-01..03, FR-PAY-01..03, FR-LIB-01, FR-ADM-02/03. Payroll, library, admissions CRM and the rest of M8 follow in later sections.
 Decisions: [ADR 0014](../decisions/0014-revenue-modules.md).
 
 ## Transport (FR-TRN-01..03)
@@ -61,3 +61,21 @@ ISBN, accession no.), `isbn/:isbn` lookup, add book with copies, add copies, wit
 **Web.** `/library` (desk, catalogue with ISBN lookup, loans), library card on the student page.
 
 **Tests.** `apps/api/test/library.test.ts`, `apps/worker/src/library.test.ts`, `packages/contracts/src/library.test.ts`, Open Library adapter test.
+
+## Admissions CRM (FR-ADM-02/03)
+
+**Data.** `enquiries` (+ `lost_reason`, `student_id`), `enquiry_events`, `admission_applications` (number `APP/<branch>/<year>/<n>`,
+token, status pending_payment/submitted/approved/rejected, form data, fee, gateway order and payment, student, receipt).
+Settings: `admissions.onlineApplications`, `admissions.registrationFee` (₹).
+
+**API.** Public: `GET public/sites/:slug/application-form`, `POST public/sites/:slug/applications` (Idempotency-Key),
+`GET public/applications/:token`. Staff (`admissions_crm.manage`, module `admissions_crm`): `admissions/pipeline`,
+`admissions/enquiries/:id` (GET, PATCH stage/owner/follow-up, POST notes), `admissions/report`, `admissions/applications`
+(list, get, approve with section, reject with comment).
+
+**Worker.** `enquiry-follow-ups` every 15 minutes.
+
+**Web.** `/admissions` (board with drag and drop, enquiry drawer with history and notes, applications review, conversion
+report), public `/s/[slug]/apply` and `/apply/[token]`, "Apply online" on the school site, inbox labels and links.
+
+**Tests.** `apps/api/test/admissions.test.ts`, `apps/worker/src/admissions.test.ts`, `packages/contracts/src/admissions.test.ts`.
