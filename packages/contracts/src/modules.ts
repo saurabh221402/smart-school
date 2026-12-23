@@ -43,6 +43,7 @@ export const PERMISSION_MODULE: Record<string, ModuleKey> = {
   homework: 'homework',
   notices: 'communication',
   messages: 'communication',
+  complaints: 'communication',
   'leave.staff': 'staff_leave',
   payroll: 'payroll',
   payslips: 'payroll',

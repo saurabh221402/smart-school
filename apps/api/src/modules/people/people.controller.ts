@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Controller, Delete, Get, Header, HttpCode, Param, Patch, Post, Put, Query, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { type AdmitInput, type GuardianInput, zAdmit, zBankDetails, zEnrolmentChange, zGuardianInput, zLeave, zStaffInput, zStaffUpdate, zStudentQuery, zStudentUpdate } from '@smartschool/contracts';
@@ -65,6 +65,13 @@ export class StudentsController {
   @RequirePermission('students.manage')
   missing(@CurrentPrincipal() p: Principal) {
     return this.svc.missingData(p);
+  }
+
+  @Get('missing-data/xlsx')
+  @RequirePermission('students.manage')
+  @Header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+  async missingXlsx(@CurrentPrincipal() p: Principal) {
+    return new StreamableFile(await this.svc.missingDataXlsx(p), { disposition: 'attachment; filename="missing-data.xlsx"' });
   }
 
   @Get(':id')

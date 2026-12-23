@@ -65,6 +65,10 @@ export default function InboxPage() {
                     <Button size="sm" asChild><Link href={`/staff-desk?tab=substitutes&date=${String(item.payload.date)}`}>{t('staffDesk.tabs.substitutes')}</Link></Button>
                   ) : item.type === 'checkin_outside' ? (
                     <Button size="sm" asChild variant="secondary"><Link href="/staff-desk?tab=register">{t('staffDesk.tabs.register')}</Link></Button>
+                  ) : item.type === 'ticket' || item.type === 'ticket_escalated' ? (
+                    <Button size="sm" asChild><Link href={`/complaints/${item.entityId}`}>{t('complaints.open')}</Link></Button>
+                  ) : item.type === 'certificate_request' ? (
+                    <Button size="sm" asChild><Link href={`/students/${String(item.payload.studentId)}`}>{t('certRequests.issue')}</Link></Button>
                   ) : item.type === 'low_credits' ? (
                     <Button size="sm" asChild variant="secondary"><Link href="/settings">{t('nav.settings')}</Link></Button>
                   ) : null}

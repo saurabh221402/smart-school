@@ -85,3 +85,21 @@ export const zWebsiteUpdate = z.object({
   contactEmail: z.email().optional().or(z.literal('')),
   mapUrl: z.url().optional().or(z.literal('')),
 });
+
+// ───────────── engagement (M7) ─────────────
+
+export const TICKET_CATEGORIES = ['academics', 'fees', 'transport', 'facilities', 'staff', 'data_correction', 'other'] as const;
+export const zChatSend = z.object({ body: z.string().trim().min(1).max(1000) });
+export const zChatStart = z.object({ studentId: zId, teacherMembershipId: zId });
+export const zTicketCreate = z.object({
+  category: z.enum(TICKET_CATEGORIES),
+  subject: z.string().trim().min(3).max(150),
+  description: z.string().trim().min(5).max(3000),
+  studentId: zId.optional(),
+});
+export const zTicketUpdate = z.object({
+  status: z.enum(['open', 'in_progress', 'resolved', 'closed']).optional(),
+  comment: z.string().trim().min(1).max(2000).optional(),
+  internal: z.boolean().default(false),
+});
+export const zCertificateRequest = z.object({ studentId: zId, type: z.enum(['bonafide', 'character', 'transfer', 'fee']), purpose: z.string().trim().min(3).max(200) });

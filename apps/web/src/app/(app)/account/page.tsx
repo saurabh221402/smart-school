@@ -1,7 +1,7 @@
 'use client';
 
 import { TWO_FACTOR_ROLES } from '@smartschool/contracts';
-import { Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, toast } from '@smartschool/ui';
+import { Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Switch, toast } from '@smartschool/ui';
 import { Download, FileArchive, ShieldCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -24,6 +24,7 @@ export default function AccountPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         {eligible && !user?.impersonatedBy ? <TwoFactor /> : null}
         {!user?.impersonatedBy ? <MyData /> : null}
+        {memberships.some((m) => m.role === 'owner' || m.role === 'principal') ? <Digest /> : null}
         {can(ctx, 'org.settings.manage') ? <OrgExport /> : null}
       </div>
     </>
@@ -123,6 +124,19 @@ function OrgExport() {
           ))}
         </ul>
       </CardBody>
+    </Card>
+  );
+}
+
+function Digest() {
+  const t = useTranslations();
+  const q = useScopedQuery<{ digest?: boolean }>(['preferences'], '/me/preferences');
+  const save = useAction((enabled: boolean) => ({ path: '/me/preferences/digest', method: 'PUT', body: { enabled } }), { invalidate: ['preferences'], success: t('common.saved') });
+  const on = q.data?.digest !== false;
+  return (
+    <Card>
+      <CardHeader title={t('account.digest')} description={t('account.digestHint')} />
+      <CardBody><label className="flex items-center gap-3 text-sm"><Switch checked={on} onCheckedChange={(v) => save.mutate(v)} aria-label={t('account.digest')} />{on ? t('account.on') : t('account.off')}</label></CardBody>
     </Card>
   );
 }

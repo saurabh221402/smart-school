@@ -72,7 +72,10 @@
     "homework": "Homework",
     "staffDesk": "Staff desk",
     "analytics": "Analytics",
-    "billing": "Plan and billing"
+    "billing": "Plan and billing",
+    "chat": "Messages",
+    "complaints": "Help and feedback",
+    "idCards": "ID cards"
   },
   "roles": {
     "platform_admin": "Platform admin",
@@ -152,7 +155,10 @@
       "test": "Test item",
       "staff_leave": "Leave request: {name} ({type}, {days} days)",
       "needs_substitute": "Substitute needed: {name} on {date} ({periods} periods)",
-      "checkin_outside": "{name} checked in away from school"
+      "checkin_outside": "{name} checked in away from school",
+      "ticket": "Request #{number}: {subject}",
+      "ticket_escalated": "Escalated: request #{number} ({subject})",
+      "certificate_request": "{type} certificate requested for {student}"
     },
     "dismiss": "Dismiss"
   },
@@ -307,6 +313,14 @@
     "platformTrialCredits": {
       "label": "Trial messaging credits",
       "help": "Credits a new trial school gets."
+    },
+    "communicationChatHours": {
+      "label": "Parent–teacher chat hours",
+      "help": "Parents can send messages to teachers only between these times on working days."
+    },
+    "dashboardDigestAt": {
+      "label": "Daily summary time",
+      "help": "Owners and principals get the day’s summary on WhatsApp and email at this time."
     }
   },
   "messages": {
@@ -331,7 +345,12 @@
     "staff_leave_decision": "Hello {name}, your leave from {from} to {to} is {status}. {comment}",
     "trial_reminder": "{school}: your smartSchool trial ends in {days} days. Choose a plan to keep everything running: {link}",
     "subscription_invoice": "{school}: smartSchool invoice {number} for {amount} is ready. Pay online: {link}",
-    "breach_notice": "{school}: important security notice from smartSchool. {summary} We will share the full report within 72 hours."
+    "breach_notice": "{school}: important security notice from smartSchool. {summary} We will share the full report within 72 hours.",
+    "chat_message": "{from} sent a message about {student}. Open smartSchool to reply: {link}",
+    "ticket_update": "{school}: your request #{number} is now {status}. {link}",
+    "ticket_escalated": "{school}: request #{number} ({subject}) has waited over 48 hours and needs your attention.",
+    "certificate_ready": "{school}: the {type} certificate for {student} is ready. View and download: {link}",
+    "daily_digest": "{school} · {date}: collected {collected}; attendance {attendance} ({absent} absent); {pending} items waiting for you. {link}"
   },
   "shell": {
     "allBranches": "All branches"
@@ -1687,6 +1706,99 @@
       "failed": "Failed"
     },
     "impersonating": "You are viewing as {name} (support session by {admin}). Everything you do is recorded.",
-    "endImpersonation": "End"
+    "endImpersonation": "End",
+    "digest": "Daily summary",
+    "digestHint": "A short WhatsApp and email every evening: collection, attendance and pending approvals."
+  },
+  "chat": {
+    "title": "Messages",
+    "familyHint": "Write to your child’s teachers. Phone numbers stay private.",
+    "teacherHint": "Messages from parents about your students.",
+    "new": "New message",
+    "empty": "No conversations yet",
+    "about": "About {student}",
+    "accepting": "Accepting messages",
+    "classTeacher": "Class teacher",
+    "message": "Message",
+    "off": "Not available",
+    "hours": "Parents can write {start}–{end} on school days",
+    "read": "Read",
+    "startHint": "Say hello and ask your question.",
+    "send": "Send"
+  },
+  "complaints": {
+    "title": "Help and feedback",
+    "staffHint": "Requests and complaints from parents. Each should get a reply within 48 hours.",
+    "familyHint": "Ask the school office for help or share feedback. You get replies here.",
+    "new": "New request",
+    "newHint": "The school office replies within 2 working days.",
+    "all": "All",
+    "status": {
+      "open": "Open",
+      "in_progress": "In progress",
+      "resolved": "Resolved",
+      "closed": "Closed"
+    },
+    "empty": "Nothing here yet",
+    "escalated": "Escalated",
+    "overdue": "Over 48 h",
+    "category": "Topic",
+    "categories": {
+      "academics": "Studies",
+      "fees": "Fees",
+      "transport": "Transport",
+      "facilities": "Facilities",
+      "staff": "Staff",
+      "data_correction": "Correct my data",
+      "other": "Other"
+    },
+    "subject": "Subject",
+    "description": "Details",
+    "sent": "Sent to the school office.",
+    "system": "smartSchool",
+    "internal": "Internal note",
+    "statusChanged": "Status changed to {status}",
+    "escalatedNote": "No reply in 48 hours — escalated to the principal.",
+    "reply": "Write a reply",
+    "keepStatus": "Keep status",
+    "closeIt": "Close request",
+    "open": "Open"
+  },
+  "certRequests": {
+    "title": "Certificate requests",
+    "sent": "Request sent to the office.",
+    "issued": "Certificate issued; the parent has been told.",
+    "view": "View certificate",
+    "issue": "Issue",
+    "type": "Certificate",
+    "types": {
+      "bonafide": "Bonafide",
+      "character": "Character",
+      "fee": "Fee paid",
+      "transfer": "Transfer (TC)"
+    },
+    "purpose": "Purpose",
+    "purposeHint": "e.g. passport, bank account",
+    "request": "Request"
+  },
+  "idCards": {
+    "title": "ID cards",
+    "description": "Print student or staff ID cards on A4 sheets.",
+    "print": "Print",
+    "for": "Cards for",
+    "perPage": "Cards per page",
+    "photo": "Photo",
+    "guardian": "Parent: {name}"
+  },
+  "missingData": {
+    "title": "Missing student data",
+    "description": "Students without APAAR ID, PEN, photo or a parent’s mobile number.",
+    "kinds": {
+      "apaar": "APAAR ID",
+      "pen": "PEN",
+      "photo": "Photo",
+      "guardian_mobile": "Parent mobile"
+    },
+    "more": "{n} more in the Excel file."
   }
 }

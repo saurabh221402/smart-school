@@ -1,12 +1,15 @@
 'use client';
 
-import { Badge, Button, Card, CardBody, CardHeader, Dialog, Field, Input, Skeleton, StatTile, toast } from '@smartschool/ui';
+import { Badge, Button, Card, CardBody, CardHeader, Dialog, Field, Input, Select, Skeleton, StatTile, toast } from '@smartschool/ui';
+import Link from 'next/link';
+import { api } from '@/lib/api';
 import { AlertTriangle, KeyRound, LogIn } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { inr } from '@/lib/fees';
 import { useAction, useScopedQuery } from '@/lib/query';
-import { QueryState } from './query-state';
+import { useQueryClient } from '@tanstack/react-query';
+import { QueryState, useErrorMessage } from './query-state';
 
 interface Progress {
   flags: Array<{ kind: 'attendance_low' | 'marks_falling' | 'fees_overdue' | 'homework_missing'; detail: Record<string, number | string> }>;
@@ -133,5 +136,64 @@ function CreateLogin({ studentId, onClose, onCreated }: { studentId: string; onC
         <Input type="tel" inputMode="tel" value={mobile} onChange={(e) => setMobile(e.target.value)} />
       </Field>
     </Dialog>
+  );
+}
+
+interface CertRequest { id: string; type: string; purpose: string; status: string; comment: string | null; createdAt: string; certificateId: string | null }
+
+/** FR-CRT-02: parents ask for a certificate; the office issues it from the same card. */
+export function CertificateRequestsCard({ studentId, canIssue, canRequest }: { studentId: string; canIssue: boolean; canRequest: boolean }) {
+  const t = useTranslations();
+  const path = canIssue ? `/certificate-requests?studentId=${studentId}` : '/certificate-requests/mine';
+  const q = useScopedQuery<Array<CertRequest & { studentId: string }>>(['certificate-requests', studentId, canIssue], path);
+  const rows = (q.data ?? []).filter((r) => r.studentId === studentId);
+  const [type, setType] = useState('bonafide');
+  const [purpose, setPurpose] = useState('');
+  const request = useAction(() => ({ path: '/certificate-requests', method: 'POST', body: { studentId, type, purpose } }), { invalidate: ['certificate-requests'], success: t('certRequests.sent'), onSuccess: () => setPurpose('') });
+  const qc = useQueryClient();
+  const errorMessage = useErrorMessage();
+  const [issuing, setIssuing] = useState<string | null>(null);
+  const issue = async (r: CertRequest) => {
+    setIssuing(r.id);
+    try {
+      const cert = await api<{ id: string }>('/certificates', { method: 'POST', body: { studentId, type: r.type } });
+      await api(`/certificate-requests/${r.id}/fulfil`, { method: 'POST', body: { certificateId: cert.id } });
+      toast.success(t('certRequests.issued'));
+      await qc.invalidateQueries({ queryKey: ['certificate-requests'] });
+      void qc.invalidateQueries({ queryKey: ['certificates'] });
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setIssuing(null);
+    }
+  };
+  const reject = useAction((r: CertRequest) => ({ path: `/certificate-requests/${r.id}/fulfil`, method: 'POST', body: { certificateId: null } }), { invalidate: ['certificate-requests'] });
+  if (!canRequest && rows.length === 0) return null;
+  return (
+    <Card>
+      <CardHeader title={t('certRequests.title')} />
+      <CardBody className="grid gap-3 text-sm">
+        {rows.map((r) => (
+          <div key={r.id} className="flex flex-wrap items-center gap-2 rounded-md border border-border p-2">
+            <span className="flex-1">{`${t(`certRequests.types.${r.type as 'bonafide'}`)} · ${r.purpose}`}</span>
+            <Badge tone={r.status === 'approved' ? 'good' : r.status === 'rejected' ? 'bad' : 'warn'}>{t(`staffDesk.leaveStatus.${r.status as 'pending'}`)}</Badge>
+            {r.status === 'approved' && r.certificateId ? <Link href={`/certificates/${r.certificateId}`} className="text-brand hover:underline">{t('certRequests.view')}</Link> : null}
+            {canIssue && r.status === 'pending' ? (
+              <>
+                <Button size="sm" onClick={() => void issue(r)} loading={issuing === r.id}>{t('certRequests.issue')}</Button>
+                <Button size="sm" variant="ghost" onClick={() => reject.mutate(r)}>{t('common.reject')}</Button>
+              </>
+            ) : null}
+          </div>
+        ))}
+        {canRequest ? (
+          <div className="grid gap-2 sm:grid-cols-[10rem_1fr_auto] sm:items-end">
+            <Field label={t('certRequests.type')}><Select value={type} onChange={(e) => setType(e.target.value)}>{(['bonafide', 'character', 'fee', 'transfer'] as const).map((k) => <option key={k} value={k}>{t(`certRequests.types.${k}`)}</option>)}</Select></Field>
+            <Field label={t('certRequests.purpose')}><Input value={purpose} onChange={(e) => setPurpose(e.target.value)} maxLength={200} placeholder={t('certRequests.purposeHint')} /></Field>
+            <Button onClick={() => request.mutate()} loading={request.isPending} disabled={purpose.trim().length < 3}>{t('certRequests.request')}</Button>
+          </div>
+        ) : null}
+      </CardBody>
+    </Card>
   );
 }

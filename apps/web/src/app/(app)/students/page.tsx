@@ -51,6 +51,7 @@ export default function StudentsPage() {
         actions={
           canManage ? (
             <>
+              <Button asChild variant="ghost"><Link href="/students/missing">{t('missingData.title')}</Link></Button>
               <Button asChild variant="secondary"><Link href="/imports"><Upload />{t('students.import')}</Link></Button>
               <Button asChild><Link href="/students/new"><Plus />{t('students.admit')}</Link></Button>
             </>

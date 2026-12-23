@@ -14,7 +14,7 @@ import { type ClassesResponse, ddmmyyyy, fullName, sectionLabel, type StudentPro
 import { can } from '@/lib/nav';
 import { useAction, useScopedQuery } from '@/lib/query';
 import { useShellContext } from '@/lib/use-context';
-import { ProgressCard, StudentLoginCard } from '@/components/student-progress';
+import { CertificateRequestsCard, ProgressCard, StudentLoginCard } from '@/components/student-progress';
 
 interface Doc { id: string; type: string; createdAt: string; mime?: string; size?: number; name?: string }
 
@@ -63,6 +63,7 @@ export default function StudentProfilePage() {
               <EnrolmentCard s={s} />
               <DocumentsCard s={s} />
               {can(ctx.data, 'certificates.issue') ? <CertificatesCard s={s} /> : null}
+              {s.status === 'active' && (can(ctx.data, 'certificates.issue') || can(ctx.data, 'certificates.request')) ? <CertificateRequestsCard studentId={s.id} canIssue={can(ctx.data, 'certificates.issue')} canRequest={can(ctx.data, 'certificates.request')} /> : null}
               {s.status === 'active' && (can(ctx.data, 'students.manage') || ctx.data?.permissions['students.view'] === 'S') ? <StudentLoginCard studentId={s.id} canManage={can(ctx.data, 'students.manage')} /> : null}
             </div>
           </div>

@@ -2284,3 +2284,135 @@ model DataExport {
   @@index([organizationId, createdAt])
   @@map("data_exports")
 }
+
+// ───────────────────────────── Engagement (M7) ─────────────────────────────
+
+/// FR-COM-04 one thread per guardian, teacher and child. Phone numbers are never part of it.
+model Conversation {
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  organizationId      String    @map("organization_id") @db.Uuid
+  branchId            String    @map("branch_id") @db.Uuid
+  studentId           String    @map("student_id") @db.Uuid
+  guardianUserId      String    @map("guardian_user_id") @db.Uuid
+  teacherMembershipId String    @map("teacher_membership_id") @db.Uuid
+  lastMessageAt       DateTime? @map("last_message_at") @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  messages ConversationMessage[]
+
+  @@unique([studentId, guardianUserId, teacherMembershipId])
+  @@index([organizationId])
+  @@index([teacherMembershipId, lastMessageAt])
+  @@index([guardianUserId, lastMessageAt])
+  @@map("conversations")
+}
+
+model ConversationMessage {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  conversationId String       @map("conversation_id") @db.Uuid
+  senderUserId   String       @map("sender_user_id") @db.Uuid
+  body           String
+  readAt         DateTime?    @map("read_at") @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([conversationId, createdAt])
+  @@map("conversation_messages")
+}
+
+/// FR-COM-04 a teacher can switch chat off.
+model ChatPreference {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  membershipId   String   @unique @map("membership_id") @db.Uuid
+  enabled        Boolean  @default(true)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("chat_preferences")
+}
+
+enum TicketStatus {
+  open
+  in_progress
+  resolved
+  closed
+}
+
+/// FR-COM-07 feedback and complaints with a 48-hour SLA and escalation to the principal.
+model Ticket {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  branchId       String       @map("branch_id") @db.Uuid
+  number         Int
+  raisedBy       String       @map("raised_by") @db.Uuid
+  studentId      String?      @map("student_id") @db.Uuid
+  category       String
+  subject        String
+  description    String
+  status         TicketStatus @default(open)
+  assignedRole   String       @default("branch_admin") @map("assigned_role")
+  slaDueAt       DateTime     @map("sla_due_at") @db.Timestamptz(3)
+  escalatedAt    DateTime?    @map("escalated_at") @db.Timestamptz(3)
+  resolvedAt     DateTime?    @map("resolved_at") @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  events TicketEvent[]
+
+  @@unique([branchId, number])
+  @@index([organizationId])
+  @@index([status, slaDueAt])
+  @@map("tickets")
+}
+
+model TicketEvent {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  ticketId       String   @map("ticket_id") @db.Uuid
+  byUserId       String?  @map("by_user_id") @db.Uuid
+  kind           String // comment | status | escalation
+  body           String?
+  status         String?
+  internal       Boolean  @default(false)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  ticket         Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([ticketId, createdAt])
+  @@map("ticket_events")
+}
+
+/// FR-CRT-02 a parent asks for a certificate; the office issues it from the inbox.
+model CertificateRequest {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  branchId       String        @map("branch_id") @db.Uuid
+  studentId      String        @map("student_id") @db.Uuid
+  type           String
+  purpose        String
+  status         RequestStatus @default(pending)
+  requestedBy    String        @map("requested_by") @db.Uuid
+  certificateId  String?       @map("certificate_id") @db.Uuid
+  decidedBy      String?       @map("decided_by") @db.Uuid
+  comment        String?
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([studentId])
+  @@map("certificate_requests")
+}
+
+/// Personal preferences that follow the person (no tenant data), e.g. daily digest opt-out.
+model UserPreference {
+  id     String @id @default(uuid(7)) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  key    String
+  value  Json
+
+  @@unique([userId, key])
+  @@map("user_preferences")
+}

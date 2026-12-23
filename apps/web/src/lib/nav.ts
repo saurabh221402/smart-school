@@ -1,8 +1,8 @@
-import { Award, ChartNoAxesCombined, Receipt, UserRoundCheck, BookOpen, BookOpenCheck, CalendarClock, ClipboardList, PenLine, CalendarDays, CreditCard, Globe, UserPlus, Wallet, ClipboardCheck, FileSpreadsheet, GraduationCap, Home, Inbox, ListChecks, Megaphone, ScrollText, Settings, Users, type LucideIcon } from 'lucide-react';
+import { Award, ChartNoAxesCombined, IdCard, LifeBuoy, MessagesSquare, Receipt, UserRoundCheck, BookOpen, BookOpenCheck, CalendarClock, ClipboardList, PenLine, CalendarDays, CreditCard, Globe, UserPlus, Wallet, ClipboardCheck, FileSpreadsheet, GraduationCap, Home, Inbox, ListChecks, Megaphone, ScrollText, Settings, Users, type LucideIcon } from 'lucide-react';
 import type { ShellContext } from './types';
 
 export interface NavItem {
-  key: 'home' | 'inbox' | 'attendance' | 'exams' | 'marks' | 'results' | 'timetable' | 'homework' | 'staffDesk' | 'analytics' | 'billing' | 'fees' | 'payFees' | 'students' | 'website' | 'enquiries' | 'notices' | 'calendar' | 'staff' | 'academics' | 'imports' | 'setup' | 'settings' | 'audit';
+  key: 'home' | 'inbox' | 'attendance' | 'exams' | 'marks' | 'results' | 'timetable' | 'homework' | 'staffDesk' | 'analytics' | 'billing' | 'chat' | 'complaints' | 'idCards' | 'fees' | 'payFees' | 'students' | 'website' | 'enquiries' | 'notices' | 'calendar' | 'staff' | 'academics' | 'imports' | 'setup' | 'settings' | 'audit';
   href: string;
   icon: LucideIcon;
   /** Shown when the membership has any of these permissions. */
@@ -30,12 +30,15 @@ export const NAV: NavItem[] = [
   { key: 'payFees', href: '/pay', icon: CreditCard, anyPermission: ['fees.pay_online'], module: 'fees' },
   { key: 'students', href: '/students', icon: GraduationCap, anyPermission: ['students.view'], primaryFor: ['owner', 'principal', 'branch_admin', 'parent', 'student'] },
   { key: 'notices', href: '/notices', icon: Megaphone, anyPermission: ['notices.view'], module: 'communication', primaryFor: ['staff'] },
+  { key: 'chat', href: '/chat', icon: MessagesSquare, anyPermission: ['messages.parent_teacher'], module: 'communication' },
+  { key: 'complaints', href: '/complaints', icon: LifeBuoy, anyPermission: ['complaints.raise', 'complaints.manage'], module: 'communication' },
   { key: 'calendar', href: '/calendar', icon: CalendarDays, anyPermission: ['dashboard.view'] },
   { key: 'enquiries', href: '/enquiries', icon: UserPlus, anyPermission: ['website.manage'], module: 'website' },
   { key: 'website', href: '/website', icon: Globe, anyPermission: ['website.manage'], module: 'website' },
   { key: 'staffDesk', href: '/staff-desk', icon: UserRoundCheck, anyPermission: ['staff.checkin', 'staff.manage', 'leave.staff.approve'] },
   { key: 'staff', href: '/staff', icon: Users, anyPermission: ['staff.view'] },
   { key: 'academics', href: '/academics', icon: BookOpen, anyPermission: ['academics.manage'] },
+  { key: 'idCards', href: '/id-cards', icon: IdCard, anyPermission: ['students.manage'] },
   { key: 'imports', href: '/imports', icon: FileSpreadsheet, anyPermission: ['students.manage'] },
   { key: 'setup', href: '/setup', icon: ListChecks, anyPermission: ['branch.settings.manage'] },
   { key: 'settings', href: '/settings', icon: Settings, anyPermission: ['branch.settings.manage', 'org.settings.manage'] },

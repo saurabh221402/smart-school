@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import ExcelJS from 'exceljs';
 import { type AdmitInput, type GuardianInput, maskMobile, resolveSetting, type zEnrolmentChange, type zLeave, type zStudentQuery, type zStudentUpdate } from '@smartschool/contracts';
 import { formatSequence, nextSequence, type Prisma, type Tx, uuidv7 } from '@smartschool/db';
 import type { z } from 'zod';
@@ -453,18 +454,42 @@ export class StudentsService {
   }
 
   /** FR-STU-07 preview data (full report in R2): students missing key identifiers. */
+  /** FR-STU-07: active students missing APAAR ID, PEN, photo or a guardian mobile. */
   async missingData(p: Principal) {
     const tx = this.db.tx;
     const where = await this.scope.studentWhere(tx, p);
     const rows = await tx.student.findMany({
-      where: { AND: [where, { status: 'active' }, { OR: [{ apaarId: null }, { pen: null }, { photoFileId: null }] }] },
-      select: { id: true, apaarId: true, pen: true, photoFileId: true },
+      where: { AND: [where, { status: 'active' }, { OR: [{ apaarId: null }, { pen: null }, { photoFileId: null }, { guardians: { none: { guardian: { mobile: { not: null } } } } }] }] },
+      select: {
+        id: true, firstName: true, lastName: true, admissionNo: true, apaarId: true, pen: true, photoFileId: true,
+        guardians: { select: { guardian: { select: { mobile: true } } } },
+        enrolments: { where: { status: 'active' }, select: { rollNo: true, section: { select: { name: true, class: { select: { name: true, order: true } } } } }, take: 1 },
+      },
+      take: 5000,
     });
+    const students = rows.map((r) => {
+      const missing = [!r.apaarId && 'apaar', !r.pen && 'pen', !r.photoFileId && 'photo', !r.guardians.some((g) => g.guardian.mobile) && 'guardian_mobile'].filter((x): x is string => !!x);
+      const en = r.enrolments[0];
+      return { id: r.id, name: [r.firstName, r.lastName].filter(Boolean).join(' '), admissionNo: r.admissionNo, className: en ? `${en.section.class.name}-${en.section.name}` : null, order: en?.section.class.order ?? 99, missing };
+    }).sort((a, b) => a.order - b.order || (a.className ?? '').localeCompare(b.className ?? '') || a.name.localeCompare(b.name));
     return {
-      total: rows.length,
-      missingApaar: rows.filter((r) => !r.apaarId).length,
-      missingPen: rows.filter((r) => !r.pen).length,
-      missingPhoto: rows.filter((r) => !r.photoFileId).length,
+      total: students.length,
+      missingApaar: students.filter((r) => r.missing.includes('apaar')).length,
+      missingPen: students.filter((r) => r.missing.includes('pen')).length,
+      missingPhoto: students.filter((r) => r.missing.includes('photo')).length,
+      missingGuardianMobile: students.filter((r) => r.missing.includes('guardian_mobile')).length,
+      students: students.map(({ order: _o, ...rest }) => rest),
     };
+  }
+
+  async missingDataXlsx(p: Principal): Promise<Buffer> {
+    const r = await this.missingData(p);
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Missing data');
+    ws.addRow(['Admission no', 'Name', 'Class', 'APAAR ID', 'PEN', 'Photo', 'Guardian mobile']).font = { bold: true };
+    for (const s of r.students) ws.addRow([s.admissionNo, s.name, s.className ?? '', s.missing.includes('apaar') ? 'Missing' : '', s.missing.includes('pen') ? 'Missing' : '', s.missing.includes('photo') ? 'Missing' : '', s.missing.includes('guardian_mobile') ? 'Missing' : '']);
+    ws.columns.forEach((c) => { c.width = 18; });
+    await this.audit.record({ action: 'export.missing_data', entityType: 'student', entityId: null, after: { rows: r.students.length } });
+    return Buffer.from(await wb.xlsx.writeBuffer());
   }
 }

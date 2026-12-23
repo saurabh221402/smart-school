@@ -19,6 +19,7 @@ import { StaffOpsModule } from './modules/staff-ops/staff-ops.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { ComplianceModule } from './modules/compliance/compliance.module';
+import { EngagementModule } from './modules/engagement/engagement.module';
 import { CommunicationModule } from './modules/communication/communication.module';
 import { CertificatesModule } from './modules/certificates/certificates.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
@@ -58,6 +59,7 @@ export function buildAppModule(env: Env) {
       AnalyticsModule,
       BillingModule,
       ComplianceModule,
+      EngagementModule,
       CommunicationModule,
       FeesModule,
       CertificatesModule,

@@ -7,6 +7,7 @@ import { applyFines, reconcileSettlements, sendFeeReminders } from './jobs/fees'
 import { homeworkDigest } from './jobs/homework';
 import { billingDaily } from './jobs/billing';
 import { exportOrganization } from './jobs/export';
+import { dailyDigest, escalateTickets } from './jobs/engagement';
 import { renderPlatformInvoice } from './billing/invoice';
 import { computeMetrics } from './jobs/metrics';
 import { logger } from './logger';
@@ -96,6 +97,13 @@ export async function registerHandlers({ dispatcher, boss, prisma }: WorkerDeps)
   await boss.work<{ invoiceId: string }>('platform-invoice', async (jobs) => {
     for (const job of jobs) await renderPlatformInvoice(prisma, providers.files, job.data.invoiceId, chromiumRenderer);
   });
+
+  // FR-COM-07 SLA escalation hourly; FR-DSH-04 daily summary checked every 15 minutes.
+  for (const q of ['tickets-escalate', 'daily-digest']) await boss.createQueue(q);
+  await boss.schedule('tickets-escalate', '5 * * * *', null, { tz: 'Asia/Kolkata' });
+  await boss.work('tickets-escalate', async () => { const n = await escalateTickets(prisma); if (n) logger.info({ tickets: n }, 'tickets escalated'); });
+  await boss.schedule('daily-digest', '*/15 * * * *', null, { tz: 'Asia/Kolkata' });
+  await boss.work('daily-digest', async () => { const n = await dailyDigest(prisma, appUrl); if (n) logger.info({ messages: n }, 'daily digest queued'); });
 
   // FR-AUD-02: organization data export (zip of CSVs and files).
   await boss.createQueue('organization-export');

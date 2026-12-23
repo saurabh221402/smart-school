@@ -26,6 +26,11 @@ export const MESSAGE_TEMPLATES = {
   trial_reminder: { category: 'utility', critical: true, quietHours: true },
   subscription_invoice: { category: 'utility', critical: true, quietHours: true },
   breach_notice: { category: 'utility', critical: true, quietHours: false },
+  chat_message: { category: 'utility', critical: false, quietHours: true },
+  ticket_update: { category: 'utility', critical: false, quietHours: true },
+  ticket_escalated: { category: 'utility', critical: false, quietHours: true },
+  certificate_ready: { category: 'utility', critical: false, quietHours: true },
+  daily_digest: { category: 'utility', critical: false, quietHours: false },
 } as const satisfies Record<string, { category: 'utility' | 'marketing' | 'authentication'; critical: boolean; quietHours: boolean }>;
 
 export type TemplateKey = keyof typeof MESSAGE_TEMPLATES;
