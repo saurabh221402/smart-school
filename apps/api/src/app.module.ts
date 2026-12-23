@@ -24,6 +24,7 @@ import { TransportModule } from './modules/transport/transport.module';
 import { PayrollModule } from './modules/payroll/payroll.module';
 import { LibraryModule } from './modules/library/library.module';
 import { AdmissionsModule } from './modules/admissions/admissions.module';
+import { TallyModule } from './modules/tally/tally.module';
 import { CommunicationModule } from './modules/communication/communication.module';
 import { CertificatesModule } from './modules/certificates/certificates.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
@@ -68,6 +69,7 @@ export function buildAppModule(env: Env) {
       PayrollModule,
       LibraryModule,
       AdmissionsModule,
+      TallyModule,
       CommunicationModule,
       FeesModule,
       CertificatesModule,

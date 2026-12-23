@@ -19,3 +19,4 @@ export * from './transport';
 export * from './payroll';
 export * from './library';
 export * from './admissions';
+export * from './tally';

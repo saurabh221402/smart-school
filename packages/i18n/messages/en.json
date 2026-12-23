@@ -81,7 +81,8 @@
     "payroll": "Payroll",
     "payslips": "My payslips",
     "library": "Library",
-    "admissions": "Admissions"
+    "admissions": "Admissions",
+    "tally": "Tally export"
   },
   "roles": {
     "platform_admin": "Platform admin",
@@ -362,6 +363,10 @@
     "attendancePeriodPresentPct": {
       "label": "Present for the day if present in at least (% of periods)",
       "help": "Period-wise mode: a student counts present for the day at or above this share of periods; below it, half day; none, absent."
+    },
+    "feesTally": {
+      "label": "Tally ledgers",
+      "help": "Ledger names used in the Tally export."
     }
   },
   "messages": {
@@ -2351,5 +2356,31 @@
       "teacher": "{teacher} has {needed} lessons but only {available} free periods.",
       "unplaced": "{section}: {missing} {subject} lesson(s) could not be placed. Free a period or reduce lessons."
     }
+  },
+  "tally": {
+    "title": "Tally export",
+    "description": "Send fee collections to Tally Prime as receipt vouchers, without typing them again.",
+    "export": "Export receipts",
+    "exportHelp": "Cash, cheque, UPI and online collections for the dates chosen. Cancelled receipts are left out.",
+    "receipts": "Receipts",
+    "amount": "Amount",
+    "downloadVouchers": "Download vouchers (XML)",
+    "downloadMasters": "Ledgers file (first time only)",
+    "steps": {
+      "one": "First time only: in Tally, Import → Masters, and choose the ledgers file.",
+      "two": "Every day or week: Import → Transactions, and choose the vouchers file.",
+      "three": "Check the day book in Tally: totals match the collection report here."
+    },
+    "ledgers": "Ledger names",
+    "ledgersHelp": "Must match the ledgers in your Tally company (the ledgers file creates the income ones).",
+    "fields": {
+      "company": "Tally company name",
+      "cashLedger": "Cash ledger",
+      "bankLedger": "Bank ledger (cheque, UPI, card, transfer)",
+      "gatewayLedger": "Online payments ledger",
+      "incomeGroup": "Group for fee income ledgers"
+    },
+    "headLedgers": "Income ledger for each fee head",
+    "ledgerFor": "Ledger for {head}"
   }
 }

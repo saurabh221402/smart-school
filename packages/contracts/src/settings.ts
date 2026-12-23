@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { zTallySettings } from './tally';
 
 /**
  * Settings framework (FR-TEN-06). Each setting declares a Zod schema, a default, the scopes
@@ -196,6 +197,17 @@ export const SETTINGS = {
     scopes: ['organization', 'branch'],
     control: 'number',
     i18nKey: 'settings.admissionsRegistrationFee',
+  }),
+  /** FR-FEE-13 Tally ledger mapping; edited on the Tally page, not the settings screen. */
+  'fees.tally': def({
+    key: 'fees.tally',
+    group: 'fees',
+    schema: zTallySettings,
+    default: zTallySettings.parse({}),
+    scopes: ['branch'],
+    control: 'json',
+    i18nKey: 'settings.feesTally',
+    internal: true,
   }),
   'library.loanDays': def({
     key: 'library.loanDays',

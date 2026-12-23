@@ -49,6 +49,7 @@ export const PERMISSION_MODULE: Record<string, ModuleKey> = {
   payslips: 'payroll',
   transport: 'transport',
   library: 'library',
+  tally: 'tally',
   admissions_crm: 'admissions_crm',
   website: 'website',
   admissions: 'admissions',
