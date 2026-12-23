@@ -19,7 +19,7 @@ export default function MissingDataPage() {
   return (
     <>
       <Button asChild variant="ghost" size="sm" className="mb-2"><Link href="/students"><ArrowLeft />{t('nav.students')}</Link></Button>
-      <PageHeader title={t('missingData.title')} description={t('missingData.description')} actions={<Button variant="secondary" onClick={() => void apiDownload('/students/missing-data/xlsx', 'missing-data.xlsx').catch((e: unknown) => toast.error(errorMessage(e)))}><Download />{t('results.excel')}</Button>} />
+      <PageHeader title={t('missingData.title')} description={t('missingData.description')} actions={<><Button variant="secondary" asChild><Link href="/students/udise">{t('udise.title')}</Link></Button><Button variant="secondary" onClick={() => void apiDownload('/students/missing-data/xlsx', 'missing-data.xlsx').catch((e: unknown) => toast.error(errorMessage(e)))}><Download />{t('results.excel')}</Button></>} />
       <QueryState isLoading={q.isLoading} error={q.error} skeleton={<Skeleton className="h-96" />}>
         {d ? (
           <>

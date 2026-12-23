@@ -1,6 +1,6 @@
 # 008 — Revenue modules (M8)
 
-Requirements: FR-TRN-01..03, FR-PAY-01..03, FR-LIB-01, FR-ADM-02/03, FR-ATT-00 (UI), FR-TTB-02, FR-FEE-13, FR-FEE-14, FR-BIL-09. Payroll, library, admissions CRM and the rest of M8 follow in later sections.
+Requirements: FR-TRN-01..03, FR-PAY-01..03, FR-LIB-01, FR-ADM-02/03, FR-ATT-00 (UI), FR-TTB-02, FR-FEE-13, FR-FEE-14, FR-BIL-09, FR-RPT-02. Payroll, library, admissions CRM and the rest of M8 follow in later sections.
 Decisions: [ADR 0014](../decisions/0014-revenue-modules.md).
 
 ## Transport (FR-TRN-01..03)
@@ -114,3 +114,9 @@ Platform API (`platform.billing.manage`): `GET|POST /platform/billing/partners`,
 `GET /platform/billing/partners/:id/statement`, `POST /platform/billing/partners/:id/payout`; coupons accept `partnerId`;
 signup accepts `referralCode`. Web: Partners card with statement and payout on /platform, partner on coupons, referral
 field on /signup (pre-filled from `?ref=`). Test: `apps/api/test/partners.test.ts`.
+
+## UDISE+ export (FR-RPT-02)
+
+`GET /students/udise?classId`, `GET /students/udise/xlsx?classId`, `PUT /students/:id/udise` (`students.manage`); setting
+`students.udiseMedium`. Web: `/students/udise` (readiness, most-missing fields, fill dialog, download), linked from the
+missing-data page. Tests: `packages/contracts/src/udise.test.ts`, `apps/api/test/udise.test.ts`.

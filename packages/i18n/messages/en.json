@@ -368,6 +368,10 @@
     "feesTally": {
       "label": "Tally ledgers",
       "help": "Ledger names used in the Tally export."
+    },
+    "studentsUdiseMedium": {
+      "label": "Medium of instruction (UDISE+)",
+      "help": "Used in the UDISE+ export unless a student has their own."
     }
   },
   "messages": {
@@ -2421,5 +2425,33 @@
     "commission": "Commission",
     "partner": "Partner",
     "none": "None"
+  },
+  "udise": {
+    "title": "UDISE+ data",
+    "description": "Check every student has the fields UDISE+ needs, fill the government-only ones, and download the sheet for the portal.",
+    "download": "Download for UDISE+",
+    "class": "Class",
+    "allClasses": "All classes",
+    "students": "Students",
+    "complete": "Ready for UDISE+",
+    "incomplete": "Need data",
+    "aadhaarNote": "Full Aadhaar numbers are never stored in smartSchool; enter them on the UDISE+ portal. Missing name, date of birth, address, category and parents are filled on the student profile.",
+    "mostMissing": "Most often missing",
+    "allComplete": "Every student has the mandatory UDISE+ fields.",
+    "fill": "Fill",
+    "dialogHelp": "Government-only fields for UDISE+.",
+    "fields": {
+      "motherTongue": "Mother tongue",
+      "medium": "Medium of instruction",
+      "bpl": "BPL beneficiary",
+      "aay": "Antyodaya (AAY) beneficiary",
+      "ews": "EWS / disadvantaged group",
+      "cwsn": "Child with special needs (CWSN)",
+      "indianNational": "Indian national",
+      "impairment": "Type of impairment",
+      "height": "Height (cm)",
+      "weight": "Weight (kg)"
+    },
+    "profileHint": "Name, date of birth, gender, category, religion, address and parents come from the student profile."
   }
 }

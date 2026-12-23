@@ -20,3 +20,4 @@ export * from './payroll';
 export * from './library';
 export * from './admissions';
 export * from './tally';
+export * from './udise';

@@ -1,7 +1,7 @@
 import { Controller, Delete, Get, Header, HttpCode, Param, Patch, Post, Put, Query, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes, ApiTags } from '@nestjs/swagger';
-import { type AdmitInput, type GuardianInput, zAdmit, zBankDetails, zEnrolmentChange, zGuardianInput, zLeave, zStaffInput, zStaffUpdate, zStudentQuery, zStudentUpdate } from '@smartschool/contracts';
+import { type AdmitInput, type GuardianInput, zAdmit, zBankDetails, zEnrolmentChange, zGuardianInput, zLeave, zStaffInput, zStaffUpdate, zStudentQuery, zStudentUpdate, zUdise } from '@smartschool/contracts';
 import { z } from 'zod';
 import { RequirePermission } from '../../common/auth/access.decorators';
 import { CurrentPrincipal } from '../../common/auth/principal.decorator';
@@ -15,11 +15,12 @@ import { StudentLoginService } from './student-login.service';
 const zStudentLogin = z.object({ mobile: z.string().trim().min(10).max(16).optional(), password: z.string().min(8).max(100).optional() });
 import { StaffService } from './staff.service';
 import { StudentsService } from './students.service';
+import { UdiseService } from './udise.service';
 
 @ApiTags('students')
 @Controller('students')
 export class StudentsController {
-  constructor(private readonly svc: StudentsService, private readonly docs: DocumentsService, private readonly login: StudentLoginService) {}
+  constructor(private readonly svc: StudentsService, private readonly docs: DocumentsService, private readonly login: StudentLoginService, private readonly udiseSvc: UdiseService) {}
 
   @Get(':id/login')
   @RequirePermission('students.view')
@@ -72,6 +73,27 @@ export class StudentsController {
   @Header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
   async missingXlsx(@CurrentPrincipal() p: Principal) {
     return new StreamableFile(await this.svc.missingDataXlsx(p), { disposition: 'attachment; filename="missing-data.xlsx"' });
+  }
+
+  /** FR-RPT-02 UDISE+: mandatory-field coverage and the SDMS-style Excel file. */
+  @Get('udise')
+  @RequirePermission('students.manage')
+  udise(@CurrentPrincipal() p: Principal, @Query('classId') classId?: string) {
+    return this.udiseSvc.coverage(p, classId && /^[0-9a-f-]{36}$/i.test(classId) ? classId : undefined);
+  }
+
+  @Get('udise/xlsx')
+  @RequirePermission('students.manage')
+  @Header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+  async udiseXlsx(@CurrentPrincipal() p: Principal, @Query('classId') classId?: string) {
+    return new StreamableFile(await this.udiseSvc.xlsx(p, classId && /^[0-9a-f-]{36}$/i.test(classId) ? classId : undefined), { disposition: 'attachment; filename="udise-students.xlsx"' });
+  }
+
+  @Put(':id/udise')
+  @RequirePermission('students.manage')
+  @ApiZodBody(zUdise)
+  setUdise(@CurrentPrincipal() p: Principal, @Param('id', Id) id: string, @ZBody(zUdise) body: z.infer<typeof zUdise>) {
+    return this.udiseSvc.update(p, id, body);
   }
 
   @Get(':id')

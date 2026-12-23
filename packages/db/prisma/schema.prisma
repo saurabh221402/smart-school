@@ -683,6 +683,8 @@ model Student {
   pen             String?
   previousSchool  String?       @map("previous_school")
   address         Json          @default("{}")
+  /// FR-RPT-02 UDISE+ only fields (contracts/udise zUdise).
+  udise           Json          @default("{}")
   /// AES-256-GCM ciphertext (PRD 10.3 #4)
   medicalNotesEnc String?       @map("medical_notes_enc")
   admittedOn      DateTime      @default(now()) @map("admitted_on") @db.Date

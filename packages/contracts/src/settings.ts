@@ -246,6 +246,15 @@ export const SETTINGS = {
     control: 'toggle',
     i18nKey: 'settings.examsHoldResultsForDues',
   }),
+  'students.udiseMedium': def({
+    key: 'students.udiseMedium',
+    group: 'students',
+    schema: z.string().trim().min(2).max(40),
+    default: 'English',
+    scopes: ['organization', 'branch'],
+    control: 'text',
+    i18nKey: 'settings.studentsUdiseMedium',
+  }),
   'students.login.enabled': def({
     key: 'students.login.enabled',
     group: 'students',
