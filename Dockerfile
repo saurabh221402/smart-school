@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # One image build, four targets: api, worker, web, migrate (docs/runbooks/deploy.md).
-FROM node:24-bookworm-slim AS base
+FROM node:26-bookworm-slim AS base
 ENV CI=true NEXT_TELEMETRY_DISABLED=1
 RUN npm install -g pnpm@12.30.1 && apt-get update && apt-get install -y --no-install-recommends ca-certificates tini && rm -rf /var/lib/apt/lists/*
 WORKDIR /repo
