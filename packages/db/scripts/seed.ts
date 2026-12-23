@@ -1,5 +1,5 @@
 import { hash } from '@node-rs/argon2';
-import { CBSE_8_POINT, CO_SCHOLASTIC_3_POINT, DEFAULT_SUBJECTS, SCHEME_PRESETS, STANDARD_CLASSES } from '@smartschool/contracts';
+import { CBSE_8_POINT, CO_SCHOLASTIC_3_POINT, DEFAULT_PAY_COMPONENTS, DEFAULT_SUBJECTS, SCHEME_PRESETS, STANDARD_CLASSES } from '@smartschool/contracts';
 import type { Prisma } from '../generated/prisma/client';
 import { createPrismaClient } from '../src/client';
 import { seedReference } from '../src/seed/reference';
@@ -341,6 +341,7 @@ async function addOns(prisma: ReturnType<typeof createPrismaClient>, orgId: stri
     await seedExams(prisma, orgId, b.id, b.code);
     await seedTimetable(prisma, orgId, b.id);
     if (b.code === 'MAIN') await seedTransport(prisma, orgId, b.id);
+    if (b.code === 'MAIN') await seedPayroll(prisma, orgId, b.id);
     // Demo teacher (+916000000005) also teaches Maths and Science in their class, for marks entry.
     const teacher = await prisma.membership.findFirst({ where: { organizationId: orgId, branchId: b.id, user: { mobile: '+916000000005' }, role: { key: 'teacher' } } });
     if (teacher && (await prisma.teacherAssignment.count({ where: { membershipId: teacher.id, subjectId: { not: null } } })) === 0) {
@@ -361,6 +362,16 @@ async function addOns(prisma: ReturnType<typeof createPrismaClient>, orgId: stri
 }
 
 const code = (c: string) => c;
+
+/** M8 payroll add-on on the main campus: the standard structure and a salary for every staff member. */
+async function seedPayroll(prisma: ReturnType<typeof createPrismaClient>, orgId: string, branchId: string) {
+  if (await prisma.salaryStructure.count({ where: { branchId } })) return;
+  await prisma.branchModule.upsert({ where: { branchId_moduleKey: { branchId, moduleKey: 'payroll' } }, create: { organizationId: orgId, branchId, moduleKey: 'payroll', enabled: true, source: 'addon' }, update: { enabled: true, source: 'addon' } });
+  const st = await prisma.salaryStructure.create({ data: { organizationId: orgId, branchId, name: 'Standard', components: DEFAULT_PAY_COMPONENTS as unknown as object[] } });
+  const staff = await prisma.staff.findMany({ where: { branchId, status: 'active' } });
+  await prisma.staffSalary.createMany({ data: staff.map((s) => ({ organizationId: orgId, branchId, staffId: s.id, structureId: st.id, monthlyBasic: BigInt((s.type === 'teaching' ? 18000 : 11000) + Math.floor(rand() * 8) * 1000) * 100n })) });
+  console.log(`  MAIN: payroll for ${staff.length} staff`);
+}
 
 /** M8 transport add-on on the main campus: two buses, two Lucknow routes, the demo parent's children mapped. */
 async function seedTransport(prisma: ReturnType<typeof createPrismaClient>, orgId: string, branchId: string) {

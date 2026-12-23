@@ -2571,3 +2571,106 @@ model BoardingEvent {
   @@index([organizationId])
   @@map("boarding_events")
 }
+
+// ───────────────────────────── Payroll (M8, add-on) ─────────────────────────────
+
+/// FR-PAY-01 component rules per branch (contracts/payroll zPayComponent[]).
+model SalaryStructure {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  branchId       String    @map("branch_id") @db.Uuid
+  name           String
+  components     Json      @default("[]")
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([branchId, name])
+  @@index([organizationId])
+  @@map("salary_structures")
+}
+
+model StaffSalary {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  staffId        String   @unique @map("staff_id") @db.Uuid
+  structureId    String   @map("structure_id") @db.Uuid
+  monthlyBasic   BigInt   @map("monthly_basic")
+  overrides      Json     @default("{}")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@map("staff_salaries")
+}
+
+enum PayrollRunStatus {
+  draft
+  locked
+}
+
+/// FR-PAY-02 one run per branch and month; locked runs are immutable.
+model PayrollRun {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  branchId       String           @map("branch_id") @db.Uuid
+  month          String
+  status         PayrollRunStatus @default(draft)
+  gross          BigInt           @default(0)
+  deductions     BigInt           @default(0)
+  net            BigInt           @default(0)
+  createdBy      String           @map("created_by") @db.Uuid
+  lockedBy       String?          @map("locked_by") @db.Uuid
+  lockedAt       DateTime?        @map("locked_at") @db.Timestamptz(3)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  payslips       Payslip[]
+
+  @@unique([branchId, month])
+  @@index([organizationId])
+  @@map("payroll_runs")
+}
+
+model Payslip {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  organizationId String     @map("organization_id") @db.Uuid
+  branchId       String     @map("branch_id") @db.Uuid
+  runId          String     @map("run_id") @db.Uuid
+  staffId        String     @map("staff_id") @db.Uuid
+  number         String?
+  daysInMonth    Int        @map("days_in_month")
+  lopDays        Decimal    @default(0) @map("lop_days") @db.Decimal(4, 1)
+  lopAuto        Decimal    @default(0) @map("lop_auto") @db.Decimal(4, 1)
+  lines          Json       @default("[]")
+  gross          BigInt
+  deductions     BigInt
+  net            BigInt
+  arrears        BigInt     @default(0)
+  note           String?
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  run            PayrollRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, staffId])
+  @@index([organizationId])
+  @@index([staffId])
+  @@map("payslips")
+}
+
+/// Corrections after a lock go to a later month as arrears or recovery (FR-PAY-02).
+model PayAdjustment {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  staffId        String   @map("staff_id") @db.Uuid
+  month          String
+  amount         BigInt
+  reason         String
+  createdBy      String   @map("created_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([branchId, month])
+  @@map("pay_adjustments")
+}

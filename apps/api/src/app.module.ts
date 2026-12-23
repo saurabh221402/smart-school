@@ -21,6 +21,7 @@ import { BillingModule } from './modules/billing/billing.module';
 import { ComplianceModule } from './modules/compliance/compliance.module';
 import { EngagementModule } from './modules/engagement/engagement.module';
 import { TransportModule } from './modules/transport/transport.module';
+import { PayrollModule } from './modules/payroll/payroll.module';
 import { CommunicationModule } from './modules/communication/communication.module';
 import { CertificatesModule } from './modules/certificates/certificates.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
@@ -62,6 +63,7 @@ export function buildAppModule(env: Env) {
       ComplianceModule,
       EngagementModule,
       TransportModule,
+      PayrollModule,
       CommunicationModule,
       FeesModule,
       CertificatesModule,

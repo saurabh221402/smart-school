@@ -1,5 +1,7 @@
 /* smartSchool service worker: installable PWA, push notifications, offline fallback (PRD 10.5). */
-const CACHE = 'ss-shell-v2';
+const CACHE = 'ss-shell-v3';
+// Development chunk names do not change between edits, so assets are never cached on localhost.
+const DEV = ['localhost', '127.0.0.1'].includes(self.location.hostname);
 const PAGES = 'ss-pages-v1';
 const OFFLINE_URL = '/offline.html';
 
@@ -19,12 +21,12 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin === self.location.origin && url.pathname.startsWith('/_next/static/')) {
+  if (!DEV && url.origin === self.location.origin && url.pathname.startsWith('/_next/static/')) {
     event.respondWith(caches.open(PAGES).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; }))));
     return;
   }
   if (req.mode !== 'navigate') return;
-  const keep = url.pathname.startsWith('/attendance') || url.pathname === '/home';
+  const keep = url.pathname.startsWith('/attendance') || url.pathname.startsWith('/bus') || url.pathname === '/home';
   event.respondWith(
     fetch(req)
       .then((res) => { if (keep && res.ok) caches.open(PAGES).then((c) => c.put(req, res.clone())); return res; })

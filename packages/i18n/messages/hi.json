@@ -77,7 +77,9 @@
     "complaints": "सहायता और सुझाव",
     "idCards": "पहचान पत्र",
     "bus": "बस ट्रिप",
-    "transport": "परिवहन"
+    "transport": "परिवहन",
+    "payroll": "वेतन",
+    "payslips": "मेरी वेतन पर्चियाँ"
   },
   "roles": {
     "platform_admin": "प्लेटफ़ॉर्म एडमिन",
@@ -359,7 +361,8 @@
     "bus_near": "{school}: {route} की बस {stop} से लगभग {minutes} मिनट दूर है।",
     "bus_boarded": "{school}: {student} {time} पर {route} की बस में सवार हुए।",
     "bus_dropped": "{school}: {student} {time} पर {stop} पर बस से उतर गए।",
-    "daily_digest": "{school} · {date}: संग्रह {collected}; उपस्थिति {attendance} ({absent} अनुपस्थित); {pending} काम आपके इंतज़ार में। {link}"
+    "daily_digest": "{school} · {date}: संग्रह {collected}; उपस्थिति {attendance} ({absent} अनुपस्थित); {pending} काम आपके इंतज़ार में। {link}",
+    "payslip_ready": "{school}: {month} की आपकी वेतन पर्ची तैयार है। शुद्ध वेतन {amount}। देखें: {link}"
   },
   "shell": {
     "allBranches": "सभी शाखाएँ"
@@ -1966,5 +1969,105 @@
       "dropped": "{time} पर उतरे",
       "absent": "{time} पर अनुपस्थित"
     }
+  },
+  "payroll": {
+    "title": "वेतन",
+    "description": "वेतन ढाँचे, मासिक वेतन, वेतन पर्चियाँ और बैंक ट्रांसफ़र फ़ाइल।",
+    "tabs": {
+      "runs": "मासिक वेतन",
+      "salaries": "वेतन",
+      "structures": "ढाँचे"
+    },
+    "month": "महीना",
+    "runMonth": "वेतन बनाएँ",
+    "noRuns": "अभी कोई वेतन नहीं बना",
+    "noRunsHelp": "पहले वेतन ढाँचा और कर्मचारियों का वेतन तय करें, फिर किसी महीने का वेतन बनाएँ।",
+    "runLine": "{staff} कर्मचारी · सकल {gross} · कटौती {deductions}",
+    "status": {
+      "draft": "ड्राफ़्ट",
+      "locked": "लॉक"
+    },
+    "recompute": "दोबारा गणना करें",
+    "recomputed": "ताज़ा उपस्थिति और वेतन से दोबारा गणना हुई।",
+    "lock": "लॉक करें और जारी करें",
+    "locked": "वेतन लॉक हुआ। कर्मचारी अपनी पर्चियाँ देख सकते हैं।",
+    "deleteDraft": "ड्राफ़्ट हटाएँ",
+    "bankFile": "बैंक फ़ाइल (CSV)",
+    "missingBank": "बैंक विवरण न होने से बैंक फ़ाइल में नहीं: {names}",
+    "staff": "कर्मचारी",
+    "lopDays": "बिना वेतन के दिन",
+    "gross": "सकल",
+    "deductions": "कटौती",
+    "net": "शुद्ध वेतन",
+    "noBank": "बैंक विवरण नहीं",
+    "autoWas": "उपस्थिति से: {days} दिन",
+    "viewSlip": "पर्ची देखें",
+    "lockTitle": "{month} का वेतन लॉक करें?",
+    "lockHelp": "लॉक होने के बाद बदलाव नहीं होगा। सुधार अगले महीने में बकाया या वसूली के रूप में होंगे।",
+    "lockConfirm": "लॉक करें · {net}",
+    "lopHelp": "अनुपस्थिति, आधा दिन और बिना वेतन की छुट्टी अपने-आप गिनी जाती है। केवल गलती सुधारने के लिए बदलें।",
+    "note": "पर्ची पर टिप्पणी",
+    "adjustment": "बकाया या वसूली",
+    "adjustmentHelp": "चुने गए महीने के वेतन में जुड़ता है। लॉक हुए महीने को सुधारने के लिए इसका उपयोग करें।",
+    "adjustmentSaved": "सहेजा गया। उस महीने का वेतन बनने या दोबारा गणना पर शामिल होगा।",
+    "needStructure": "पहले वेतन ढाँचा बनाएँ (ढाँचे टैब)।",
+    "basicLine": "मूल {amount} · {structure}",
+    "noSalary": "वेतन तय नहीं",
+    "structure": "वेतन ढाँचा",
+    "monthlyBasic": "मासिक मूल वेतन (₹)",
+    "personal": "इस व्यक्ति की राशियाँ",
+    "defaultIs": "सामान्य {amount}",
+    "applyIn": "किस महीने में",
+    "amount": "राशि (₹)",
+    "isRecovery": "यह वसूली है (काटें)",
+    "reason": "कारण",
+    "newStructure": "नया ढाँचा",
+    "editStructure": "ढाँचा बदलें",
+    "noStructures": "अभी कोई वेतन ढाँचा नहीं",
+    "noStructuresHelp": "मानक ढाँचे से शुरू करें: HRA, DA, वाहन भत्ता, PF, ESI, व्यवसाय कर, TDS और ऋण किस्त। कोई भी राशि बदलें।",
+    "staffCount": "{count, plural, one {# व्यक्ति} other {# व्यक्ति}}",
+    "pctBasic": "मूल का {pct}%",
+    "pctGross": "सकल का {pct}%",
+    "capAt": "अधिकतम {amount}",
+    "uptoGross": "यदि सकल ≤ {amount}",
+    "structureHelp": "आय मूल वेतन में जुड़ती है; कटौती अर्जित वेतन से होती है। बिना वेतन की छुट्टी सकल को अनुपात में घटाती है।",
+    "structureName": "नाम",
+    "code": "कोड",
+    "componentName": "घटक",
+    "kind": "प्रकार",
+    "kinds": {
+      "earning": "आय",
+      "deduction": "कटौती"
+    },
+    "calc": "गणना",
+    "calcs": {
+      "fixed": "तय राशि",
+      "percent_basic": "मूल का %",
+      "percent_gross": "सकल का %"
+    },
+    "percent": "प्रतिशत",
+    "cap": "अधिकतम (₹)",
+    "maxGross": "केवल यदि सकल इतना तक (₹)",
+    "addComponent": "घटक जोड़ें"
+  },
+  "payslips": {
+    "title": "मेरी वेतन पर्चियाँ",
+    "description": "आपकी मासिक वेतन पर्चियाँ। प्रिंट या PDF के लिए खोलें।",
+    "none": "अभी कोई वेतन पर्ची नहीं",
+    "slipFor": "{month} की वेतन पर्ची",
+    "draft": "ड्राफ़्ट",
+    "name": "नाम",
+    "code": "कर्मचारी कोड",
+    "designation": "पद",
+    "paidDays": "वेतन वाले दिन",
+    "lop": "बिना वेतन के दिन",
+    "bank": "बैंक खाता",
+    "earnings": "आय",
+    "deductions": "कटौती",
+    "amount": "राशि",
+    "totalEarnings": "कुल आय",
+    "totalDeductions": "कुल कटौती",
+    "netPay": "शुद्ध वेतन",
+    "computerGenerated": "यह कंप्यूटर से बनी वेतन पर्ची है, इस पर हस्ताक्षर की ज़रूरत नहीं।"
   }
 }

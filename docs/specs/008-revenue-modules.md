@@ -1,6 +1,6 @@
 # 008 — Revenue modules (M8)
 
-Requirements: FR-TRN-01..03 (this part). Payroll, library, admissions CRM and the rest of M8 follow in later sections.
+Requirements: FR-TRN-01..03, FR-PAY-01..03. Payroll, library, admissions CRM and the rest of M8 follow in later sections.
 Decisions: [ADR 0014](../decisions/0014-revenue-modules.md).
 
 ## Transport (FR-TRN-01..03)
@@ -29,3 +29,19 @@ screen wake lock, on/off/absent marks that work offline), bus card on the studen
 **Worker.** `transport-housekeeping` every 30 minutes: close trips older than 4 hours, delete location history older than 30 days.
 
 **Tests.** `apps/api/test/transport.test.ts` (FR-TRN-01..03), `apps/worker/src/transport.test.ts`, `packages/contracts/src/transport.test.ts`.
+
+## Payroll (FR-PAY-01..03)
+
+**Data.** `salary_structures` (components json), `staff_salaries` (basic + per-person fixed amounts), `payroll_runs`
+(branch × month, draft/locked, totals), `payslips` (lines json, LOP auto and final), `pay_adjustments` (arrears/recovery by month).
+
+**Computation** (`contracts/payroll.computePay`, unit tested): basic + earnings → gross; LWP = gross × LOP ÷ days;
+deductions on earned basic/gross with cap and gross ceiling; fixed deductions not prorated; net ≥ 0.
+
+**API** (`/api/v1/payroll`, module `payroll`): structures, staff salaries, adjustments, runs (create, get, recompute,
+edit payslip LOP/note, lock, delete draft), `runs/:id/bank-file` (CSV, locked only) and `bank-file/missing`,
+`payslips/mine`, `payslips/:id`. Manage routes need `payroll.manage`; payslips need `payslips.view` plus ownership or `payroll.manage`.
+
+**Web.** `/payroll` (runs with review table and lock dialog, salaries, structures editor), `/payslips` and printable `/payslips/[id]`.
+
+**Tests.** `apps/api/test/payroll.test.ts`, `packages/contracts/src/payroll.test.ts`.

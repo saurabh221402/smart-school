@@ -34,6 +34,7 @@ export const MESSAGE_TEMPLATES = {
   bus_near: { category: 'utility', critical: false, quietHours: false },
   bus_boarded: { category: 'utility', critical: false, quietHours: false },
   bus_dropped: { category: 'utility', critical: false, quietHours: false },
+  payslip_ready: { category: 'utility', critical: false, quietHours: true },
 } as const satisfies Record<string, { category: 'utility' | 'marketing' | 'authentication'; critical: boolean; quietHours: boolean }>;
 
 export type TemplateKey = keyof typeof MESSAGE_TEMPLATES;
