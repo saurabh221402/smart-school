@@ -13,7 +13,8 @@ ENV API_INTERNAL_URL=$API_INTERNAL_URL PAYMENT_CSP_ORIGINS=$PAYMENT_CSP_ORIGINS 
 COPY . .
 RUN pnpm install --frozen-lockfile
 # prisma7.config.ts requires DATABASE_URL even to generate the client; no database is contacted at build time.
-RUN DATABASE_URL=postgresql://build-only@localhost:5432/none pnpm gen && pnpm build
+# turbo.json declares the build-time variables (API_INTERNAL_URL, PAYMENT_CSP_ORIGINS) so strict env mode passes them on.
+RUN export DATABASE_URL=postgresql://build-only@localhost:5432/none && pnpm gen && pnpm build
 
 FROM base AS runtime
 ENV NODE_ENV=production
