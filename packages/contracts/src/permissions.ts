@@ -105,6 +105,9 @@ export const PERMISSION_MATRIX = {
   'billing.manage': M('O', '-', '-', '-', '-', '-', '-', '-'),
   'website.manage': M('O', 'B', 'B', '-', '-', '-', '-', '-'),
   'ai.ask': M('O', 'B', 'B', 'B', 'A', '-', '-', '-'),
+  'ai.fee_risk': M('O', 'B', '-', 'B', '-', '-', '-', '-'),
+  'ai.remarks': M('-', 'B', '-', '-', 'A', '-', '-', '-'),
+  'ai.papers': M('-', 'B', 'B', '-', 'A', '-', '-', '-'),
 } as const satisfies Record<string, Row>;
 
 export type PermissionKey = keyof typeof PERMISSION_MATRIX;

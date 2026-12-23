@@ -18,6 +18,7 @@ Scope: PRD 10.3 items 1–10 and 10.4, checked against the code at the M5 commit
 | 10 | Penetration test | planned | Scope and must-test list in docs/runbooks/pen-test.md; book before the first paid school. |
 | 11 | Two-factor sign-in | done | SMS code after the password; required for platform admins, optional for owner/principal/accountant; OTP-only sign-in refused when on (FR-AUTH-06). |
 | 12 | Data export and access | done | Full organization export (secrets excluded) and per-person data download (FR-AUD-02); breach impact and notification tooling (FR-AUD-03). |
+| 13 | AI (M9) | done | Model reaches data only through fixed, scoped report tools under the caller's RLS transaction (no SQL); contacts redacted before sending; drafts need a human to save; per-branch and per-number daily caps; parent assistant limited to the sender's own children and escalates otherwise; production defaults to `AI_PROVIDER=off` and refuses `anthropic` without a key (ADR 0015, `apps/api/test/ai.test.ts`). |
 | P1 | DPDP: privacy notice | done | Shown on the login screen (en/hi). |
 | P2 | Data retention | done | `docs/data-retention.md`. |
 | P3 | DPA with schools | open | Template to be drafted by a lawyer before R2 (`docs/legal/`). |
@@ -33,6 +34,8 @@ Scope: PRD 10.3 items 1–10 and 10.4, checked against the code at the M5 commit
 | `GET /public/tls-check` | allows certificates only for app hosts, published school subdomains and verified custom domains |
 | `GET /receipts/verify/:token` | random 128-bit token; shows first name and amount only |
 | `GET /files/:key` | HMAC-signed, expiring URL |
+| `POST /public/sites/:slug/applications`, `GET /public/applications/:token` | rate-limited; unguessable token; fee by verified webhook only |
+| Inbound WhatsApp text → parent assistant | sender verified by WhatsApp signature; answers only for guardians with that registered number |
 
 ## Follow-ups (tracked)
 

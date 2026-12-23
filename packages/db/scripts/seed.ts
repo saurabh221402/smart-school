@@ -343,6 +343,7 @@ async function addOns(prisma: ReturnType<typeof createPrismaClient>, orgId: stri
     if (b.code === 'MAIN') await seedTransport(prisma, orgId, b.id);
     if (b.code === 'MAIN') await seedPayroll(prisma, orgId, b.id);
     if (b.code === 'MAIN') await seedLibrary(prisma, orgId, b.id);
+    if (b.code === 'MAIN') await seedAi(prisma, orgId, b.id);
     if (b.code === 'MAIN') await seedAdmissionsCrm(prisma, orgId, b.id);
     // Demo teacher (+916000000005) also teaches Maths and Science in their class, for marks entry.
     const teacher = await prisma.membership.findFirst({ where: { organizationId: orgId, branchId: b.id, user: { mobile: '+916000000005' }, role: { key: 'teacher' } } });
@@ -425,6 +426,11 @@ async function seedLibrary(prisma: ReturnType<typeof createPrismaClient>, orgId:
     await prisma.bookCopy.update({ where: { id: l.copyId }, data: { status: 'issued' } });
   }
   console.log(`  MAIN: library with ${titles.length} titles, ${loans.length} loans`);
+}
+
+/** M9 AI add-on on the main campus. The provider is chosen by env (mock in development, off in production until a key is set). */
+async function seedAi(prisma: ReturnType<typeof createPrismaClient>, orgId: string, branchId: string) {
+  await prisma.branchModule.upsert({ where: { branchId_moduleKey: { branchId, moduleKey: 'ai' } }, create: { organizationId: orgId, branchId, moduleKey: 'ai', enabled: true, source: 'addon' }, update: {} });
 }
 
 /** M8 payroll add-on on the main campus: the standard structure and a salary for every staff member. */

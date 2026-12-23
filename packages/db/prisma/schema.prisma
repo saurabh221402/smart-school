@@ -2946,3 +2946,62 @@ model CampaignBroadcast {
   @@index([organizationId])
   @@map("campaign_broadcasts")
 }
+
+// ───────────────────────────── AI (M9) ─────────────────────────────
+
+/// Every model call: who, what for, tokens. Questions are kept trimmed for the school's own review.
+model AiUsage {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String?  @map("branch_id") @db.Uuid
+  membershipId   String?  @map("membership_id") @db.Uuid
+  purpose        String // ask | remarks | paper | parent
+  question       String?
+  tools          String[] @default([])
+  inputTokens    Int      @default(0) @map("input_tokens")
+  outputTokens   Int      @default(0) @map("output_tokens")
+  model          String
+  outcome        String   @default("ok") // ok | unknown | refused | error | limit
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([branchId, createdAt])
+  @@map("ai_usage")
+}
+
+/// FR-EXM-08 AI remark drafts; they become report-card remarks only when a teacher saves them.
+model AiRemarkDraft {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  termId         String   @map("term_id") @db.Uuid
+  studentId      String   @map("student_id") @db.Uuid
+  text           String
+  createdBy      String   @map("created_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([termId, studentId])
+  @@index([organizationId])
+  @@map("ai_remark_drafts")
+}
+
+/// FR-AI-05 question papers (AI drafts edited by the teacher).
+model QuestionPaper {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  classId        String   @map("class_id") @db.Uuid
+  subjectId      String   @map("subject_id") @db.Uuid
+  title          String
+  content        Json
+  status         String   @default("draft") // draft | final
+  aiDrafted      Boolean  @default(false) @map("ai_drafted")
+  createdBy      String   @map("created_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([branchId, subjectId])
+  @@map("question_papers")
+}

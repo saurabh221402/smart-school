@@ -82,7 +82,9 @@
     "payslips": "My payslips",
     "library": "Library",
     "admissions": "Admissions",
-    "tally": "Tally export"
+    "tally": "Tally export",
+    "ask": "Ask",
+    "papers": "Question papers"
   },
   "roles": {
     "platform_admin": "Platform admin",
@@ -168,7 +170,8 @@
       "certificate_request": "{type} certificate requested for {student}",
       "enquiry": "New enquiry: {child} for class {cls} ({guardian})",
       "enquiry_follow_up": "Follow up: {child} (class {cls})",
-      "admission_application": "Application {number}: {child} for class {cls}"
+      "admission_application": "Application {number}: {child} for class {cls}",
+      "parent_question": "Parent question from {guardian}: {question}"
     },
     "dismiss": "Dismiss"
   },
@@ -372,6 +375,14 @@
     "studentsUdiseMedium": {
       "label": "Medium of instruction (UDISE+)",
       "help": "Used in the UDISE+ export unless a student has their own."
+    },
+    "aiDailyLimit": {
+      "label": "AI requests per day",
+      "help": "Questions, remark drafts, question papers and WhatsApp assistant replies, per branch. 0 turns AI off."
+    },
+    "aiWhatsappAssistant": {
+      "label": "WhatsApp assistant for parents",
+      "help": "Parents can ask about homework, fees and attendance of their own children on WhatsApp. Questions it can't answer go to the office inbox."
     }
   },
   "messages": {
@@ -1193,7 +1204,8 @@
       "defaulters": "Defaulters",
       "collection": "Collection",
       "outstanding": "Outstanding by class",
-      "settlement": "Settlement"
+      "settlement": "Settlement",
+      "risk": "Fee risk"
     },
     "buckets": {
       "0_30": "0–30 days",
@@ -2500,5 +2512,109 @@
     "copied": "Link copied.",
     "shareText": "I recommend our school. Admissions details and enquiry: {link}",
     "stats": "{referred} families enquired through you; {admitted} joined."
+  },
+  "assistant": {
+    "busy": "{school}: the assistant has answered many questions today. Please contact the school office or try tomorrow.",
+    "escalated": "Thank you. I have passed your question to the {school} office; they will get back to you."
+  },
+  "ask": {
+    "title": "Ask about your school",
+    "description": "Questions in English or Hindi, answered only from the reports you can open.",
+    "emptyTitle": "Ask anything about fees, attendance, students or admissions",
+    "emptyBody": "Answers come with the table and the filters used. Nothing is guessed: if no report fits, it says so.",
+    "suggest": {
+      "feesPending": "How much fee is pending, class-wise?",
+      "collectedMonth": "How much did we collect this month?",
+      "attendanceToday": "What is today's attendance?",
+      "defaulters": "Who has fees overdue for more than 60 days?",
+      "chronic": "Which students are often absent?",
+      "students": "How many students are in each class?",
+      "risk": "Who might miss the next fee instalment?"
+    },
+    "placeholder": "Ask a question…",
+    "send": "Ask",
+    "noAnswer": "No answer this time. Please rephrase the question.",
+    "truncated": "Showing the first 60 rows.",
+    "basedOn": "Based on: {reports}",
+    "noData": "No report matched this question.",
+    "disclaimer": "AI can make mistakes in wording; the tables come straight from your records.",
+    "tools": {
+      "fee_outstanding": "Outstanding fees",
+      "fee_collection": "Fee collection",
+      "fee_defaulters": "Defaulters",
+      "attendance_today": "Attendance",
+      "chronic_absentees": "Chronic absence",
+      "student_counts": "Students by section",
+      "admissions_funnel": "Admissions",
+      "fee_risk": "Fee risk"
+    }
+  },
+  "aiRemarks": {
+    "draft": "Draft remarks with AI",
+    "filled": "{n} remarks drafted. Review each one before saving.",
+    "review": "AI drafts are filled in the empty teacher remarks. Read and edit them; nothing is saved until you press Save.",
+    "badge": "AI draft"
+  },
+  "papers": {
+    "title": "Question papers",
+    "description": "Draft a paper from chapters and a blueprint, then edit, finalise and print it.",
+    "new": "Draft a paper",
+    "newHelp": "Pick the class and subject, list chapters and set the blueprint. The draft is yours to edit.",
+    "none": "No question papers yet",
+    "class": "Class",
+    "subject": "Subject",
+    "chapters": "Chapters",
+    "chaptersHint": "One per line",
+    "blueprint": "Blueprint ({total} marks)",
+    "type": "Question type",
+    "types": {
+      "mcq": "Multiple choice",
+      "very_short": "Very short answer",
+      "short": "Short answer",
+      "long": "Long answer",
+      "case_based": "Case based"
+    },
+    "count": "How many",
+    "marksEach": "Marks each",
+    "addRow": "Add row",
+    "difficulty": "Difficulty",
+    "levels": {
+      "easy": "Easy",
+      "mixed": "Mixed",
+      "hard": "Hard"
+    },
+    "language": "Language",
+    "duration": "Minutes",
+    "generate": "Generate draft",
+    "wait": "Drafting the paper; this can take up to a minute.",
+    "status": {
+      "draft": "Draft",
+      "final": "Final"
+    },
+    "aiDraft": "AI draft: check every question",
+    "answers": "Show answers",
+    "finalise": "Mark final",
+    "paperTitle": "Paper title",
+    "maxMarks": "Maximum marks: {total}",
+    "question": "Question {n}"
+  },
+  "feeRisk": {
+    "help": "Families likely to miss the next instalment, from their own payment history. It only suggests a reminder or a call; no fine or action is applied.",
+    "none": "No one is at risk right now.",
+    "reasons": {
+      "late_history": "paid late {value}% of the time",
+      "always_late": "every instalment paid late",
+      "currently_overdue": "{amount} overdue now",
+      "long_overdue": "oldest due {value} days ago",
+      "bounced": "{value} bounced cheque(s)"
+    },
+    "level": {
+      "high": "High risk ({score})",
+      "medium": "Medium risk ({score})"
+    },
+    "suggest": {
+      "call": "Suggest: call",
+      "reminder": "Suggest: reminder"
+    }
   }
 }

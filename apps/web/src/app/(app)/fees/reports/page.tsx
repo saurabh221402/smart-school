@@ -20,18 +20,18 @@ interface Defaulters { summary: Array<{ bucket: string; students: number; amount
 /** FR-FEE-12 reports with Excel export; manual bulk reminder (FR-FEE-09). */
 export default function FeeReportsPage() {
   const t = useTranslations();
-  const [tab, setTab] = useState<'defaulters' | 'collection' | 'outstanding' | 'settlement'>('defaulters');
+  const [tab, setTab] = useState<'defaulters' | 'collection' | 'outstanding' | 'settlement' | 'risk'>('defaulters');
   const ctx = useShellContext().data;
   return (
     <>
       <Link href="/fees" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"><ArrowLeft className="size-4" />{t('fees.counter')}</Link>
       <PageHeader title={t('fees.reportsTitle')} />
       <div role="tablist" className="mb-4 inline-flex rounded-lg border border-border bg-surface p-1">
-        {(['defaulters', 'collection', 'outstanding', ...(can(ctx, 'fees.configure') ? (['settlement'] as const) : [])] as const).map((k) => (
+        {(['defaulters', 'collection', 'outstanding', ...(can(ctx, 'fees.configure') ? (['settlement'] as const) : []), ...(can(ctx, 'ai.fee_risk') && ctx?.entitlements.includes('ai') && !ctx.disabledModules.includes('ai') ? (['risk'] as const) : [])] as const).map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-md px-4 py-1.5 text-sm font-medium ${tab === k ? 'bg-brand-soft text-brand' : 'text-muted'}`}>{t(`fees.reportTabs.${k}`)}</button>
         ))}
       </div>
-      {tab === 'defaulters' ? <DefaultersReport /> : tab === 'collection' ? <CollectionReport /> : tab === 'settlement' ? <SettlementReport /> : <OutstandingReport />}
+      {tab === 'defaulters' ? <DefaultersReport /> : tab === 'collection' ? <CollectionReport /> : tab === 'settlement' ? <SettlementReport /> : tab === 'risk' ? <RiskReport /> : <OutstandingReport />}
     </>
   );
 }
@@ -168,6 +168,35 @@ function SettlementReport() {
               ]}
             />
           </CardBody>
+        </Card>
+      </QueryState>
+    </div>
+  );
+}
+
+interface Risk { asOf: string; students: Array<{ studentId: string; name: string; admissionNo: string; section: string | null; score: number; level: 'high' | 'medium'; reasons: Array<{ key: string; value: number }>; suggestion: 'call' | 'reminder'; overdue: number; upcoming: number }> }
+
+/** FR-AI-03 students likely to miss the next instalment, with the reasons; a suggestion only, never a penalty. */
+function RiskReport() {
+  const t = useTranslations();
+  const q = useScopedQuery<Risk>(['fee-risk'], '/ai/fee-risk');
+  const reason = (r: { key: string; value: number }) => (r.key === 'currently_overdue' ? t('feeRisk.reasons.currently_overdue', { amount: inr(r.value) }) : t(`feeRisk.reasons.${r.key as 'late_history'}`, { value: r.value }));
+  return (
+    <div className="grid gap-3">
+      <p className="text-sm text-muted">{t('feeRisk.help')}</p>
+      <QueryState isLoading={q.isLoading} error={q.error} skeleton={<Skeleton className="h-48" />}>
+        {q.data?.students.length === 0 ? <EmptyState title={t('feeRisk.none')} /> : null}
+        <Card className="divide-y divide-border">
+          {q.data?.students.map((s) => (
+            <div key={s.studentId} className="flex flex-wrap items-center gap-2 p-3 text-sm">
+              <div className="min-w-0 flex-1">
+                <Link href={`/students/${s.studentId}`} className="font-medium hover:underline">{s.name}</Link>
+                <p className="text-xs text-muted">{[s.admissionNo, s.section, ...s.reasons.map(reason)].filter(Boolean).join(' · ')}</p>
+              </div>
+              <Badge tone={s.level === 'high' ? 'bad' : 'warn'}>{t(`feeRisk.level.${s.level}`, { score: s.score })}</Badge>
+              <Badge>{t(`feeRisk.suggest.${s.suggestion}`)}</Badge>
+            </div>
+          ))}
         </Card>
       </QueryState>
     </div>

@@ -247,6 +247,25 @@ export const SETTINGS = {
     control: 'toggle',
     i18nKey: 'settings.examsHoldResultsForDues',
   }),
+  /** M9: AI requests (questions, remark drafts, papers) per branch per day; WhatsApp assistant replies count too. */
+  'ai.dailyLimit': def({
+    key: 'ai.dailyLimit',
+    group: 'general',
+    schema: z.number().int().min(0).max(5000),
+    default: 200,
+    scopes: ['organization', 'branch'],
+    control: 'number',
+    i18nKey: 'settings.aiDailyLimit',
+  }),
+  'ai.whatsappAssistant': def({
+    key: 'ai.whatsappAssistant',
+    group: 'communication',
+    schema: z.boolean(),
+    default: false,
+    scopes: ['organization', 'branch'],
+    control: 'toggle',
+    i18nKey: 'settings.aiWhatsappAssistant',
+  }),
   'students.udiseMedium': def({
     key: 'students.udiseMedium',
     group: 'students',

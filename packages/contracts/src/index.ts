@@ -22,3 +22,4 @@ export * from './admissions';
 export * from './tally';
 export * from './udise';
 export { LANGUAGES } from './languages.generated';
+export * from './ai';

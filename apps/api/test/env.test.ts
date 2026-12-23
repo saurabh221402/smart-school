@@ -3,6 +3,7 @@ import { loadEnv } from '../src/config/env';
 
 const strong = {
   NODE_ENV: 'production',
+  AI_PROVIDER: 'off',
   DATABASE_APP_URL: 'postgresql://app:pw@db:5432/ss',
   WEB_ORIGIN: 'https://app.smartschool.in',
   JWT_ACCESS_SECRET: 'x'.repeat(48),
@@ -27,5 +28,10 @@ describe('PRD 10.3 #5 production configuration guard', () => {
     expect(() => loadEnv({ ...strong, WEB_ORIGIN: 'http://app.smartschool.in' })).toThrow(/WEB_ORIGIN/);
     expect(() => loadEnv({ ...strong, PAYMENT_PROVIDER: 'mock' })).toThrow(/PAYMENT_PROVIDER=mock/);
     expect(loadEnv({ ...strong, PAYMENT_PROVIDER: 'mock', ALLOW_MOCK_PROVIDERS: 'true' }).PAYMENT_PROVIDER).toBe('mock');
+  });
+  it('M9 refuses mock AI or Claude without a key in production', () => {
+    expect(() => loadEnv({ ...strong, AI_PROVIDER: 'mock' })).toThrow(/AI_PROVIDER=mock/);
+    expect(() => loadEnv({ ...strong, AI_PROVIDER: 'anthropic' })).toThrow(/ANTHROPIC_API_KEY/);
+    expect(loadEnv({ ...strong, AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'sk-ant-test' }).AI_MODEL).toBe('claude-opus-5-5');
   });
 });

@@ -53,10 +53,19 @@ export class WhatsAppCloudProvider implements WhatsAppProvider {
   }
 
   async sendTemplate(msg: WhatsAppMessage): Promise<SendResult> {
+    return this.post(this.body(msg));
+  }
+
+  /** Free-form text, allowed only within 24 hours of the person's last message to us. */
+  async sendText(to: string, text: string): Promise<SendResult> {
+    return this.post({ messaging_product: 'whatsapp', to: to.replace(/^\+/, ''), type: 'text', text: { body: text.slice(0, 4000), preview_url: true } });
+  }
+
+  private async post(body: unknown): Promise<SendResult> {
     const res = await this.http(`https://graph.facebook.com/${this.cfg.graphVersion ?? 'v23.0'}/${this.cfg.phoneNumberId}/messages`, {
       method: 'POST',
       headers: { authorization: `Bearer ${this.cfg.accessToken}`, 'content-type': 'application/json' },
-      body: JSON.stringify(this.body(msg)),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(15_000),
     });
     const json = (await res.json().catch(() => ({}))) as { messages?: Array<{ id: string }>; error?: { code?: number; message?: string } };

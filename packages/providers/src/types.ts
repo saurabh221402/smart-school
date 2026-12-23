@@ -28,6 +28,8 @@ export type DeliveryUpdate =
 export interface WhatsAppProvider {
   readonly key: string;
   sendTemplate(msg: WhatsAppMessage): Promise<SendResult>;
+  /** Free-form reply inside the 24-hour customer-service window (FR-AI-04 assistant answers). */
+  sendText?(to: string, text: string): Promise<SendResult>;
   /** Token Meta echoes in the GET handshake; absent for providers without webhooks. */
   readonly verifyToken?: string;
   /** Verifies the signature and returns delivery updates. Throws on a bad signature. */

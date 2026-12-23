@@ -10,6 +10,7 @@ import type { Providers } from '@smartschool/providers';
 import { Db } from '../../common/db/db.service';
 import { PROVIDERS } from '../providers/providers.module';
 import { FeesCollectionService } from './fees-collection.service';
+import { routeParentQuestion } from '@smartschool/db';
 
 /** Provider webhooks (PRD 13): signature verified, raw payload stored, idempotent. */
 @ApiExcludeController()
@@ -52,6 +53,9 @@ export class WebhooksController {
           if (/^\s*(stop|unsubscribe|stop all|band|बंद|रोकें)\s*$/i.test(u.text)) {
             const mobile = `+${u.from.length === 10 ? `91${u.from}` : u.from}`;
             await tx.enquiry.updateMany({ where: { mobile, marketingOptIn: true }, data: { marketingOptIn: false } });
+          } else {
+            // FR-AI-04: a registered parent's question goes to their school's assistant (worker).
+            await routeParentQuestion(tx, u.from, u.text);
           }
           continue;
         }

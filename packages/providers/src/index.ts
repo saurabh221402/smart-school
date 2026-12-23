@@ -1,3 +1,4 @@
+import { ClaudeAi, MockAi, NoAi, type AiProvider } from './ai';
 import { MockBookLookup, NoBookLookup, OpenLibraryLookup } from './books';
 import { LocalFileStore, MockEmail, MockOutbox, MockPaymentGateway, MockSms, MockWhatsApp, NoopAnalytics } from './mock';
 import { Msg91Sms } from './msg91';
@@ -17,6 +18,7 @@ export * from './msg91';
 export * from './smtp';
 export * from './s3';
 export * from './books';
+export * from './ai';
 
 export interface Providers {
   whatsapp: WhatsAppProvider;
@@ -27,6 +29,7 @@ export interface Providers {
   analytics: Analytics;
   push: PushProvider;
   books: BookLookup;
+  ai: AiProvider;
   /** Present when any mock messaging adapter is active (dev/test). */
   mockOutbox?: MockOutbox;
 }
@@ -40,6 +43,9 @@ export interface ProviderEnv {
   STORAGE_LOCAL_DIR?: string;
   ANALYTICS_PROVIDER?: string;
   BOOK_LOOKUP_PROVIDER?: string;
+  AI_PROVIDER?: string;
+  ANTHROPIC_API_KEY?: string;
+  AI_MODEL?: string;
   PAYMENT_WEBHOOK_SECRET?: string;
   FILE_URL_SECRET?: string;
   PUBLIC_API_URL?: string;
@@ -114,7 +120,9 @@ export function createProviders(env: ProviderEnv, log: (m: string) => void = () 
       : new MockPush(outbox);
   const bookKey = env.BOOK_LOOKUP_PROVIDER ?? 'mock';
   const books: BookLookup = bookKey === 'mock' ? new MockBookLookup() : bookKey === 'openlibrary' ? new OpenLibraryLookup() : bookKey === 'off' ? new NoBookLookup() : unsupported('Book lookup', bookKey);
-  return { whatsapp, sms, email, payments, files, analytics, push, books, mockOutbox: outbox };
+  const aiKey = env.AI_PROVIDER ?? 'mock';
+  const ai: AiProvider = aiKey === 'mock' ? new MockAi() : aiKey === 'off' ? new NoAi() : aiKey === 'anthropic' ? new ClaudeAi(env.ANTHROPIC_API_KEY ?? '', env.AI_MODEL || 'claude-opus-5-5') : unsupported('AI', aiKey);
+  return { whatsapp, sms, email, payments, files, analytics, push, books, ai, mockOutbox: outbox };
 }
 
 function parseJson(v: string | undefined): Record<string, string> {

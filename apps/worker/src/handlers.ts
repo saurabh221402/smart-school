@@ -9,8 +9,10 @@ import { billingDaily } from './jobs/billing';
 import { exportOrganization } from './jobs/export';
 import { dailyDigest, escalateTickets } from './jobs/engagement';
 import { transportHousekeeping } from './jobs/transport';
+import { aiHousekeeping } from './jobs/ai';
 import { libraryOverdue } from './jobs/library';
 import { enquiryFollowUps } from './jobs/admissions';
+import { answerParent } from './ai/parent-assistant';
 import { renderPlatformInvoice } from './billing/invoice';
 import { computeMetrics } from './jobs/metrics';
 import { logger } from './logger';
@@ -47,6 +49,13 @@ export async function registerHandlers({ dispatcher, boss, prisma }: WorkerDeps)
       to: p.mobile, templateKey: 'parent_welcome', language: p.language, category: 'utility',
       params: { name: p.name, school: p.school, link: `${appUrl}/login` },
     });
+  });
+
+  // FR-AI-04 parent WhatsApp assistant: answer from the parent's own children's data, or escalate.
+  dispatcher.on('parent.question', async (event, tx) => {
+    const p = event.payload as { mobile: string; text: string; guardianId: string };
+    const r = await answerParent(tx, providers, appUrl, { organizationId: event.organizationId, ...p });
+    if (r && providers.whatsapp.sendText) await providers.whatsapp.sendText(p.mobile, r.reply);
   });
 
   // FR-COM-01 scheduled notices: the outbox event becomes available at the scheduled time.
@@ -113,6 +122,11 @@ export async function registerHandlers({ dispatcher, boss, prisma }: WorkerDeps)
   await boss.createQueue('transport-housekeeping');
   await boss.schedule('transport-housekeeping', '*/30 * * * *', null, { tz: 'Asia/Kolkata' });
   await boss.work('transport-housekeeping', async () => { const r = await transportHousekeeping(prisma); if (r.closed || r.purged) logger.info(r, 'transport housekeeping'); });
+
+  // ADR 0015: clear AI question text after 90 days.
+  await boss.createQueue('ai-housekeeping');
+  await boss.schedule('ai-housekeeping', '20 3 * * *', null, { tz: 'Asia/Kolkata' });
+  await boss.work('ai-housekeeping', async () => { const n = await aiHousekeeping(prisma); if (n) logger.info({ cleared: n }, 'ai housekeeping'); });
 
   // FR-LIB-01: overdue library books, once and then weekly, at 10:00.
   await boss.createQueue('library-overdue');

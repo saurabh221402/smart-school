@@ -135,22 +135,22 @@ export class FeesController {
   decide(@CurrentPrincipal() p: Principal, @Param('id', Id) id: string, @ZBody(zDecision) b: z.infer<typeof zDecision>) { return this.concessions.decide(p, id, b.decision, b.comment); }
 
   // ───── reports (FR-FEE-12) ─────
-  @Get('reports/collection') @RequirePermission('reports.view')
+  @Get('reports/collection') @RequirePermission('reports.view', 'B')
   collectionReport(@CurrentPrincipal() p: Principal, @ZQuery(zRange) q: z.infer<typeof zRange>) { return this.reports.collection(p, q.from, q.to); }
 
   @Get('reports/settlement') @RequirePermission('fees.configure')
   settlement(@CurrentPrincipal() p: Principal, @ZQuery(zRange) q: z.infer<typeof zRange>) { return this.reports.settlement(p, q.from, q.to); }
 
-  @Get('reports/outstanding') @RequirePermission('reports.view')
+  @Get('reports/outstanding') @RequirePermission('reports.view', 'B')
   outstanding(@CurrentPrincipal() p: Principal) { return this.reports.outstanding(p); }
 
-  @Get('reports/defaulters') @RequirePermission('reports.view')
+  @Get('reports/defaulters') @RequirePermission('reports.view', 'B')
   defaulters(@CurrentPrincipal() p: Principal, @Query('bucket') bucket?: string) { return this.reports.defaulters(p, bucket); }
 
-  @Get('reports/concessions') @RequirePermission('reports.view')
+  @Get('reports/concessions') @RequirePermission('reports.view', 'B')
   concessionReport(@CurrentPrincipal() p: Principal) { return this.reports.concessions(p); }
 
-  @Get('reports/:kind/xlsx') @RequirePermission('reports.view') @Header('Content-Type', XLSX)
+  @Get('reports/:kind/xlsx') @RequirePermission('reports.view', 'B') @Header('Content-Type', XLSX)
   async xlsx(@CurrentPrincipal() p: Principal, @Param('kind') kind: string, @Query('from') from?: string, @Query('to') to?: string, @Query('bucket') bucket?: string) {
     if (kind !== 'defaulters' && kind !== 'collection') throw new AppError('NOT_FOUND');
     const buf = await this.reports.toXlsx(kind, p, { from, to, bucket });

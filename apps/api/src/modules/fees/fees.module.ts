@@ -8,5 +8,5 @@ import { FeesReportsService } from './fees-reports.service';
 import { FeesSetupService } from './fees-setup.service';
 import { WebhooksController } from './webhooks.controller';
 
-@Module({ imports: [BillingModule, AdmissionsModule], controllers: [FeesController, WebhooksController], providers: [FeesSetupService, FeesCollectionService, ConcessionsService, FeesReportsService], exports: [FeesSetupService] })
+@Module({ imports: [BillingModule, AdmissionsModule], controllers: [FeesController, WebhooksController], providers: [FeesSetupService, FeesCollectionService, ConcessionsService, FeesReportsService], exports: [FeesSetupService, FeesReportsService] })
 export class FeesModule {}

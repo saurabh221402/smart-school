@@ -15,6 +15,8 @@ nothing is hard-deleted by application code except where stated.
 | Audit logs | 8 years, append-only | Deleted |
 | Uploaded documents (birth certificate, photos) | Same as student profile | Deleted with the profile |
 | Enquiries (admissions CRM) | 2 years if not admitted | Deleted |
+| Bus GPS points (transport) | 30 days | Deleted every 30 minutes by the worker |
+| AI questions (`ai_usage.question`) | 90 days | Text cleared; token counts kept for usage billing |
 | Push subscriptions | Until the browser reports them gone, or 1 year unused | Deleted |
 | Sessions / refresh tokens | 30 days | Deleted |
 | OTPs, invitation tokens | Until used or expired (5 min / 7 days); stored as hashes | Deleted |

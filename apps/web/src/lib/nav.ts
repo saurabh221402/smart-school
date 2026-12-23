@@ -1,8 +1,8 @@
-import { Award, Banknote, FileCode2, KanbanSquare, Library, Bus, FileText, Route, ChartNoAxesCombined, IdCard, LifeBuoy, MessagesSquare, Receipt, UserRoundCheck, BookOpen, BookOpenCheck, CalendarClock, ClipboardList, PenLine, CalendarDays, CreditCard, Globe, UserPlus, Wallet, ClipboardCheck, FileSpreadsheet, GraduationCap, Home, Inbox, ListChecks, Megaphone, ScrollText, Settings, Users, type LucideIcon } from 'lucide-react';
+import { Award, Banknote, NotebookPen, Sparkles, FileCode2, KanbanSquare, Library, Bus, FileText, Route, ChartNoAxesCombined, IdCard, LifeBuoy, MessagesSquare, Receipt, UserRoundCheck, BookOpen, BookOpenCheck, CalendarClock, ClipboardList, PenLine, CalendarDays, CreditCard, Globe, UserPlus, Wallet, ClipboardCheck, FileSpreadsheet, GraduationCap, Home, Inbox, ListChecks, Megaphone, ScrollText, Settings, Users, type LucideIcon } from 'lucide-react';
 import type { ShellContext } from './types';
 
 export interface NavItem {
-  key: 'home' | 'inbox' | 'attendance' | 'exams' | 'marks' | 'results' | 'timetable' | 'homework' | 'staffDesk' | 'bus' | 'transport' | 'payroll' | 'payslips' | 'library' | 'admissions' | 'tally' | 'analytics' | 'billing' | 'chat' | 'complaints' | 'idCards' | 'fees' | 'payFees' | 'students' | 'website' | 'enquiries' | 'notices' | 'calendar' | 'staff' | 'academics' | 'imports' | 'setup' | 'settings' | 'audit';
+  key: 'home' | 'inbox' | 'attendance' | 'exams' | 'marks' | 'results' | 'timetable' | 'homework' | 'staffDesk' | 'bus' | 'transport' | 'payroll' | 'payslips' | 'library' | 'admissions' | 'tally' | 'ask' | 'papers' | 'analytics' | 'billing' | 'chat' | 'complaints' | 'idCards' | 'fees' | 'payFees' | 'students' | 'website' | 'enquiries' | 'notices' | 'calendar' | 'staff' | 'academics' | 'imports' | 'setup' | 'settings' | 'audit';
   href: string;
   icon: LucideIcon;
   /** Shown when the membership has any of these permissions. */
@@ -19,9 +19,11 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { key: 'home', href: '/home', icon: Home, anyPermission: ['dashboard.view'] },
   { key: 'inbox', href: '/inbox', icon: Inbox, anyPermission: ['dashboard.view'] },
+  { key: 'ask', href: '/ask', icon: Sparkles, anyPermission: ['ai.ask'], module: 'ai' },
   { key: 'analytics', href: '/analytics', icon: ChartNoAxesCombined, anyPermission: ['reports.view'] },
   { key: 'attendance', href: '/attendance', icon: ClipboardCheck, anyPermission: ['attendance.mark', 'reports.view'], module: 'attendance', primaryFor: ['teacher'] },
   { key: 'timetable', href: '/timetable', icon: CalendarClock, anyPermission: ['timetable.manage', 'homework.manage', 'homework.view'], module: 'timetable' },
+  { key: 'papers', href: '/papers', icon: NotebookPen, anyPermission: ['ai.papers'], module: 'ai' },
   { key: 'homework', href: '/homework', icon: BookOpenCheck, anyPermission: ['homework.manage', 'homework.view'], module: 'homework' },
   { key: 'marks', href: '/marks', icon: PenLine, anyPermission: ['marks.enter'], module: 'exams' },
   { key: 'results', href: '/results', icon: Award, anyPermission: ['results.view'], module: 'exams' },

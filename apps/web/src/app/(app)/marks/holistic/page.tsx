@@ -1,15 +1,17 @@
 'use client';
 
-import { Button, Card, CardBody, PageHeader, Select, Skeleton, Textarea, toast } from '@smartschool/ui';
+import { Badge, Button, Card, CardBody, PageHeader, Select, Skeleton, Textarea, toast } from '@smartschool/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Suspense, useState } from 'react';
 import { QueryState, useErrorMessage } from '@/components/query-state';
 import { api } from '@/lib/api';
+import { can } from '@/lib/nav';
 import { useScopedQuery } from '@/lib/query';
+import { useShellContext } from '@/lib/use-context';
 
 interface Holistic {
   term: { id: string; name: string };
@@ -46,6 +48,31 @@ function Form({ data, termId, sectionId }: { data: Holistic; termId: string; sec
   const [grades, setGrades] = useState(() => Object.fromEntries(data.students.map((s) => [s.studentId, { ...s.grades }])));
   const [remarks, setRemarks] = useState(() => Object.fromEntries(data.students.map((s) => [s.studentId, { ...s.remarks }])));
   const [saving, setSaving] = useState(false);
+  const ctx = useShellContext().data;
+  const aiOn = can(ctx, 'ai.remarks') && !!ctx?.entitlements.includes('ai') && !ctx.disabledModules.includes('ai') && data.blocks.includes('teacher');
+  const [drafting, setDrafting] = useState(false);
+  const [aiDrafted, setAiDrafted] = useState<Set<string>>(new Set());
+  // FR-EXM-08: AI fills only empty teacher remarks; nothing is saved until the teacher presses Save.
+  const draft = async () => {
+    setDrafting(true);
+    try {
+      const r = await api<{ drafts: Array<{ studentId: string; text: string }> }>('/ai/remarks', { method: 'POST', body: { termId, sectionId } });
+      const next = { ...remarks };
+      const filled = new Set(aiDrafted);
+      for (const d of r.drafts) {
+        if (next[d.studentId]?.teacher?.trim()) continue;
+        next[d.studentId] = { ...next[d.studentId], teacher: d.text };
+        filled.add(d.studentId);
+      }
+      setRemarks(next);
+      setAiDrafted(filled);
+      toast.success(t('aiRemarks.filled', { n: filled.size }));
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setDrafting(false);
+    }
+  };
   const save = async () => {
     setSaving(true);
     try {
@@ -63,7 +90,8 @@ function Form({ data, termId, sectionId }: { data: Holistic; termId: string; sec
   };
   return (
     <>
-      <PageHeader title={t('marks.holisticTitle')} description={data.term.name} />
+      <PageHeader title={t('marks.holisticTitle')} description={data.term.name} actions={aiOn ? <Button variant="secondary" onClick={() => void draft()} loading={drafting}><Sparkles />{t('aiRemarks.draft')}</Button> : undefined} />
+      {aiDrafted.size ? <p className="mb-3 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning">{t('aiRemarks.review')}</p> : null}
       <div className="grid gap-3">
         {data.students.map((s) => (
           <Card key={s.studentId}>
@@ -84,7 +112,7 @@ function Form({ data, termId, sectionId }: { data: Holistic; termId: string; sec
               ) : null}
               {data.blocks.map((kind) => (
                 <label key={kind} className="grid gap-1 text-xs text-muted">
-                  {t(`reportCardBlocks.${kind as "teacher" | "self_assessment" | "peer_feedback"}`)}
+                  <span className="flex items-center gap-2">{t(`reportCardBlocks.${kind as "teacher" | "self_assessment" | "peer_feedback"}`)}{kind === 'teacher' && aiDrafted.has(s.studentId) ? <Badge tone="warn">{t('aiRemarks.badge')}</Badge> : null}</span>
                   <Textarea rows={2} maxLength={600} value={remarks[s.studentId]?.[kind] ?? ''} onChange={(e) => setRemarks({ ...remarks, [s.studentId]: { ...remarks[s.studentId], [kind]: e.target.value } })} />
                 </label>
               ))}

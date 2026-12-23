@@ -52,6 +52,11 @@ export class MockWhatsApp implements WhatsAppProvider {
     this.log(`[mock-whatsapp] ${msg.templateKey} (${msg.language}) → ${maskMobile(msg.to)}`);
     return ok(msg.category === 'marketing' ? 8 : 1, msg.to.endsWith(UNDELIVERABLE_SUFFIX) ? 'sent' : 'delivered');
   }
+  async sendText(to: string, text: string): Promise<SendResult> {
+    this.outbox.record({ channel: 'whatsapp', to, key: 'session_text', body: { text } });
+    this.log(`[mock-whatsapp] text → ${maskMobile(to)}`);
+    return ok(0, 'delivered');
+  }
 }
 
 export class MockSms implements SmsProvider {
